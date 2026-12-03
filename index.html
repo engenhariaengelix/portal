@@ -955,12 +955,13 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   /* Telas no GitHub Pages (pasta do app + gas-shim.js): abrem mesmo com várias contas Google no navegador.
      O link do Apps Script (com ?chave=...) vira <pasta>/?chave=..., e a tela fala com o Apps Script via doPost (Api.gs). */
-  var TELAS_GITHUB = { controle: 'controle/', memoriais: 'memoriais/', elevadores: 'elevadores/' };
+  var TELAS_GITHUB = { controle: 'controle/', memoriais: 'memoriais/', elevadores: 'elevadores/', diario: 'diario/' };
   function telaNoGithub_(id) {
     return function (d) {
       if (!TELAS_GITHUB[id] || !d || !d.url) return d;
       var m = String(d.url).match(/[?&](chave=[^&#]+)/);
-      return { url: TELAS_GITHUB[id] + (m ? '?' + m[1] : '') };
+      var q = (m ? [m[1]] : []).concat(id === 'diario' ? ['app=1'] : []);
+      return { url: TELAS_GITHUB[id] + (q.length ? '?' + q.join('&') : '') };
     };
   }
 
@@ -1146,6 +1147,12 @@ nav.abas button.on::before{background:var(--az-claro)}
     return melhor;
   }
   function abrirTarefaDoAviso(n, jaTentou) {
+    if (n.sistema) {   /* aviso de outro sistema (ex.: Diário de Bordo): abre o sistema */
+      var sAv = acharSistema(n.sistema);
+      $('folha-notif').hidden = true;
+      if (sAv) abrirSistema(sAv); else avisar('Voc\u00ea n\u00e3o tem acesso a esse sistema.');
+      return;
+    }
     if (n.tipo === 'obra') return;
     if (n.tipo === 'ambiente') { $('folha-notif').hidden = true; abrirCad('x-amb'); return; }
     if (n.tipo === 'exclusao') { avisar('Essa tarefa foi exclu\u00edda.'); return; }
@@ -1168,11 +1175,16 @@ nav.abas button.on::before{background:var(--az-claro)}
       NOTIFS.forEach(function (n) {
         var d = document.createElement('div');
         d.className = 'ni';
-        d.style.cursor = n.lida ? 'default' : 'pointer';
+        d.style.cursor = (n.lida && !n.sistema) ? 'default' : 'pointer';
         var p = document.createElement('i');
         if (n.lida) p.style.visibility = 'hidden';
         var t = document.createElement('div');
         var a = document.createElement('span'); a.textContent = n.titulo; if (!n.lida) a.style.fontWeight = 'bold';
+        if (n.etiqueta) {   /* etiqueta da empresa (ex.: Limpeza Urbana) */
+          var et = document.createElement('em'); et.textContent = n.etiqueta;
+          et.style.cssText = 'font-style:normal;font-size:11px;font-weight:bold;color:#1f3a5f;background:#dde3ea;border-radius:8px;padding:1px 7px;margin-right:6px;white-space:nowrap';
+          a.insertBefore(et, a.firstChild);
+        }
         var c = document.createElement('span'); c.textContent = n.texto; c.style.cssText = 'font-size:13px;color:#333';
         var b = document.createElement('span'); b.textContent = (n.autor ? 'por ' + n.autor + ' · ' : '') + quandoTxt(n.quando);
         t.appendChild(a); t.appendChild(c); t.appendChild(b);
