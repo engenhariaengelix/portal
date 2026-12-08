@@ -2213,7 +2213,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       };
       bJun.onclick = function () {
         area.innerHTML = ''; aviso.textContent = '';
-        var s = ambSel(d.padroes, 'Escolha o ambiente que já existe');
+        var s = ambSel(d.padroes.slice().sort(function (x, y) { return x.localeCompare(y, 'pt-BR'); }), 'Escolha o ambiente que já existe');
         area.appendChild(s);
         area.appendChild(ambBotao('Confirmar', function () { if (!s.value) { falhou('Escolha o ambiente antes de confirmar.'); return; } decidir({ decisao: 'juntar', destino: s.value }, todos); }));
       };
