@@ -2028,18 +2028,25 @@ nav.abas button.on::before{background:var(--az-claro)}
       $('cad-corpo').scrollTop = y;
     }).catch(function (e) { if (botao) botao.disabled = false; cadTratar(e); });
   }
-  function ferBotao(txt, ligado, pode) {
-    var b = pel('button', 'min-height:36px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:700;border:1.5px solid ' + (ligado || pode ? '#1f3a5f' : '#c5ced9') + ';' +
-      (ligado ? 'background:#1f3a5f;color:#fff' : 'background:#fff;color:' + (pode ? '#1f3a5f' : '#8a96a3')), (ligado ? '✓ ' : '') + txt);
-    b.type = 'button';
-    b.setAttribute('aria-pressed', ligado ? 'true' : 'false');
-    if (!pode) b.disabled = true;
+  function ferChave(ligado, rotulo) {
+    var b = pel('button', 'display:block;margin:0 auto;width:48px;height:36px;padding:0;border:0;background:none;cursor:pointer');
+    var t = pel('span', 'display:block;position:relative;width:46px;height:26px;border-radius:13px;pointer-events:none');
+    var k = pel('span', 'position:absolute;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)');
+    t.appendChild(k); b.appendChild(t);
+    b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-label', rotulo);
+    b.ferPor = function (v) { t.style.background = v ? '#1f3a5f' : '#c5ced9'; k.style.left = v ? '23px' : '3px'; b.setAttribute('aria-checked', v ? 'true' : 'false'); };
+    b.ferPor(ligado);
     return b;
+  }
+  function ferData(x) {
+    var p = x.data.split('-'), e = pel('div', 'min-width:0');
+    e.appendChild(pel('b', 'display:block;font-size:15px', PT_DSEM[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()] + ' ' + p[2] + '/' + p[1]));
+    e.appendChild(pel('small', 'display:block;color:#4f5d6b;line-height:1.25', x.nome + (x.tipo === 'facultativo' ? ' (ponto facultativo)' : (x.tipo === 'registro' ? ' (só registro, dia normal)' : ''))));
+    return e;
   }
   function desenharFeriados(d) {
     var corpo = $('cad-corpo'); corpo.innerHTML = '';
-    corpo.appendChild(admVoltar());
-    var pode = d.podeEditar || {}, editor = FER_GRUPOS.some(function (g) { return pode[g[0]]; });
+    var pode = d.podeEditar || {}, cols = FER_GRUPOS.filter(function (g) { return pode[g[0]]; }), editor = cols.length > 0;
     var css = 'min-height:40px;min-width:48px;font-size:20px;border:1.5px solid #1f3a5f;background:#fff;color:#1f3a5f;border-radius:8px';
     var barra = pel('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0');
     var ant = pel('button', css, '‹'), prox = pel('button', css, '›');
@@ -2048,48 +2055,52 @@ nav.abas button.on::before{background:var(--az-claro)}
     prox.addEventListener('click', function () { cadFeriados(d.ano + 1); });
     barra.appendChild(ant); barra.appendChild(pel('b', 'font-size:17px;color:#1f3a5f', String(d.ano))); barra.appendChild(prox);
     corpo.appendChild(barra);
-    corpo.appendChild(pel('div', 'font-size:13px;color:#4f5d6b;margin-bottom:6px', 'Botão azul com ✓ = folga para aquele grupo.' + (editor ? ' Toque para ligar ou desligar.' : '')));
+    /* column-count:1 mantém uma lista só, mesmo na janela larga do PC */
+    var tab = pel('div', 'column-span:all;width:100%;max-width:760px;margin:0 auto');
+    var grade = 'display:grid;grid-template-columns:minmax(0,1fr)' + new Array(cols.length + 1).join(' clamp(56px,15vw,110px)') + ';gap:4px;align-items:center';
+    if (editor) {
+      var cab = pel('div', grade + ';position:sticky;top:0;z-index:1;background:#1f3a5f;color:#fff;border-radius:8px;padding:8px 6px;font-size:11px;font-weight:700;line-height:1.2');
+      cab.appendChild(pel('span', '', 'Data'));
+      cols.forEach(function (g) { cab.appendChild(pel('span', 'text-align:center', g[1])); });
+      tab.appendChild(cab);
+    }
+    if (!d.lista.length) tab.appendChild(pel('div', 'padding:14px 0;color:#4f5d6b', 'Nenhum feriado ou folga neste ano.'));
     d.lista.forEach(function (x) {
       var p = x.data.split('-');
-      var l = pel('div', 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #e3e8ef');
-      var e = pel('div', 'flex:1 1 200px');
-      e.appendChild(pel('b', 'display:block;font-size:15px', PT_DSEM[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()] + ' ' + p[2] + '/' + p[1]));
-      e.appendChild(pel('small', 'color:#4f5d6b', x.nome + (x.tipo === 'facultativo' ? ' (ponto facultativo)' : (x.tipo === 'extra' ? ' (folga cadastrada)' : ''))));
-      l.appendChild(e);
-      var dir = pel('div', 'display:flex;flex-wrap:wrap;gap:6px;align-items:center');
-      FER_GRUPOS.forEach(function (g) {
-        var ligado = !!x.g[g[0]], b = ferBotao(g[1], ligado, !!pode[g[0]]);
+      var l = pel('div', grade + ';padding:7px 6px;border-bottom:1px solid #e3e8ef');
+      var info = ferData(x);
+      l.appendChild(info);
+      cols.forEach(function (g) {
+        var ligado = !!x.g[g[0]], b = ferChave(ligado, g[1] + ' em ' + p[2] + '/' + p[1]);
         b.addEventListener('click', function () {
           if (!ligado && !window.confirm('Marcar ' + p[2] + '/' + p[1] + ' como folga (' + g[1] + ')? O pessoal será avisado.')) return;
+          b.ferPor(!ligado);
           feriadoSalvar({ op: 'chave', data: x.data, nome: x.nome, grupos: [g[0]], ligado: !ligado }, b);
         });
-        dir.appendChild(b);
+        l.appendChild(b);
       });
       if (x.tipo === 'extra' && editor) {
-        var r = pel('button', 'min-height:36px;padding:0 10px;border-radius:8px;font-size:13px;border:1.5px solid #c62828;background:#fff;color:#c62828', 'Remover');
+        var r = pel('button', 'display:block;padding:4px 0;border:0;background:none;color:#c62828;font-size:13px;text-decoration:underline;cursor:pointer', 'Remover');
         r.type = 'button';
         r.addEventListener('click', function () { if (window.confirm('Remover a folga de ' + p[2] + '/' + p[1] + '?')) feriadoSalvar({ op: 'remover', data: x.data }, r); });
-        dir.appendChild(r);
+        info.appendChild(r);
       }
-      l.appendChild(dir); corpo.appendChild(l);
+      tab.appendChild(l);
     });
+    corpo.appendChild(tab);
     if (editor) {
       corpo.appendChild(pel('div', 'font-weight:700;color:#1f3a5f;margin-top:14px', 'Adicionar folga, emenda ou recesso'));
       var de = pel('input', ''); de.type = 'date';
       var ate = pel('input', ''); ate.type = 'date';
       var nm = pel('input', ''); nm.type = 'text'; nm.maxLength = 60; nm.placeholder = 'Nome (ex.: Recesso)';
       pontoCampo(corpo, 'De', de); pontoCampo(corpo, 'Até (deixe vazio se for um dia só)', ate); pontoCampo(corpo, 'Nome', nm);
-      corpo.appendChild(pel('div', 'font-size:13px;color:#4f5d6b;margin:8px 0 4px', 'Vale para:'));
-      var escolha = {}, caixa = pel('div', 'display:flex;flex-wrap:wrap;gap:6px');
-      FER_GRUPOS.forEach(function (g) {
-        if (!pode[g[0]]) return;
-        var b = ferBotao(g[1], false, true);
-        b.addEventListener('click', function () {
-          escolha[g[0]] = !escolha[g[0]];
-          var n = ferBotao(g[1], escolha[g[0]], true);
-          b.style.cssText = n.style.cssText; b.textContent = n.textContent; b.setAttribute('aria-pressed', n.getAttribute('aria-pressed'));
-        });
-        caixa.appendChild(b);
+      var escolha = {}, caixa = pel('div', 'margin:8px 0;max-width:360px');
+      cols.forEach(function (g) {
+        var linha = pel('div', 'display:flex;align-items:center;justify-content:space-between;gap:10px');
+        var b = ferChave(false, 'Vale para ' + g[1]); b.style.margin = '0';
+        b.addEventListener('click', function () { escolha[g[0]] = !escolha[g[0]]; b.ferPor(escolha[g[0]]); });
+        linha.appendChild(pel('span', 'font-size:14px', 'Vale para ' + g[1])); linha.appendChild(b);
+        caixa.appendChild(linha);
       });
       corpo.appendChild(caixa);
       pontoBotao(corpo, 'Adicionar folga', false, function () {
