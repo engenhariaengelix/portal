@@ -504,6 +504,15 @@ nav.abas button.on::before{background:var(--az-claro)}
 #salvar-tarefa[hidden]{display:none}
 #salvar-tarefa:disabled{opacity:.4}
 
+/* Ambientes novos: lista compacta, um ambiente por bloco */
+.det.amb{border-top:1px solid #e1e6ec;margin-top:0;padding:10px 0;gap:6px}
+.amb-nome{font-weight:bold;font-size:16px}
+.amb-botoes,.amb-area{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.amb-area:empty,.det.amb .cad-erro:empty{display:none}
+.det.amb .mini{align-self:auto;width:auto;min-height:34px;margin:0;padding:0 12px;border-radius:8px;font-size:14px;letter-spacing:0;background:#fff;color:#1f3a5f;border:1.5px solid #1f3a5f}
+.det.amb .amb-area .mini{background:#1f3a5f;color:#fff}
+.amb-area>input,.amb-area>select{margin-top:0!important}
+
 /* ===== JANELAS NO PC (só com mouse; celular e tablet continuam com a janela que sobe) ===== */
 @media (min-width:900px) and (hover:hover) and (pointer:fine){
   #folha-notif,#folha-tarefa,#folha-cad,#folha-senha{align-items:center}
@@ -523,6 +532,12 @@ nav.abas button.on::before{background:var(--az-claro)}
   #det-campos>.det:has(textarea),#det-campos>.det:has(>small:empty),#folha-cad[data-tela=form] #cad-corpo>:not(.det),#folha-cad[data-tela=form] #cad-corpo>.det:has(button,textarea){grid-column:1 / -1}
   #folha-cad[data-tela=lista] #cad-corpo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-content:start;align-items:start}
   #folha-cad[data-tela=lista] #cad-corpo>*{grid-column:1 / -1;min-width:0}
+  #folha-cad[data-tela=lista] #cad-corpo>.det.amb{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px}
+  .det.amb>.amb-area,.det.amb>.cad-erro{grid-column:1 / -1}
+  #folha-cad .det.amb .mini{align-self:auto;min-height:34px;padding:0 12px;font-size:14px;border-radius:8px}
+  .amb-area>input,.amb-area>select{width:auto!important;flex:1 1 220px;min-height:40px!important}
+  .amb-area>small{flex-basis:100%}
+  .amb-area>small+select{flex:0 0 160px}
   #folha-cad[data-tela=lista] #cad-corpo>.det:has(>div[style*=bold]),#folha-cad[data-tela=lista] #cad-corpo>div[style*=border-bottom]{grid-column:auto}
   #folha-cad[data-tela=lista] #cad-corpo>div>.det{display:inline-flex;vertical-align:top;width:calc(50% - 16px);margin-right:16px;box-sizing:border-box}
 }
@@ -2152,24 +2167,25 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function ambBotao(txt, fn) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.textContent = txt;
-    b.style.cssText = 'min-height:40px;margin:8px 8px 0 0'; b.addEventListener('click', fn); return b;
+    b.addEventListener('click', fn); return b;
   }
   function desenharAmbientes(d) {
     var corpo = $('cad-corpo'); corpo.innerHTML = '';
-    corpo.appendChild(admVoltar());
     var t = document.createElement('div'); t.className = 'det';
     t.innerHTML = '<small>Nomes de ambiente que não estão na lista oficial. Adicione à lista, junte a um ambiente que já existe ou ignore. Os Memoriais e a Carga Térmica passam a reconhecer o nome depois da sua decisão.</small>';
     corpo.appendChild(t);
     var lista = d.pendentes || [];
     if (!lista.length) { var v = document.createElement('div'); v.className = 'vazio'; v.textContent = 'Nenhum ambiente aguardando aprovação.'; corpo.appendChild(v); }
     lista.forEach(function (p) {
-      var c = document.createElement('div'); c.className = 'det';
-      var a = document.createElement('div'); a.style.fontWeight = 'bold'; a.textContent = p.nome;
+      var c = document.createElement('div'); c.className = 'det amb';
+      var a = document.createElement('div'); a.className = 'amb-nome'; a.textContent = p.nome;
       var b = document.createElement('small'); b.textContent = 'Origem: ' + p.origens.join(', ') + (p.obras.length ? ' · ' + p.obras.join(', ') : '') + (p.qtd > 1 ? ' · ' + p.qtd + ' ocorrências' : '');
       var area = document.createElement('div');
-      var botoes = document.createElement('div');
+      var botoes = document.createElement('div'); botoes.className = 'amb-botoes';
       var aviso = document.createElement('div'); aviso.className = 'cad-erro';
-      c.appendChild(a); c.appendChild(b); c.appendChild(botoes); c.appendChild(area); c.appendChild(aviso);
+      var info = document.createElement('div'); info.className = 'amb-info'; info.appendChild(a); info.appendChild(b);
+      area.className = 'amb-area';
+      c.appendChild(info); c.appendChild(botoes); c.appendChild(area); c.appendChild(aviso);
       function falhou(msg) { aviso.textContent = msg; aviso.scrollIntoView({ block: 'nearest' }); }
       function decidir(corpoReq, bts) {
         bts.forEach(function (x) { x.disabled = true; });
@@ -2179,7 +2195,9 @@ nav.abas button.on::before{background:var(--az-claro)}
           .catch(function (e) {
             bts.forEach(function (x) { x.disabled = false; });
             if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return; }
-            falhou('Não gravou. ' + (e && e.message ? e.message : 'Tente de novo.'));
+            var m = e && e.message ? e.message : 'Tente de novo.';
+            if (/célula|validação de dados/i.test(m)) m = 'A planilha não aceitou a gravação. Avise o Paulo.';
+            falhou('Não gravou. ' + m);
           });
       }
       var bAdd = ambBotao('Adicionar à lista oficial', null), bJun = ambBotao('Juntar a um ambiente que já existe', null), bIgn = ambBotao('Ignorar este nome', null);
