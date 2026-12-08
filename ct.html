@@ -831,9 +831,8 @@ function I(path, v, ph){ return '<input data-k="' + path + '" data-t="n" data-de
 function Ii(path, v, ph){ return '<input data-k="' + path + '" data-t="n" inputmode="numeric" value="' + nv(v) + '" placeholder="' + esc(ph || '0') + '">'; }
 function F(label, ctl, cls){ return '<div class="campo ' + (cls || '') + '"><label>' + label + '</label>' + ctl + '</div>'; }
 function optsAmb(){
-  var grupos = {}, ordem = [];
-  S.listaAmb.forEach(function(b){ var g = b.grupo || 'Outros'; if (!grupos[g]) { grupos[g] = []; ordem.push(g); } grupos[g].push(b); });
-  return '<option value="">Selecione...</option>' + ordem.map(function(g){ return '<optgroup label="' + esc(g) + '">' + grupos[g].map(function(b){ return '<option value="' + esc(b.nome) + '"' + (S.baseAmb === b.nome ? ' selected' : '') + '>' + esc(b.nome) + '</option>'; }).join('') + '</optgroup>'; }).join('') +
+  var lista = S.listaAmb.slice().sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt-BR'); });
+  return '<option value="">Selecione...</option>' + lista.map(function(b){ return '<option value="' + esc(b.nome) + '"' + (S.baseAmb === b.nome ? ' selected' : '') + '>' + esc(b.nome) + '</option>'; }).join('') +
     '<option value="__outro__"' + (S.baseAmb === '__outro__' ? ' selected' : '') + '>+ outro ambiente...</option>';
 }
 function modoTeto(a){ var t = a.teto || []; return t.length > 1 ? 'misto' : (t.length === 1 ? t[0].t : ''); }
