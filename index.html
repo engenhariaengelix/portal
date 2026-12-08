@@ -777,6 +777,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     elevadores: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="m8 9 4-4 4 4"/><path d="m8 15 4 4 4-4"/>',
     email: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
     diario: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    rastreio: '<path d="M1 4h13v12H1z"/><path d="M14 9h5l4 4v3h-9"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
     relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     admin: '<path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/>',
     geral: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'
@@ -980,7 +981,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     return SECOES.filter(function (s) { return s.id === empresaSel; })[0] || SECOES[0] || null;
   }
 
-   var ABRE_NO_APP = { controle: true, memoriais: true, cargatermica: true, elevadores: true, diario: true };
+   var ABRE_NO_APP = { controle: true, memoriais: true, cargatermica: true, elevadores: true, diario: true, rastreio: true };
   var PRE_SISTEMAS = ['controle'];
   var PRE_VALIDADE = 10 * 60 * 1000;
   var sisAberto = false;
@@ -1008,7 +1009,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   /* Telas no GitHub Pages (pasta do app + gas-shim.js): abrem mesmo com várias contas Google no navegador.
      O link do Apps Script (com ?chave=...) vira <pasta>/?chave=..., e a tela fala com o Apps Script via doPost (Api.gs). */
-  var TELAS_GITHUB = { controle: 'controle/', memoriais: 'memoriais/', elevadores: 'elevadores/', diario: 'diario/' };
+  var TELAS_GITHUB = { controle: 'controle/', memoriais: 'memoriais/', elevadores: 'elevadores/', diario: 'diario/', rastreio: 'rastreio/' };
   function telaNoGithub_(id) {
     return function (d) {
       if (!TELAS_GITHUB[id] || !d || !d.url) return d;
