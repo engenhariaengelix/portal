@@ -1207,6 +1207,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       return;
     }
     if (n.tipo === 'obra') return;
+    if (n.tipo === 'folga') { $('folha-notif').hidden = true; abrirModalCad(function () { cadFeriados(); }); return; }
     if (n.tipo === 'ambiente') { $('folha-notif').hidden = true; abrirCad('x-amb'); return; }
     if (n.tipo === 'exclusao') { avisar('Essa tarefa foi exclu\u00edda.'); return; }
     var x = acharTarefaDoAviso(n);
