@@ -495,6 +495,27 @@ nav.abas button.on::before{background:var(--az-claro)}
 .rv{display:block;font-size:.8em;font-weight:400;color:#4f5d6b;margin-top:1px;line-height:1.2}
 .pill:has(.rv){border-radius:14px}
 #res-cards{display:flex;flex-direction:column;gap:8px}
+
+/* ===== JANELAS NO PC (só com mouse; celular e tablet continuam com a janela que sobe) ===== */
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+  #folha-notif,#folha-tarefa,#folha-cad,#folha-senha{align-items:center}
+  #folha-notif .conteudo,#folha-tarefa .conteudo,#folha-cad .conteudo,#folha-senha .conteudo{border-radius:16px;padding:24px 28px;max-height:90vh;box-shadow:0 12px 48px rgba(0,0,0,.3)}
+  #folha-notif .conteudo::before,#folha-tarefa .conteudo::before,#folha-cad .conteudo::before,#folha-senha .conteudo::before{display:none}
+  #folha-notif:not([hidden]) .conteudo,#folha-tarefa:not([hidden]) .conteudo,#folha-cad:not([hidden]) .conteudo,#folha-senha:not([hidden]) .conteudo{animation:none}
+  #folha-tarefa .conteudo,#folha-cad .conteudo{max-width:min(1100px,calc(100vw - 64px));overflow:hidden}
+  #folha-cad[data-tela=estreita] .conteudo{max-width:640px}
+  #cad-corpo>input[type=text]{min-height:46px;font-size:16px;border-radius:10px;padding:0 14px}
+  #det-campos,#cad-corpo{flex:1 1 auto;min-height:0;overflow:auto;padding:0 4px 4px}
+  #folha-tarefa .conteudo>h2,#folha-cad .conteudo>h2{flex:none}
+  #fechar-tarefa,#fechar-cad{flex:none;align-self:flex-end;width:auto;min-width:180px;min-height:44px;font-size:17px}
+  #folha-tarefa .det .mini,#folha-cad .det .mini{align-self:flex-start;min-height:42px;padding:0 20px;font-size:16px;border-radius:10px}
+  #det-campos,#folha-cad[data-tela=form] #cad-corpo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px;align-content:start;align-items:start}
+  #det-campos>.det:has(textarea),#det-campos>.det:has(>small:empty),#folha-cad[data-tela=form] #cad-corpo>:not(.det),#folha-cad[data-tela=form] #cad-corpo>.det:has(button,textarea){grid-column:1 / -1}
+  #folha-cad[data-tela=lista] #cad-corpo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-content:start;align-items:start}
+  #folha-cad[data-tela=lista] #cad-corpo>*{grid-column:1 / -1;min-width:0}
+  #folha-cad[data-tela=lista] #cad-corpo>.det:has(>div[style*=bold]),#folha-cad[data-tela=lista] #cad-corpo>div[style*=border-bottom]{grid-column:auto}
+  #folha-cad[data-tela=lista] #cad-corpo>div>.det{display:inline-flex;vertical-align:top;width:calc(50% - 16px);margin-right:16px;box-sizing:border-box}
+}
 </style>
 </head>
 <body>
@@ -1618,6 +1639,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     d.appendChild(b); d.appendChild(er); $('cad-corpo').appendChild(d);
   }
   var PONTO_TIMER = null;
+  function cadTela(t) { $('folha-cad').setAttribute('data-tela', t); }
   function cadFechar() { if (PONTO_TIMER) { clearInterval(PONTO_TIMER); PONTO_TIMER = null; } $('folha-cad').hidden = true; }
   function cadTratar(e, liberar) {
     if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return; }
@@ -1666,7 +1688,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     return PT_DSEM[new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0])).getDay()] + ' ' + p[0] + '/' + p[1];
   }
   function abrirPonto() {
-    $('cad-titulo').textContent = 'Ponto';
+    $('cad-titulo').textContent = 'Ponto'; cadTela('estreita');
     $('cad-corpo').innerHTML = '<div class="vazio">Carregando…</div>';
     $('folha-cad').hidden = false;
     PONTO_ABA = 'hoje'; PONTO_MES = ''; PONTO_ALVO = '';
@@ -1954,7 +1976,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   /* Administração: feriados e pontos facultativos (só pleno) */
   var FER_ANO = 0;
   function cadFeriados(ano) {
-    $('cad-titulo').textContent = 'Feriados e pontos facultativos';
+    $('cad-titulo').textContent = 'Feriados e pontos facultativos'; cadTela('lista');
     var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
     var tk = TOKEN;
     api({ acao: 'feriados', token: TOKEN, ano: ano || FER_ANO || '' }).then(function (d) {
@@ -2024,7 +2046,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   /* Tarefas entregues e Obras finalizadas (telas do Controle completo, agora no app) */
   function cadEntregues() {
-    $('cad-titulo').textContent = 'Tarefas entregues';
+    $('cad-titulo').textContent = 'Tarefas entregues'; cadTela('lista');
     var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
     var tk = TOKEN;
     api({ acao: 'entregues', token: TOKEN }).then(function (d) {
@@ -2055,7 +2077,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
   }
   function cadFinalizadas() {
-    $('cad-titulo').textContent = 'Obras finalizadas';
+    $('cad-titulo').textContent = 'Obras finalizadas'; cadTela('lista');
     var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
     var tk = TOKEN;
     api({ acao: 'imoveis', token: TOKEN }).then(function (d) {
@@ -2100,7 +2122,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   /* Ambientes novos: revisão única dos nomes que os Memoriais e a Carga Térmica não reconheceram (somente pleno) */
   function cadAmbientes() {
-    $('cad-titulo').textContent = 'Ambientes novos';
+    $('cad-titulo').textContent = 'Ambientes novos'; cadTela('lista');
     var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
     var tk = TOKEN;
     api({ acao: 'ambientesNovos', token: TOKEN }).then(function (d) {
@@ -2132,29 +2154,36 @@ nav.abas button.on::before{background:var(--az-claro)}
       var b = document.createElement('small'); b.textContent = 'Origem: ' + p.origens.join(', ') + (p.obras.length ? ' · ' + p.obras.join(', ') : '') + (p.qtd > 1 ? ' · ' + p.qtd + ' ocorrências' : '');
       var area = document.createElement('div');
       var botoes = document.createElement('div');
-      c.appendChild(a); c.appendChild(b); c.appendChild(botoes); c.appendChild(area);
+      var aviso = document.createElement('div'); aviso.className = 'cad-erro';
+      c.appendChild(a); c.appendChild(b); c.appendChild(botoes); c.appendChild(area); c.appendChild(aviso);
+      function falhou(msg) { aviso.textContent = msg; aviso.scrollIntoView({ block: 'nearest' }); }
       function decidir(corpoReq, bts) {
         bts.forEach(function (x) { x.disabled = true; });
+        aviso.textContent = 'Gravando…';
         corpoReq.acao = 'ambienteDecidir'; corpoReq.token = TOKEN; corpoReq.chave = p.chave;
         api(corpoReq).then(function (r) { desenharAmbientes(r); avisar('Decisão registrada.'); })
-          .catch(function (e) { bts.forEach(function (x) { x.disabled = false; }); cadTratar(e); });
+          .catch(function (e) {
+            bts.forEach(function (x) { x.disabled = false; });
+            if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return; }
+            falhou('Não gravou. ' + (e && e.message ? e.message : 'Tente de novo.'));
+          });
       }
-      var bAdd = ambBotao('Adicionar à lista', null), bJun = ambBotao('Juntar a…', null), bIgn = ambBotao('Ignorar', null);
+      var bAdd = ambBotao('Adicionar à lista oficial', null), bJun = ambBotao('Juntar a um ambiente que já existe', null), bIgn = ambBotao('Ignorar este nome', null);
       var todos = [bAdd, bJun, bIgn];
       bAdd.onclick = function () {
-        area.innerHTML = '';
+        area.innerHTML = ''; aviso.textContent = '';
         var nm = document.createElement('input'); nm.type = 'text'; nm.value = p.nome; nm.style.cssText = 'width:100%;margin-top:8px';
-        var gr = ambSel(d.grupos, 'Grupo do ambiente…');
+        var gr = ambSel(d.grupos, 'Escolha o grupo do ambiente');
         var nu = ambSel(['Não', 'Sim']); 
         var rn = document.createElement('small'); rn.style.display = 'block'; rn.textContent = 'Numerado? (Sim = leva número, como consultórios)';
         area.appendChild(nm); area.appendChild(gr); area.appendChild(rn); area.appendChild(nu);
-        area.appendChild(ambBotao('Confirmar', function () { decidir({ decisao: 'adicionar', nome: nm.value, grupo: gr.value, numerado: nu.value }, todos); }));
+        area.appendChild(ambBotao('Confirmar', function () { if (!gr.value) { falhou('Escolha o grupo do ambiente antes de confirmar.'); return; } decidir({ decisao: 'adicionar', nome: nm.value, grupo: gr.value, numerado: nu.value }, todos); }));
       };
       bJun.onclick = function () {
-        area.innerHTML = '';
-        var s = ambSel(d.padroes, 'Juntar com o ambiente…');
+        area.innerHTML = ''; aviso.textContent = '';
+        var s = ambSel(d.padroes, 'Escolha o ambiente que já existe');
         area.appendChild(s);
-        area.appendChild(ambBotao('Confirmar', function () { decidir({ decisao: 'juntar', destino: s.value }, todos); }));
+        area.appendChild(ambBotao('Confirmar', function () { if (!s.value) { falhou('Escolha o ambiente antes de confirmar.'); return; } decidir({ decisao: 'juntar', destino: s.value }, todos); }));
       };
       bIgn.onclick = function () { decidir({ decisao: 'ignorar' }, todos); };
       todos.forEach(function (x) { botoes.appendChild(x); });
@@ -2205,7 +2234,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     d.appendChild(b); return d;
   }
   function cadSessoes() {
-    $('cad-titulo').textContent = 'Sessões e aparelhos';
+    $('cad-titulo').textContent = 'Sessões e aparelhos'; cadTela('lista');
     var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
     var tk = TOKEN;
     api({ acao: 'sessoesAdmin', token: TOKEN }).then(function (d) {
@@ -2305,6 +2334,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
   }
   function cadNovoImovel() {
+    cadTela('form');
     $('cad-titulo').textContent = 'Cadastrar imóvel';
     var f = {};
     f.obra = cadInput('Obra (nome)'); f.endereco = cadInput('Endereço'); f.cep = cadInput('CEP');
@@ -2321,6 +2351,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     });
   }
   function cadNovaTarefa() {
+    cadTela('form');
     $('cad-titulo').textContent = 'Cadastrar tarefa';
     var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
     api({ acao: 'listas', token: TOKEN }).then(function (L) {
@@ -2863,7 +2894,14 @@ nav.abas button.on::before{background:var(--az-claro)}
   $('pf-lapis').addEventListener('click', function () { modoEdicao(true); $('pf-nc').focus(); });
   $('pf-cancelar').addEventListener('click', function () { modoEdicao(false); });
   $('pf-tel').addEventListener('input', function () { this.value = mascaraTel(this.value); });
-  function gravarPerfil() { gravarJson(CHAVE_PERFIL, { nome: $('nome-perfil').textContent, dados: PERFIL }); }
+  /* Perfil guardado por usuário neste aparelho: continua depois do "sair" e abre na hora */
+  function chavePerfil(nome) { return CHAVE_PERFIL + '_' + nome; }
+  function gravarPerfil() { var n = $('nome-perfil').textContent; gravarJson(chavePerfil(n), { nome: n, dados: PERFIL }); }
+  function usarCachePerfil(nome) {
+    var c = lerJson(chavePerfil(nome));
+    PERFIL = (c && c.nome === nome && c.dados) ? c.dados : null;
+    if (!PERFIL) { limparPerfilTela(); $('pf-user').value = nome; } else desenharPerfil();
+  }
   function desenharPerfil() {
     var P = PERFIL; if (!P) return;
     if (EDITANDO) return;
@@ -2884,12 +2922,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     }).catch(function (e) { if (e && e.message === 'SESSAO_INVALIDA') tratarErro(e); });
   }
   function abrirPerfil() {
-    var nomeAtual = $('nome-perfil').textContent;
-    if (!PERFIL) {
-      var c = lerJson(CHAVE_PERFIL);
-      if (c && c.nome === nomeAtual && c.dados) PERFIL = c.dados;
-    }
-    if (!PERFIL) { limparPerfilTela(); $('pf-user').value = nomeAtual; }
+    if (!PERFIL) usarCachePerfil($('nome-perfil').textContent);
     modoEdicao(false);
     carregarPerfil();
   }
@@ -2941,6 +2974,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     montarGrade();
     montarFiltros();
     usarCacheTarefas(nome);
+    if (!EDITANDO) { usarCachePerfil(nome); carregarPerfil(); }
     desenharTarefas();
     desenharNotifs();
     carregarTarefas();
