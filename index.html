@@ -2002,10 +2002,10 @@ nav.abas button.on::before{background:var(--az-claro)}
     });
   }
 
-  /* Administração: feriados e pontos facultativos (só pleno) */
-  var FER_ANO = 0;
+  /* Feriados e folgas por empresa: todos consultam; pleno altera os três grupos e o administrativo02 os da Limpeza */
+  var FER_ANO = 0, FER_GRUPOS = [['eng', 'Engenharia'], ['limpEsc', 'Limpeza escritório'], ['limpOp', 'Limpeza Fraiburgo']];
   function cadFeriados(ano) {
-    $('cad-titulo').textContent = 'Feriados e pontos facultativos'; cadTela('lista');
+    $('cad-titulo').textContent = 'Feriados e folgas'; cadTela('lista');
     var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
     var tk = TOKEN;
     api({ acao: 'feriados', token: TOKEN, ano: ano || FER_ANO || '' }).then(function (d) {
@@ -2014,18 +2014,31 @@ nav.abas button.on::before{background:var(--az-claro)}
       desenharFeriados(d);
     }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
   }
-  function feriadoSalvar(x, situacao, nome) {
+  function feriadoSalvar(req, botao) {
     cadErro('');
     var tk = TOKEN;
-    api({ acao: 'feriadoSalvar', token: TOKEN, data: x, situacao: situacao, nome: nome || '' }).then(function (d) {
+    if (botao) botao.disabled = true;
+    req.acao = 'feriadoSalvar'; req.token = TOKEN;
+    api(req).then(function (d) {
       if (tk !== TOKEN) return;
       FER_ANO = d.ano;
+      var y = $('cad-corpo').scrollTop;
       desenharFeriados(d);
-    }).catch(function (e) { cadTratar(e); });
+      $('cad-corpo').scrollTop = y;
+    }).catch(function (e) { if (botao) botao.disabled = false; cadTratar(e); });
+  }
+  function ferBotao(txt, ligado, pode) {
+    var b = pel('button', 'min-height:36px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:700;border:1.5px solid ' + (ligado || pode ? '#1f3a5f' : '#c5ced9') + ';' +
+      (ligado ? 'background:#1f3a5f;color:#fff' : 'background:#fff;color:' + (pode ? '#1f3a5f' : '#8a96a3')), (ligado ? '✓ ' : '') + txt);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', ligado ? 'true' : 'false');
+    if (!pode) b.disabled = true;
+    return b;
   }
   function desenharFeriados(d) {
     var corpo = $('cad-corpo'); corpo.innerHTML = '';
     corpo.appendChild(admVoltar());
+    var pode = d.podeEditar || {}, editor = FER_GRUPOS.some(function (g) { return pode[g[0]]; });
     var css = 'min-height:40px;min-width:48px;font-size:20px;border:1.5px solid #1f3a5f;background:#fff;color:#1f3a5f;border-radius:8px';
     var barra = pel('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0');
     var ant = pel('button', css, '‹'), prox = pel('button', css, '›');
@@ -2034,40 +2047,59 @@ nav.abas button.on::before{background:var(--az-claro)}
     prox.addEventListener('click', function () { cadFeriados(d.ano + 1); });
     barra.appendChild(ant); barra.appendChild(pel('b', 'font-size:17px;color:#1f3a5f', String(d.ano))); barra.appendChild(prox);
     corpo.appendChild(barra);
-    corpo.appendChild(pel('div', 'font-size:13px;color:#4f5d6b;margin-bottom:6px', 'Nos pontos facultativos (Carnaval etc.), escolha se o Ponto trata o dia como feriado ou como dia normal de trabalho. Nos feriados o app não envia avisos de ponto.'));
+    corpo.appendChild(pel('div', 'font-size:13px;color:#4f5d6b;margin-bottom:6px', 'Botão azul com ✓ = folga para aquele grupo.' + (editor ? ' Toque para ligar ou desligar.' : '')));
     d.lista.forEach(function (x) {
       var p = x.data.split('-');
-      var l = pel('div', 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e3e8ef');
-      var e = pel('div', '');
+      var l = pel('div', 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #e3e8ef');
+      var e = pel('div', 'flex:1 1 200px');
       e.appendChild(pel('b', 'display:block;font-size:15px', PT_DSEM[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()] + ' ' + p[2] + '/' + p[1]));
-      e.appendChild(pel('small', 'color:#4f5d6b', x.nome + (x.tipo === 'extra' ? ' (folga do escritório)' : '')));
+      e.appendChild(pel('small', 'color:#4f5d6b', x.nome + (x.tipo === 'facultativo' ? ' (ponto facultativo)' : (x.tipo === 'extra' ? ' (folga cadastrada)' : ''))));
       l.appendChild(e);
-      var dir = pel('div', 'display:flex;gap:6px;align-items:center');
-      if (x.tipo === 'fixo') dir.appendChild(pel('span', 'font-weight:700;color:#1f3a5f', 'Feriado'));
-      else {
-        var feriado = x.situacao === 'Feriado';
-        var t = pel('button', 'min-height:38px;padding:0 12px;border-radius:8px;font-size:14px;font-weight:700;border:1.5px solid #1f3a5f;' +
-          (feriado ? 'background:#1f3a5f;color:#fff' : 'background:#fff;color:#1f3a5f'), feriado ? 'Feriado' : 'Dia normal');
-        t.type = 'button';
-        t.addEventListener('click', function () { feriadoSalvar(x.data, feriado ? 'Dia normal' : 'Feriado', x.nome); });
-        dir.appendChild(t);
-        if (x.tipo === 'extra') {
-          var r = pel('button', 'min-height:38px;padding:0 10px;border-radius:8px;font-size:14px;border:1.5px solid #c62828;background:#fff;color:#c62828', 'Remover');
-          r.type = 'button';
-          r.addEventListener('click', function () { feriadoSalvar(x.data, 'Remover', x.nome); });
-          dir.appendChild(r);
-        }
+      var dir = pel('div', 'display:flex;flex-wrap:wrap;gap:6px;align-items:center');
+      FER_GRUPOS.forEach(function (g) {
+        var ligado = !!x.g[g[0]], b = ferBotao(g[1], ligado, !!pode[g[0]]);
+        b.addEventListener('click', function () {
+          if (!ligado && !window.confirm('Marcar ' + p[2] + '/' + p[1] + ' como folga (' + g[1] + ')? O pessoal será avisado.')) return;
+          feriadoSalvar({ op: 'chave', data: x.data, nome: x.nome, grupos: [g[0]], ligado: !ligado }, b);
+        });
+        dir.appendChild(b);
+      });
+      if (x.tipo === 'extra' && editor) {
+        var r = pel('button', 'min-height:36px;padding:0 10px;border-radius:8px;font-size:13px;border:1.5px solid #c62828;background:#fff;color:#c62828', 'Remover');
+        r.type = 'button';
+        r.addEventListener('click', function () { if (window.confirm('Remover a folga de ' + p[2] + '/' + p[1] + '?')) feriadoSalvar({ op: 'remover', data: x.data }, r); });
+        dir.appendChild(r);
       }
       l.appendChild(dir); corpo.appendChild(l);
     });
-    corpo.appendChild(pel('div', 'font-weight:700;color:#1f3a5f;margin-top:14px', 'Adicionar folga do escritório'));
-    var dt = pel('input', ''); dt.type = 'date';
-    var nm = pel('input', ''); nm.type = 'text'; nm.maxLength = 60; nm.placeholder = 'Nome (ex.: Recesso)';
-    pontoCampo(corpo, 'Data', dt); pontoCampo(corpo, 'Nome', nm);
-    pontoBotao(corpo, 'Adicionar como feriado', false, function () {
-      if (!dt.value) { cadErro('Escolha a data.'); return; }
-      feriadoSalvar(dt.value, 'Feriado', nm.value);
-    });
+    if (editor) {
+      corpo.appendChild(pel('div', 'font-weight:700;color:#1f3a5f;margin-top:14px', 'Adicionar folga, emenda ou recesso'));
+      var de = pel('input', ''); de.type = 'date';
+      var ate = pel('input', ''); ate.type = 'date';
+      var nm = pel('input', ''); nm.type = 'text'; nm.maxLength = 60; nm.placeholder = 'Nome (ex.: Recesso)';
+      pontoCampo(corpo, 'De', de); pontoCampo(corpo, 'Até (deixe vazio se for um dia só)', ate); pontoCampo(corpo, 'Nome', nm);
+      corpo.appendChild(pel('div', 'font-size:13px;color:#4f5d6b;margin:8px 0 4px', 'Vale para:'));
+      var escolha = {}, caixa = pel('div', 'display:flex;flex-wrap:wrap;gap:6px');
+      FER_GRUPOS.forEach(function (g) {
+        if (!pode[g[0]]) return;
+        var b = ferBotao(g[1], false, true);
+        b.addEventListener('click', function () {
+          escolha[g[0]] = !escolha[g[0]];
+          var n = ferBotao(g[1], escolha[g[0]], true);
+          b.style.cssText = n.style.cssText; b.textContent = n.textContent; b.setAttribute('aria-pressed', n.getAttribute('aria-pressed'));
+        });
+        caixa.appendChild(b);
+      });
+      corpo.appendChild(caixa);
+      pontoBotao(corpo, 'Adicionar folga', false, function () {
+        var gs = FER_GRUPOS.map(function (g) { return g[0]; }).filter(function (g) { return escolha[g]; });
+        if (!de.value) { cadErro('Escolha a data.'); return; }
+        if (ate.value && ate.value < de.value) { cadErro('A data final é anterior à inicial.'); return; }
+        if (!gs.length) { cadErro('Escolha para quem vale a folga.'); return; }
+        if (!window.confirm('Adicionar a folga? O pessoal será avisado.')) return;
+        feriadoSalvar({ op: 'novo', data: de.value, ate: ate.value, nome: nm.value, grupos: gs });
+      });
+    }
     var er = pel('div', ''); er.className = 'cad-erro'; er.id = 'cad-erro'; corpo.appendChild(er);
   }
 
@@ -2248,7 +2280,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function montarAdmin() {
     gradeIcones('grade-admin', [
       ['Sessões e aparelhos', 'Quem está conectado; encerrar sessões', function () { abrirModalCad(cadSessoes); }, ICO_ADM.sessoes],
-      ['Feriados e pontos facultativos', 'Defina o que é folga no Ponto', function () { abrirModalCad(function () { cadFeriados(); }); }, ICO_ADM.fer],
+      ['Feriados e folgas', 'Folgas de cada empresa', function () { abrirModalCad(function () { cadFeriados(); }); }, ICO_ADM.fer],
       ['Apps associados', 'Ajustes dos apps ligados ao portal', function () { irPara('assoc'); }, ICO_ADM.apps]
     ]);
     botaoVoltarGrade('grade-admin', function () { return ABA_ANTES_ADM || 'inicio'; });
@@ -2895,6 +2927,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       itens.push(['perfil', 'Perfil']);
       if (temCtl) itens.push(['ctl', 'Controle de projetos']);
       if (temApps) itens.push(['apps', 'Aplicativos']);
+      itens.push(['feriados', 'Feriados e folgas']);
       if (PAPEL_ENG === 'pleno') itens.push(['admin', 'Administração do app']);
     }
     m.innerHTML = '';
@@ -2940,6 +2973,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   $('menu-app').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-ir]');
     if (!b) return;
+    if (b.getAttribute('data-ir') === 'feriados') { fecharMenu(); abrirModalCad(function () { cadFeriados(); }); return; }
     if (b.getAttribute('data-ir') === 'ctl') {
       var sb2 = $('menu-sub');
       if (sb2 && sb2.hidden) { sb2.hidden = false; $('menu-seta').textContent = '▴'; }
