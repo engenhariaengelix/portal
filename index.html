@@ -2368,7 +2368,7 @@ nav.abas button.on::before{background:var(--az-claro)}
           var det = document.createElement('details'); det.className = 'det';
           var sm = document.createElement('summary');
           sm.style.cssText = 'font-size:15px;font-weight:bold;color:#1f3a5f;cursor:pointer';
-          sm.textContent = x.obra + (x.finalizada ? ' (finalizada)' : '');
+          sm.textContent = x.obra + (x.sigla ? ' · ' + x.sigla : '') + (x.finalizada ? ' (finalizada)' : '');
           det.appendChild(sm);
           det.open = !!x.aberto;
           det.addEventListener('toggle', function () { x.aberto = det.open; });
@@ -2402,6 +2402,37 @@ nav.abas button.on::before{background:var(--az-claro)}
             });
             botaoFim('Cancelar', fimInicio, true);
           }
+          var sg = document.createElement('div'); sg.style.marginTop = '6px';
+          function sgInicio() {
+            sg.innerHTML = '<small style="display:block">Sigla</small>';
+            var v = document.createElement('span'); v.textContent = x.sigla || '—'; sg.appendChild(v);
+            if (!ehGestor()) return;
+            var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'mini';
+            bt.textContent = x.sigla ? 'Alterar' : 'Definir'; bt.style.marginLeft = '10px';
+            bt.addEventListener('click', sgEditar); sg.appendChild(bt);
+          }
+          function sgEditar() {
+            sg.innerHTML = '<small style="display:block">Sigla</small>';
+            var usadas = d.imoveis.map(function (y) { return y.sigla; }).filter(Boolean);
+            var r = x.sigla ? { sigla: x.sigla, aviso: '' } : sugerirSigla(x.obra, usadas);
+            var inp = document.createElement('input'); inp.type = 'text'; inp.value = r.sigla; inp.autocomplete = 'off';
+            inp.setAttribute('aria-label', 'Sigla de ' + x.obra);
+            inp.addEventListener('input', function () { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); });
+            sg.appendChild(inp);
+            if (r.aviso) { var av = document.createElement('small'); av.style.cssText = 'display:block;color:#b03a2e'; av.textContent = r.aviso; sg.appendChild(av); }
+            var linha = document.createElement('div'); linha.style.cssText = 'margin-top:8px;display:flex;gap:8px';
+            var sim = document.createElement('button'); sim.type = 'button'; sim.className = 'mini'; sim.textContent = 'Confirmar sigla';
+            var nao = document.createElement('button'); nao.type = 'button'; nao.className = 'mini'; nao.textContent = 'Cancelar'; nao.style.background = '#6b7785';
+            sim.addEventListener('click', function () {
+              sim.disabled = true;
+              api({ acao: 'definirSigla', token: TOKEN, obra: x.obra, sigla: inp.value }).then(function (res) {
+                x.sigla = res.sigla; x.aberto = true; desenhar(); avisar('Sigla gravada.');
+              }).catch(function (e) { sim.disabled = false; tratarErro(e); });
+            });
+            nao.addEventListener('click', sgInicio);
+            linha.appendChild(sim); linha.appendChild(nao); sg.appendChild(linha);
+          }
+          sgInicio(); det.appendChild(sg);
           if (podeFinalizar) { fimInicio(); det.appendChild(fim); }
           lista.appendChild(det);
         });
@@ -2409,14 +2440,75 @@ nav.abas button.on::before{background:var(--az-claro)}
       busca.oninput = desenhar; desenhar();
     }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
   }
+  /* ---------- Sigla da obra ---------- */
+  var SIGLAS_OFICIAIS = ('abraao=CSABR;agronomica=CSAGR;alto ribeirao=CSAR;armacao=CSARM;balneario=CSBAL;barra da lagoa=CSBL;cachoeira do bom jesus=CSCBJ;caieira da barra do sul=CSCBS;caieira do saco dos limoes=CSCSL;campeche=CSCAM;canasvieiras=CSCN;canasvieiras ii=CSCN2;canto da lagoa=CSCANL;capivari=CSCAP;capoeiras=CSCPO;carianos=CSCAR;centro=CSCTR;coloninha=CSCLN;coqueiros=CSCOQ;corrego grande=CSCG;costa da lagoa=CSCOSL;costeira do pirajubae=CSCP;estreito=CSEST;fazenda do rio tavares=CSFRT;ingleses=CSING;itacorubi=CSITA;jardim atlantico=CSJA;joao paulo=CSJP;jurere=CSJUR;lagoa da conceicao=CSLC;monte cristo=CSMC;monte serrat=CSMS;morro das pedras=CSMP;novo continente=CSNC;pantanal=CSPAN;pantano do sul=CSPS;ponta das canas=CSPC;prainha=CSPRA;ratones=CSRAT;ribeirao da ilha=CSRI;rio tavares=CSRT;rio vermelho=CSRV;saco dos limoes=CSSL;saco grande=CSSG;santinho=CSSAN;santo antonio de lisboa=CSSAL;sape=CSSAP;tapera=CSTAP;trindade=CSTRI;vargem grande=CSVG;vargem pequena=CSVP;vila aparecida=CSVAP')
+    .split(';').reduce(function (m, p) { var x = p.split('='); m['cs ' + x[0]] = x[1]; return m; }, {
+      'caps ad': 'CAPSAD', 'caps ad ilha': 'CAPSADI', 'caps estreito': 'CAPSEST', 'caps i': 'CAPSI', 'caps norte rv': 'CAPSNRV', 'caps ponta do coral': 'CAPSPC',
+      'lamuf jardim atlantico': 'LAMUFJA', 'pol centro': 'POLCTR', 'pol continente': 'POLCON', 'pol da mulher e da crianca': 'POLMC', 'pol norte': 'POLNOR', 'pol sul': 'POLSUL',
+      'sede sms': 'SEDESMS', 'upa continente': 'UPACON', 'upa norte': 'UPANOR', 'upa sul': 'UPASUL' });
+  var SIGLA_VERSOES = { 'cs jurere': 1, 'cs monte serrat': 1, 'cs ponta das canas': 1 };
+  function siglaTexto(t) {
+    return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+      .replace(/^centro de saude /, 'cs ').replace(/^policlinica /, 'pol ');
+  }
+  /* Devolve { sigla, aviso } para o nome da obra; "usadas" são as siglas já gravadas */
+  function sugerirSigla(nome, usadas) {
+    var t = siglaTexto(nome), versao = '';
+    var v = t.match(/^(.+) (novo|atual|antigo)$/);
+    if (v) { t = v[1]; versao = '-' + v[2].toUpperCase(); }
+    if (SIGLAS_OFICIAIS[t]) {
+      return { sigla: SIGLAS_OFICIAIS[t] + versao, aviso: !versao && SIGLA_VERSOES[t] ? 'Há mais de uma versão desta unidade: se for o caso, acrescente -NOVO, -ATUAL ou -ANTIGO.' : '' };
+    }
+    var p = t.split(' '), tipo = '';
+    if (['cs', 'upa', 'pol', 'caps', 'lamuf'].indexOf(p[0]) >= 0) tipo = p.shift().toUpperCase();
+    var numero = '';
+    if (p.length > 1 && /^(ii|iii|iv|[2-9])$/.test(p[p.length - 1])) { var n = p.pop(); numero = { ii: '2', iii: '3', iv: '4' }[n] || n; }
+    p = p.filter(function (x) { return x && ['de', 'da', 'do', 'das', 'dos', 'e'].indexOf(x) < 0; });
+    if (!p.length) return { sigla: '', aviso: '' };
+    var base = p.length === 1 ? p[0].slice(0, 3) : p.map(function (x) { return x[0]; }).join('');
+    var sigla = (tipo + base).toUpperCase() + numero + versao;
+    var ocupadas = (usadas || []).concat(Object.keys(SIGLAS_OFICIAIS).map(function (k) { return SIGLAS_OFICIAIS[k]; }));
+    if (p.length > 1 && ocupadas.indexOf(sigla) >= 0) sigla = (tipo + p[0].slice(0, 3) + p[p.length - 1][0]).toUpperCase() + numero + versao;
+    return { sigla: sigla, aviso: ocupadas.indexOf(sigla) >= 0 ? 'Esta sigla já pertence a outra obra: ajuste.' : '' };
+  }
   function cadNovoImovel() {
     cadTela('form');
     $('cad-titulo').textContent = 'Cadastrar imóvel';
     var f = {};
     f.obra = cadInput('Obra (nome)'); f.endereco = cadInput('Endereço'); f.cep = cadInput('CEP');
     f.inscricao = cadInput('Inscrição imobiliária'); f.matricula = cadInput('Matrícula'); f.proprietario = cadInput('Proprietário');
+    f.sigla = cadInput('Sigla da obra (sugerida pelo nome)');
+    f.sigla.setAttribute('autocapitalize', 'characters');
+    var bloco = document.createElement('div'); bloco.className = 'det';
+    var rot = document.createElement('label'); rot.style.cssText = 'display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer';
+    var ok = document.createElement('input'); ok.type = 'checkbox'; ok.style.cssText = 'width:22px;height:22px;flex:none;margin:0';
+    var txt = document.createElement('span');
+    var nota = document.createElement('small'); nota.style.cssText = 'display:block;color:#b03a2e';
+    rot.appendChild(ok); rot.appendChild(txt); bloco.appendChild(rot); bloco.appendChild(nota);
+    f.sigla.parentNode.parentNode.insertBefore(bloco, f.sigla.parentNode.nextSibling);
+    var manual = false, usadas = [], aviso = '';
+    function mostrar() {
+      ok.checked = false;
+      txt.textContent = f.sigla.value ? 'Confirmo a sigla ' + f.sigla.value : 'Confirmo a sigla';
+      nota.textContent = usadas.indexOf(f.sigla.value) >= 0 ? 'Esta sigla já está em uso.' : aviso;
+    }
+    function sugerir() {
+      if (!manual) { var r = sugerirSigla(f.obra.value, usadas); f.sigla.value = r.sigla; aviso = r.aviso; }
+      mostrar();
+    }
+    f.obra.addEventListener('input', sugerir);
+    f.sigla.addEventListener('input', function () {
+      f.sigla.value = f.sigla.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      manual = !!f.sigla.value; aviso = ''; mostrar();
+    });
+    mostrar();
+    api({ acao: 'imoveis', token: TOKEN }).then(function (d) {
+      usadas = (d.imoveis || []).map(function (x) { return x.sigla; }).filter(Boolean);
+      if (f.obra.value) sugerir();
+    }).catch(function () {});
     cadBotao('Cadastrar', function (liberar) {
       cadErro('');
+      if (!ok.checked) { cadErro('Confira a sigla e marque a confirmação.'); liberar(); return; }
       var corpo = { acao: 'cadastrarImovel', token: TOKEN };
       for (var k in f) corpo[k] = f[k].value;
       api(corpo).then(function () {
