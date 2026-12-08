@@ -496,6 +496,14 @@ nav.abas button.on::before{background:var(--az-claro)}
 .pill:has(.rv){border-radius:14px}
 #res-cards{display:flex;flex-direction:column;gap:8px}
 
+/* Salvar e Fechar da tarefa: sempre visíveis no rodapé */
+.det-rodape{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));flex:none;display:flex;flex-direction:column;gap:8px;background:#fff;margin:6px 0 calc(-20px - env(safe-area-inset-bottom));padding:10px 0 calc(16px + env(safe-area-inset-bottom))}
+#det-aviso:empty{display:none}
+#det-aviso{margin:0;font-size:15px}
+#salvar-tarefa{background:#1f3a5f;color:#fff;border:2px solid #1f3a5f}
+#salvar-tarefa[hidden]{display:none}
+#salvar-tarefa:disabled{opacity:.4}
+
 /* ===== JANELAS NO PC (só com mouse; celular e tablet continuam com a janela que sobe) ===== */
 @media (min-width:900px) and (hover:hover) and (pointer:fine){
   #folha-notif,#folha-tarefa,#folha-cad,#folha-senha{align-items:center}
@@ -508,6 +516,8 @@ nav.abas button.on::before{background:var(--az-claro)}
   #det-campos,#cad-corpo{flex:1 1 auto;min-height:0;overflow:auto;padding:0 4px 4px}
   #folha-tarefa .conteudo>h2,#folha-cad .conteudo>h2{flex:none}
   #fechar-tarefa,#fechar-cad{flex:none;align-self:flex-end;width:auto;min-width:180px;min-height:44px;font-size:17px}
+  #folha-tarefa .det-rodape{position:static;align-items:flex-end;margin:0;padding:10px 0 0}
+  #salvar-tarefa{width:auto;min-width:180px;min-height:44px;font-size:17px}
   #folha-tarefa .det .mini,#folha-cad .det .mini{align-self:flex-start;min-height:42px;padding:0 20px;font-size:16px;border-radius:10px}
   #det-campos,#folha-cad[data-tela=form] #cad-corpo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px;align-content:start;align-items:start}
   #det-campos>.det:has(textarea),#det-campos>.det:has(>small:empty),#folha-cad[data-tela=form] #cad-corpo>:not(.det),#folha-cad[data-tela=form] #cad-corpo>.det:has(button,textarea){grid-column:1 / -1}
@@ -717,7 +727,11 @@ nav.abas button.on::before{background:var(--az-claro)}
   <div class="conteudo">
     <h2 id="det-titulo"></h2>
     <div id="det-campos"></div>
-    <button class="sair" id="fechar-tarefa" type="button" style="margin-top:12px">Fechar</button>
+    <div class="det-rodape">
+      <div class="cad-erro" id="det-aviso" role="status"></div>
+      <button class="sair" id="salvar-tarefa" type="button" hidden>Salvar</button>
+      <button class="sair" id="fechar-tarefa" type="button">Fechar</button>
+    </div>
   </div>
 </div>
 
@@ -2393,23 +2407,81 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (!v || v === '-') return;
     detLinha(rot, detTexto(v));
   }
-  function detSalvar(campo, extra, chaveX) {
-    var corpo = { acao: 'editarTarefa', token: TOKEN, linha: DET.linha, campo: campo };
-    for (var k in extra) corpo[k] = extra[k];
-    var x = DET, box = $('det-campos');
-    box.classList.add('salvando');
-    api(corpo).then(function (d) {
-      x[chaveX] = (campo === 'Observacao') ? corpo.valor : d.valor;
-      avisar('Salvo.');
-      ultimoResumo = 0;
-      carregarTarefas();
-      if (ABA_ATUAL === 'todas') { ultimaTodas = 0; carregarTodas(); }
-    }).catch(function (e) { tratarErro(e); }).then(function () {
-      box.classList.remove('salvando');
-      if (DET === x && !$('folha-tarefa').hidden) detMontar(detListas);
-    });
+  /* Alterações da tarefa ficam em espera e só vão para a planilha no botão Salvar */
+  var PEND = {}, DET_GRAVANDO = false, DET_SAIR = false;
+  var DET_ORDEM = [['situacao', 'Situacao'], ['obs', 'Observacao'], ['revisao', 'Revisao'], ['disciplina', 'Disciplina'],
+                   ['servico', 'Servico'], ['tarefa', 'Tarefa'], ['responsavel', 'Responsavel'], ['apoio', 'Apoio'], ['obra', 'Obra']];
+  function detValor(k) { return PEND.hasOwnProperty(k) ? PEND[k] : (DET[k] || ''); }
+  function detTemPend() { return Object.keys(PEND).length > 0; }
+  function detBotoes() {
+    $('salvar-tarefa').disabled = DET_GRAVANDO || !detTemPend();
+    $('salvar-tarefa').textContent = DET_GRAVANDO ? 'Salvando…' : 'Salvar';
+    $('fechar-tarefa').disabled = DET_GRAVANDO;
+    $('fechar-tarefa').textContent = DET_SAIR ? 'Sair sem salvar' : 'Fechar';
   }
-  function detSelect(valor, opcoes, campo, chaveX) {
+  function detMudar(k, v, original) {
+    if (v === original) delete PEND[k]; else PEND[k] = v;
+    DET_SAIR = false; $('det-aviso').textContent = '';
+    detBotoes();
+  }
+  function detRevTexto() {
+    var atual = DET.revisao || '-', delta = PEND.revisao || 0;
+    if (!delta) return atual;
+    var n = Math.max(0, (parseInt(String(atual).replace(/\D/g, ''), 10) || 0) + delta);
+    return 'Rev ' + (n < 10 ? '0' : '') + n;
+  }
+  function detRevisao(passo) {
+    var n = parseInt(String(DET.revisao || '').replace(/\D/g, ''), 10) || 0;
+    var delta = (PEND.revisao || 0) + passo;
+    if (n + delta < 0) return;
+    detMudar('revisao', delta, 0);
+  }
+  function detFechar() {
+    if (DET_GRAVANDO) return;
+    if (detTemPend() && !DET_SAIR) {
+      DET_SAIR = true; detBotoes();
+      $('det-aviso').textContent = 'Há alterações não salvas. Toque em Salvar ou em Sair sem salvar.';
+      return;
+    }
+    PEND = {}; DET_SAIR = false;
+    $('folha-tarefa').hidden = true;
+  }
+  function detGravar() {
+    if (DET_GRAVANDO || !detTemPend()) return;
+    var x = DET, box = $('det-campos'), fila = [];
+    DET_ORDEM.forEach(function (c) {
+      if (!PEND.hasOwnProperty(c[0])) return;
+      if (c[0] !== 'revisao') { fila.push({ chave: c[0], campo: c[1], extra: { valor: PEND[c[0]] } }); return; }
+      var passo = PEND.revisao > 0 ? 1 : -1;
+      for (var i = 0; i < Math.abs(PEND.revisao); i++) fila.push({ chave: 'revisao', campo: 'Revisao', extra: { delta: passo } });
+    });
+    DET_GRAVANDO = true; DET_SAIR = false; $('det-aviso').textContent = '';
+    box.classList.add('salvando'); detBotoes();
+    function fim(erro) {
+      DET_GRAVANDO = false; box.classList.remove('salvando');
+      ultimoResumo = 0; carregarTarefas();
+      if (ABA_ATUAL === 'todas') { ultimaTodas = 0; carregarTodas(); }
+      if (erro && erro.message === 'SESSAO_INVALIDA') { PEND = {}; $('folha-tarefa').hidden = true; tratarErro(erro); return; }
+      if (DET === x) {
+        detMontar(detListas);
+        if (erro) $('det-aviso').textContent = 'Não salvou tudo. ' + (erro.message || '') + ' O que falta continua na tela: toque em Salvar de novo.';
+      }
+      if (!erro) avisar('Salvo.');
+    }
+    (function proximo() {
+      var item = fila.shift();
+      if (!item) { fim(); return; }
+      var corpo = { acao: 'editarTarefa', token: TOKEN, linha: x.linha, campo: item.campo };
+      for (var k in item.extra) corpo[k] = item.extra[k];
+      api(corpo).then(function (d) {
+        x[item.chave] = (item.campo === 'Observacao') ? corpo.valor : d.valor;
+        if (item.chave === 'revisao') { PEND.revisao -= item.extra.delta; if (!PEND.revisao) delete PEND.revisao; }
+        else delete PEND[item.chave];
+        proximo();
+      }).catch(fim);
+    })();
+  }
+  function detSelect(valor, opcoes, chaveX, original) {
     var s = document.createElement('select');
     var lista = opcoes.slice();
     if (valor && lista.indexOf(valor) < 0) lista.unshift(valor);
@@ -2418,7 +2490,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       if (o === valor) op.selected = true;
       s.appendChild(op);
     });
-    s.addEventListener('change', function () { detSalvar(campo, { valor: s.value }, chaveX); });
+    s.addEventListener('change', function () { detMudar(chaveX, s.value, original); });
     return s;
   }
   function detMontar(L) {
@@ -2431,12 +2503,12 @@ nav.abas button.on::before{background:var(--az-claro)}
     var basico = !!L && (pleno || papel === 'gerencia' || papel === 'operacional');
     if (x.papel) detLinha('Seu papel', detTexto(x.papel === 'resp' ? 'Responsável' : 'Apoio'));
     if (pleno) {
-      detLinha('Obra', detSelect(x.obra, L.obras, 'Obra', 'obra'));
-      detLinha('Disciplina', detSelect(x.disciplina, L.disciplinas, 'Disciplina', 'disciplina'));
-      var si = document.createElement('input'); si.type = 'text'; si.maxLength = 200; si.value = x.servico || '';
-      si.addEventListener('change', function () { detSalvar('Servico', { valor: si.value }, 'servico'); });
+      detLinha('Obra', detSelect(detValor('obra'), L.obras, 'obra', x.obra));
+      detLinha('Disciplina', detSelect(detValor('disciplina'), L.disciplinas, 'disciplina', x.disciplina));
+      var si = document.createElement('input'); si.type = 'text'; si.maxLength = 200; si.value = detValor('servico');
+      si.addEventListener('input', function () { detMudar('servico', si.value, x.servico || ''); });
       detLinha('Serviço', si);
-      detLinha('Tarefa', detSelect(x.tarefa, L.tarefas, 'Tarefa', 'tarefa'));
+      detLinha('Tarefa', detSelect(detValor('tarefa'), L.tarefas, 'tarefa', x.tarefa));
     } else {
       detSomenteLer('Obra', x.obra); detSomenteLer('Disciplina', x.disciplina); detSomenteLer('Serviço', x.servico);
     }
@@ -2444,31 +2516,30 @@ nav.abas button.on::before{background:var(--az-claro)}
       var r = document.createElement('div'); r.className = 'rev';
       var m1 = document.createElement('button'); m1.type = 'button'; m1.textContent = '−';
       var m2 = document.createElement('button'); m2.type = 'button'; m2.textContent = '+';
-      var rv = document.createElement('span'); rv.textContent = x.revisao || '-';
-      m1.addEventListener('click', function () { detSalvar('Revisao', { delta: -1 }, 'revisao'); });
-      m2.addEventListener('click', function () { detSalvar('Revisao', { delta: 1 }, 'revisao'); });
+      var rv = document.createElement('span'); rv.textContent = detRevTexto();
+      m1.addEventListener('click', function () { detRevisao(-1); rv.textContent = detRevTexto(); });
+      m2.addEventListener('click', function () { detRevisao(1); rv.textContent = detRevTexto(); });
       r.appendChild(m1); r.appendChild(rv); r.appendChild(m2);
       detLinha('Revisão atual', r);
     } else detSomenteLer('Revisão atual', x.revisao);
     if (pleno) {
       var resp = (L.responsaveis || []).filter(function (n) { return n !== '-'; });
-      detLinha('Responsável', detSelect(x.responsavel, resp, 'Responsavel', 'responsavel'));
-      detLinha('Apoio', detSelect(x.apoio || '-', ['-'].concat(resp), 'Apoio', 'apoio'));
+      detLinha('Responsável', detSelect(detValor('responsavel'), resp, 'responsavel', x.responsavel));
+      detLinha('Apoio', detSelect(detValor('apoio') || '-', ['-'].concat(resp), 'apoio', x.apoio || '-'));
     } else {
       detSomenteLer('Responsável', x.responsavel); detSomenteLer('Apoio', x.apoio);
     }
-    if (basico) detLinha('Situação', detSelect(x.situacao, L.situacoes, 'Situacao', 'situacao'));
+    if (basico) detLinha('Situação', detSelect(detValor('situacao'), L.situacoes, 'situacao', x.situacao));
     else detSomenteLer('Situação', x.situacao);
     CAMPOS_FIXOS.forEach(function (c) { detSomenteLer(c[0], x[c[1]]); });
     if (basico) {
-      var w = document.createElement('div'); w.style.display = 'flex'; w.style.flexDirection = 'column';
-      var ta = document.createElement('textarea'); ta.maxLength = 2000; ta.value = x.obs || '';
-      var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'mini'; bt.textContent = 'Salvar observação';
-      bt.addEventListener('click', function () { detSalvar('Observacao', { valor: ta.value }, 'obs'); });
-      w.appendChild(ta); w.appendChild(bt);
-      detLinha('Observação', w);
+      var ta = document.createElement('textarea'); ta.maxLength = 2000; ta.value = detValor('obs');
+      ta.addEventListener('input', function () { detMudar('obs', ta.value, x.obs || ''); });
+      detLinha('Observação', ta);
     } else detSomenteLer('Observação', x.obs);
     if (papel === 'pleno' || papel === 'gerencia') detExcluir();
+    $('salvar-tarefa').hidden = !basico;
+    detBotoes();
   }
   function detExcluir() {
     var w = document.createElement('div'); w.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
@@ -2495,7 +2566,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
 
   function abrirDetalhe(x) {
-    DET = x;
+    DET = x; PEND = {}; DET_SAIR = false; $('det-aviso').textContent = '';
     var nome = $('nome-perfil').textContent;
     var c = lerJson(CHAVE_LISTAS);
     detMontar(c && c.nome === nome ? c.dados : null);
@@ -2511,8 +2582,9 @@ nav.abas button.on::before{background:var(--az-claro)}
     });
   }
 
-  $('fechar-tarefa').addEventListener('click', function () { $('folha-tarefa').hidden = true; });
-  $('folha-tarefa').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
+  $('salvar-tarefa').addEventListener('click', detGravar);
+  $('fechar-tarefa').addEventListener('click', detFechar);
+  $('folha-tarefa').addEventListener('click', function (e) { if (e.target === this) detFechar(); });
 
   function desenharTarefas() {
     var ok = TAREFAS_OK;
