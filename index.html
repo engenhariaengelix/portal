@@ -1440,8 +1440,8 @@ nav.abas button.on::before{background:var(--az-claro)}
     d.className = 'tarefa';
     var t = document.createElement('div');
     t.className = 't';
-    var a = document.createElement('span'); a.textContent = x.tarefa;
-    var b = document.createElement('span'); b.textContent = (x.disciplina ? x.disciplina + ' · ' : '') + x.situacao + (x.obraFinalizada ? ' · obra finalizada' : '');
+    var a = document.createElement('span'); a.textContent = (x.disciplina ? x.disciplina + ' · ' : '') + x.situacao + (x.obraFinalizada ? ' · obra finalizada' : '');
+    var b = document.createElement('span'); b.textContent = x.tarefa;
     t.appendChild(a); t.appendChild(b);
     var q = document.createElement('span');
     q.className = 'etq ' + (x.papel || 'resp');
@@ -2611,14 +2611,19 @@ nav.abas button.on::before{background:var(--az-claro)}
     var p = RESUMO && RESUMO.papel;
     return p === 'pleno' || p === 'gerencia' || (p === 'operacional' && cel && cel.e === 1);
   }
+  /* Resumo: situação + revisão da tarefa, ex.: "Em revisão (Rev01)" */
+  function situacaoRev(cel, vazio) {
+    var r = String(cel.r == null ? '' : cel.r).replace(/\s+/g, '');
+    return esc((cel.s || vazio) + (r && r !== '-' ? ' (' + r + ')' : ''));
+  }
   function pilula(cel, d, l, o) {
-    var txt = esc(cel.s || '(sem situação)'), cls = 'pill' + (cel.c ? ' cor-' + cel.c : '');
+    var txt = situacaoRev(cel, '(sem situação)'), cls = 'pill' + (cel.c ? ' cor-' + cel.c : '');
     if (podeEditarCel(cel)) return '<button type="button" class="' + cls + '" data-d="' + d + '" data-l="' + l + '" data-o="' + o + '">' + txt + '</button>';
     return '<span class="' + cls + '">' + txt + '</span>';
   }
   function celMat(cel, d, l, o) {
     var ed = podeEditarCel(cel);
-    return '<td class="cm' + (cel.c ? ' cor-' + cel.c : '') + (ed ? ' edit" data-d="' + d + '" data-l="' + l + '" data-o="' + o + '"' : '"') + '>' + esc(cel.s) + '</td>';
+    return '<td class="cm' + (cel.c ? ' cor-' + cel.c : '') + (ed ? ' edit" data-d="' + d + '" data-l="' + l + '" data-o="' + o + '"' : '"') + '>' + situacaoRev(cel, '') + '</td>';
   }
   function desenharResumo() {
     var box = $('res-corpo'), R = RESUMO;
