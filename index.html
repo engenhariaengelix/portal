@@ -2613,10 +2613,10 @@ nav.abas button.on::before{background:var(--az-claro)}
     var p = RESUMO && RESUMO.papel;
     return p === 'pleno' || p === 'gerencia' || (p === 'operacional' && cel && cel.e === 1);
   }
-  /* Resumo: situação e, embaixo em cinza, a revisão (ex.: Rev 01); Rev 00 não aparece */
+  /* Resumo: situação e, embaixo em cinza, a revisão (ex.: Rev 01), inclusive Rev 00 */
   function situacaoRev(cel, vazio) {
     var r = String(cel.r == null ? '' : cel.r).trim();
-    var sem = !r || r === '-' || /^rev\s*0*$/i.test(r);
+    var sem = !r || r === '-';
     return esc(cel.s || vazio) + (sem ? '' : '<span class="rv">' + esc(r) + '</span>');
   }
   function pilula(cel, d, l, o) {
