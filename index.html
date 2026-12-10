@@ -1642,6 +1642,9 @@ nav.abas button.on::before{background:var(--az-claro)}
     return e ? e.papel : '';
   }
   function ehGestor() { return PAPEL_ENG === 'pleno' || PAPEL_ENG === 'gerencia'; }
+  var PLENO_LIMP = false;
+  function plenoLimp(u) { return ((u && u.empresas) || []).some(function (x) { return x.id === 'limpeza' && x.papel === 'pleno'; }); }
+  function temAdmin() { return PAPEL_ENG === 'pleno' || PLENO_LIMP; }
   function cadErro(msg) { var e = $('cad-erro'); if (e) e.textContent = msg || ''; else if (msg) avisar(msg); }
   function cadCampo(rot, el) {
     var d = document.createElement('div'); d.className = 'det';
@@ -2006,6 +2009,102 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   /* Feriados e folgas por empresa: todos consultam; pleno altera os três grupos e o administrativo02 os da Limpeza */
   var FER_ANO = 0, FER_GRUPOS = [['eng', 'Engenharia'], ['limpEsc', 'Limpeza escritório'], ['limpOp', 'Limpeza Fraiburgo']];
+  /* ---------- Autorizações de coleta (plenos da Limpeza Urbana) ---------- */
+  function cadColeta() {
+    $('cad-titulo').textContent = 'Autorizações de coleta'; cadTela('estreita');
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var tk = TOKEN;
+    api({ acao: 'coleta', token: TOKEN }).then(function (d) {
+      if (tk !== TOKEN) return;
+      desenharColeta(d);
+    }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div><div class="cad-erro" id="cad-erro"></div>'; cadTratar(e); });
+  }
+  function coletaDataTxt(ymd) {
+    var p = ymd.split('-');
+    return PT_DSEM[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()] + ' ' + p[2] + '/' + p[1] + '/' + p[0];
+  }
+  function coletaSalvar(req, botao, erro) {
+    erro.textContent = '';
+    var tk = TOKEN;
+    botao.disabled = true;
+    req.acao = 'coletaSalvar'; req.token = TOKEN;
+    api(req).then(function (d) {
+      if (tk !== TOKEN) return;
+      var y = $('cad-corpo').scrollTop;
+      desenharColeta(d);
+      $('cad-corpo').scrollTop = y;
+    }).catch(function (e) {
+      botao.disabled = false;
+      if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return; }
+      erro.textContent = e && e.message ? e.message : 'Não foi possível concluir.';
+    });
+  }
+  function desenharColeta(d) {
+    var corpo = $('cad-corpo'); corpo.innerHTML = '';
+    var tudo = pel('div', 'display:flex;flex-direction:column;gap:14px;width:100%;margin-top:6px');
+    var cartao = function (titulo, nota) {
+      var c = pel('div', 'display:flex;flex-direction:column;gap:10px;border:1px solid #c4ccd6;border-radius:14px;padding:14px 16px');
+      c.appendChild(pel('b', 'font-size:19px;color:#1f3a5f', titulo));
+      if (nota) c.appendChild(pel('span', 'font-size:14px;color:#4f5d6b;line-height:1.3', nota));
+      tudo.appendChild(c); return c;
+    };
+    var campoData = function (c, rotulo, valor) {
+      var l = pel('label', 'display:flex;flex-direction:column;gap:4px;font-size:14px;color:#4f5d6b', rotulo);
+      var i = pel('input', 'min-height:46px;border:1px solid #c4ccd6;border-radius:10px;padding:0 12px;font-size:17px;background:#fff;color:#222');
+      i.type = 'date'; i.value = valor || ''; l.appendChild(i); c.appendChild(l); return i;
+    };
+    var cidades = function (c, marcado) {
+      var linha = pel('div', 'display:flex;flex-wrap:wrap;gap:6px 24px');
+      var cx = ['Fraiburgo', 'Lebon Régis'].map(function (nome) {
+        var l = pel('label', 'display:flex;align-items:center;gap:10px;min-height:44px;font-size:17px');
+        var i = pel('input', 'width:22px;height:22px;accent-color:#1f3a5f'); i.type = 'checkbox'; i.checked = marcado;
+        l.appendChild(i); l.appendChild(document.createTextNode(nome)); linha.appendChild(l); return i;
+      });
+      c.appendChild(linha); return cx;
+    };
+    var botao = function (c, texto, cheio) {
+      var b = pel('button', 'min-height:48px;border-radius:999px;font-size:17px;font-weight:700;cursor:pointer;border:1.5px solid #1f3a5f;' + (cheio ? 'background:#1f3a5f;color:#fff' : 'background:#fff;color:#1f3a5f'), texto);
+      b.type = 'button'; c.appendChild(b); return b;
+    };
+    var lista = function (c, itens, vazio, prefixo, op, pergunta) {
+      if (!itens.length) { c.appendChild(pel('span', 'font-size:15px;color:#4f5d6b', vazio)); return; }
+      var erro = pel('div', 'font-size:14px;color:#b03a2e');
+      itens.forEach(function (x) {
+        var l = pel('div', 'display:flex;align-items:center;gap:10px;border-top:1px solid #e1e6ec;padding-top:10px');
+        var t = pel('div', 'flex:1;min-width:0');
+        t.appendChild(pel('b', 'display:block;font-size:16px', prefixo + coletaDataTxt(x.data)));
+        var onde = [x.fra ? 'Fraiburgo' : '', x.leb ? 'Lebon Régis' : ''].filter(Boolean).join(' e ');
+        t.appendChild(pel('small', 'display:block;color:#4f5d6b', onde + (x.por ? ' · por ' + x.por : '')));
+        var r = pel('button', 'min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #b03a2e;background:#fff;color:#b03a2e;font-size:15px;font-weight:700;cursor:pointer', 'Remover');
+        r.type = 'button';
+        r.addEventListener('click', function () { if (window.confirm(pergunta + ' ' + coletaDataTxt(x.data) + '?')) coletaSalvar({ op: op, data: x.data }, r, erro); });
+        l.appendChild(t); l.appendChild(r); c.appendChild(l);
+      });
+      c.appendChild(erro);
+    };
+
+    var c1 = cartao('Liberar um dia sem coleta');
+    var data = campoData(c1, 'Data (sábado, domingo, feriado ou folga)', d.sugestao);
+    var cx = cidades(c1, true);
+    var b1 = botao(c1, 'Liberar coleta', true), e1 = pel('div', 'font-size:14px;color:#b03a2e');
+    c1.appendChild(pel('span', 'font-size:14px;color:#4f5d6b', 'Libera todos os caminhões das cidades marcadas.'));
+    c1.appendChild(e1);
+    b1.addEventListener('click', function () { coletaSalvar({ op: 'liberar', data: data.value, fra: cx[0].checked, leb: cx[1].checked }, b1, e1); });
+
+    lista(cartao('Dias liberados'), d.liberados, 'Nenhum dia liberado.', '', 'remover', 'Remover a liberação de');
+
+    var c3 = cartao('Volta da coleta aos sábados', 'Sem coleta aos sábados desde 16/12/2026. Use só se houver novo acordo.');
+    var desde = campoData(c3, 'A partir de', '');
+    var cv = cidades(c3, false);
+    var b3 = botao(c3, 'Registrar volta', false), e3 = pel('div', 'font-size:14px;color:#b03a2e');
+    c3.appendChild(e3);
+    b3.addEventListener('click', function () {
+      if (desde.value && (cv[0].checked || cv[1].checked) && !window.confirm('Registrar a volta da coleta aos sábados a partir de ' + coletaDataTxt(desde.value) + '?')) return;
+      coletaSalvar({ op: 'volta', data: desde.value, fra: cv[0].checked, leb: cv[1].checked }, b3, e3);
+    });
+    if (d.voltas.length) lista(c3, d.voltas, '', 'Desde ', 'removerVolta', 'Remover a volta registrada a partir de');
+    corpo.appendChild(tudo);
+  }
   function cadFeriados(ano) {
     $('cad-titulo').textContent = 'Feriados e folgas'; cadTela('lista');
     var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
@@ -2278,7 +2377,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     b.addEventListener('click', function () { irPara(typeof destino === 'function' ? destino() : destino); });
     d.appendChild(b); g.insertBefore(d, g.firstChild);
   }
-  var ICO_ADM = { sessoes: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>', apps: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M17.5 14v7M14 17.5h7"/>', amb: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 11h6M9 15h6"/>', fer: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>' };
+  var ICO_ADM = { sessoes: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>', apps: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M17.5 14v7M14 17.5h7"/>', amb: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 11h6M9 15h6"/>', fer: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>', coleta: '<path d="M2 6h11v10H2zM13 9h5l4 4v3h-9"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>' };
   function gradeIcones(id, itens) {
     var g = $(id); g.innerHTML = '';
     itens.forEach(function (x) {
@@ -2291,11 +2390,12 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function abrirModalCad(fn) { $('cad-corpo').innerHTML = ''; $('folha-cad').hidden = false; fn(); }
   function montarAdmin() {
-    gradeIcones('grade-admin', [
-      ['Sessões e aparelhos', 'Quem está conectado; encerrar sessões', function () { abrirModalCad(cadSessoes); }, ICO_ADM.sessoes],
-      ['Feriados e folgas', 'Folgas de cada empresa', function () { abrirModalCad(function () { cadFeriados(); }); }, ICO_ADM.fer],
-      ['Apps associados', 'Ajustes dos apps ligados ao portal', function () { irPara('assoc'); }, ICO_ADM.apps]
-    ]);
+    var eng = PAPEL_ENG === 'pleno', itens = [];
+    if (eng) itens.push(['Sessões e aparelhos', 'Quem está conectado; encerrar sessões', function () { abrirModalCad(cadSessoes); }, ICO_ADM.sessoes]);
+    itens.push(['Feriados e folgas', 'Folgas de cada empresa', function () { abrirModalCad(function () { cadFeriados(); }); }, ICO_ADM.fer]);
+    if (PLENO_LIMP) itens.push(['Autorizações de coleta', 'Liberar coleta em dia sem coleta', function () { abrirModalCad(cadColeta); }, ICO_ADM.coleta]);
+    if (eng) itens.push(['Apps associados', 'Ajustes dos apps ligados ao portal', function () { irPara('assoc'); }, ICO_ADM.apps]);
+    gradeIcones('grade-admin', itens);
     botaoVoltarGrade('grade-admin', function () { return ABA_ANTES_ADM || 'inicio'; });
   }
   function montarAssoc() {
@@ -2793,7 +2893,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       var o = JSON.parse(localStorage.getItem(CHAVE_ABA) || 'null');
       if (!o || o.dia !== hojeStr()) return '';
       if (['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'imoveis'].indexOf(o.aba) < 0 && !(o.aba === 'todas' && ehGestor()) &&
-          !((o.aba === 'admin' || o.aba === 'assoc') && PAPEL_ENG === 'pleno')) return '';
+          !(o.aba === 'admin' && temAdmin()) && !(o.aba === 'assoc' && PAPEL_ENG === 'pleno')) return '';
       return o.aba;
     } catch (e) { return ''; }
   }
@@ -2801,7 +2901,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function irPara(aba) {
     if (!aba) return;
     if (EH_CLIENTE && aba !== 'perfil') aba = 'resumo';
-    if ((aba === 'admin' || aba === 'assoc') && PAPEL_ENG !== 'pleno') aba = 'inicio';
+    if ((aba === 'admin' && !temAdmin()) || (aba === 'assoc' && PAPEL_ENG !== 'pleno')) aba = 'inicio';
     if (aba === 'admin' && ABA_ATUAL !== 'admin' && ABA_ATUAL !== 'assoc') ABA_ANTES_ADM = ABA_ATUAL;
     ABA_ATUAL = aba;
     guardarAba(aba);
@@ -3033,7 +3133,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       if (temCtl) itens.push(['ctl', 'Controle de projetos']);
       if (temApps) itens.push(['apps', 'Aplicativos']);
       itens.push(['feriados', 'Feriados e folgas']);
-      if (PAPEL_ENG === 'pleno') itens.push(['admin', 'Administração do app']);
+      if (temAdmin()) itens.push(['admin', 'Administração do app']);
     }
     m.innerHTML = '';
     itens.forEach(function (it) {
@@ -3209,6 +3309,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     carregarTarefas();
     EH_CLIENTE = souCliente(dados.usuario);
     PAPEL_ENG = papelEngDe(dados.usuario);
+    PLENO_LIMP = plenoLimp(dados.usuario);
     carregarNotifs();
     manterPush();
     usarCacheResumo(nome);
