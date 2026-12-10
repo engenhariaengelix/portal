@@ -777,6 +777,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     elevadores: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="m8 9 4-4 4 4"/><path d="m8 15 4 4 4-4"/>',
     email: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
     diario: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    conferencias: '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2"/><path d="m8.5 11 1.5 1.5 3-3"/><path d="M8.5 17h7"/>',
     rastreio: '<path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8L18 5"/>',
     relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     rh_cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -986,7 +987,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     return SECOES.filter(function (s) { return s.id === empresaSel; })[0] || SECOES[0] || null;
   }
 
-   var ABRE_NO_APP = { controle: true, memoriais: true, cargatermica: true, elevadores: true, diario: true, rastreio: true };
+   var ABRE_NO_APP = { controle: true, memoriais: true, cargatermica: true, elevadores: true, diario: true, rastreio: true, conferencias: true };
   var PRE_SISTEMAS = ['controle'];
   var PRE_VALIDADE = 10 * 60 * 1000;
   var sisAberto = false;
@@ -1024,6 +1025,23 @@ nav.abas button.on::before{background:var(--az-claro)}
     };
   }
 
+  /* Conferências e relatórios (Limpeza): tela só de leitura que usa uma chave do Diário e outra do Rastreio.
+     Só aparece para quem tem os dois sistemas (pleno e administrativo01); o operacional não vê. */
+  function telaConferencias_() {
+    return Promise.all(['diario', 'rastreio'].map(function (id) { return api({ acao: 'abrir', token: TOKEN, id: id }); })).then(function (r) {
+      var k = r.map(function (d) { var m = String((d && d.url) || '').match(/[?&]chave=([^&#]+)/); return m ? m[1] : ''; });
+      return { url: 'conferencias/?cd=' + k[0] + '&cr=' + k[1] };
+    });
+  }
+  function incluirConferencias_(secoes) {
+    secoes.forEach(function (sec) {
+      var l = sec.sistemas || [], tem = function (id) { return l.some(function (x) { return x.id === id; }); };
+      if (sec.id === 'limpeza' && tem('diario') && tem('rastreio') && !tem('conferencias'))
+        l.unshift({ id: 'conferencias', nome: 'Conferências e relatórios', icone: 'conferencias', descricao: 'Diário, rastreador e diesel' });
+    });
+    return secoes;
+  }
+
   function frameValido(o) {
     return !!(o && o.url && (Date.now() - o.t) < PRE_VALIDADE);
   }
@@ -1033,7 +1051,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (frameValido(o)) return Promise.resolve(o);
     if (o && o.pendente) return o.pendente;
     if (!o) o = criarFrame(s);
-    o.pendente = (s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' + (s.__tela ? '?tela=' + s.__tela : '') }) : api({ acao: 'abrir', token: TOKEN, id: s.id }).then(telaNoGithub_(s.id))).then(function (d) {
+    o.pendente = (s.id === 'conferencias' ? telaConferencias_() : s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' + (s.__tela ? '?tela=' + s.__tela : '') }) : api({ acao: 'abrir', token: TOKEN, id: s.id }).then(telaNoGithub_(s.id))).then(function (d) {
       o.url = d.url;
       o.t = Date.now();
       o.pendente = null;
@@ -3288,6 +3306,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       itens.push(['perfil', 'Perfil']);
       if (temCtl) itens.push(['ctl', 'Controle de projetos']);
       if (temApps) itens.push(['apps', 'Aplicativos']);
+      if (sistemaPorId('conferencias') && lista.some(function (x) { return x.id === 'conferencias'; })) itens.push(['conferencias', 'Conferências e relatórios']);
       itens.push(['feriados', 'Calendário']);
       if (temAdmin()) itens.push(['admin', 'Administração do app']);
     }
@@ -3335,6 +3354,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     var b = ev.target.closest('button[data-ir]');
     if (!b) return;
     if (b.getAttribute('data-ir') === 'feriados') { fecharMenu(); abrirModalCad(function () { cadCalendario(); }); return; }
+    if (b.getAttribute('data-ir') === 'conferencias') { fecharMenu(); var cf = sistemaPorId('conferencias'); if (cf) abrirSistema(cf); return; }
     if (b.getAttribute('data-ir') === 'ctl') {
       var sb2 = $('menu-sub');
       if (sb2 && sb2.hidden) { sb2.hidden = false; $('menu-seta').textContent = '▴'; }
@@ -3444,7 +3464,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   function mostrarApp(dados, manterAba) {
     var nome = dados.usuario.nome;
-    SECOES = dados.secoes || [];
+    SECOES = incluirConferencias_(dados.secoes || []);
     var guardada = '';
     try { guardada = localStorage.getItem(CHAVE_EMP) || ''; } catch (e) {}
     if (!SECOES.some(function (s) { return s.id === empresaSel; })) {

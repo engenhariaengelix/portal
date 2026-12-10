@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENGELIX Conferências e relatórios</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+@font-face{font-family:'Archivo Narrow';font-weight:400;font-display:swap;src:url(../fonts/archivo-narrow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Archivo Narrow';font-weight:700;font-display:swap;src:url(../fonts/archivo-narrow-latin-700-normal.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Arial Narrow','Archivo Narrow',Arial,sans-serif;font-size:17px;background:#f4f5f7;color:#17202b}
+button,select,input{font-family:inherit;font-size:16px}
+button{cursor:pointer}
+header{background:#1f3a5f;color:#fff;padding:6px 10px;display:flex;align-items:center;gap:10px}
+header button{background:none;border:0;color:#fff;min-width:44px;min-height:44px}
+/* dentro do portal, a barra azul e o título já são do portal */
+body.no-portal header{background:#f4f5f7;color:#1f3a5f;padding:0 8px;justify-content:space-between}
+body.no-portal header button{color:#1f3a5f;font-weight:700;font-size:17px}
+body.no-portal header b{visibility:hidden}
+body.no-portal #casa{font-size:24px}
+header b{flex:1;font-size:19px}
+#corpo{display:flex;gap:14px;padding:12px;align-items:flex-start}
+#lista{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+#rel{flex:1;min-width:0}
+.grupo{background:#fff;border:1px solid #c4ccd6;border-radius:8px;overflow:hidden}
+.grupo h2{margin:0;padding:10px 12px;font-size:15px;color:#1f3a5f;text-transform:uppercase}
+.item{display:flex;width:100%;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-top:1px solid #e3e7ec;background:#fff;text-align:left;color:#17202b}
+.item span:first-child{flex:1}
+.item.on{background:#1f3a5f;color:#fff}
+.item:disabled{color:#7a8591;cursor:default}
+.item small{font-size:12px}
+.filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.filtros label,.multi summary{font-size:15px}
+.filtros label{display:flex;flex-direction:column;gap:3px;color:#55636f;font-size:13px;min-width:0}
+.filtros input{min-height:44px;border:1px solid #c4ccd6;border-radius:6px;padding:0 8px;background:#fff;width:100%}
+.multi{position:relative;align-self:end}
+.multi summary{list-style:none;min-height:44px;display:flex;align-items:center;border:1px solid #c4ccd6;border-radius:6px;background:#fff;padding:0 10px;cursor:pointer}
+.multi div{position:absolute;z-index:5;left:0;min-width:100%;max-height:260px;overflow:auto;background:#fff;border:1px solid #c4ccd6;border-radius:6px;padding:6px 10px}
+.multi label{flex-direction:row;align-items:center;gap:8px;min-height:36px;color:#17202b;font-size:16px;white-space:nowrap}
+.multi input{width:auto;min-height:0}
+.atalhos,.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.b{min-height:44px;padding:0 18px;border-radius:6px;border:1px solid #1f3a5f;background:#fff;color:#1f3a5f;font-weight:700}
+.b.cheio{background:#1f3a5f;color:#fff}
+.rolagem{overflow:auto;max-height:70vh;margin-bottom:14px;border:1px solid #c4ccd6;border-radius:6px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid #dde2e8;padding:7px 8px;text-align:left;vertical-align:top;white-space:nowrap}
+th{position:sticky;top:0;background:#eef1f5;color:#1f3a5f}
+td.n,th.n{text-align:right}
+td.alerta{background:#fdebd3}
+td.longo{white-space:normal;min-width:180px}
+tfoot td{font-weight:700;border-bottom:0}
+h1{font-size:22px;color:#1f3a5f;margin:0 0 10px}
+h3{font-size:16px;color:#1f3a5f;margin:6px 0}
+.nota{color:#55636f;font-size:14px;margin:0 0 10px}
+.erro{color:#b03a2e}
+#folha{display:none}
+@media (min-width:900px){
+ .filtros{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #lista{flex:0 0 280px;max-height:calc(100vh - 80px);overflow:auto}
+ #lista .grupo{flex-shrink:0}
+ #lista .item{min-height:34px}
+}
+@media (max-width:899px){
+ body.aberto #lista{display:none}
+ body:not(.aberto) #rel{display:none}
+ body.no-portal:not(.aberto) #voltar{visibility:hidden}
+}
+@media (min-width:900px){body.no-portal #voltar{visibility:hidden}}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ body{background:#fff}
+ header,#corpo{display:none}
+ #folha{display:block}
+ #folha table{font-size:10px}
+ #folha th,#folha td{white-space:normal;position:static;padding:3px 4px;border:1px solid #c4ccd6}
+ #folha h1{font-size:16px}
+ #folha tr{break-inside:avoid}
+ #folha .timbre{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1f3a5f;padding-bottom:6px;margin-bottom:8px;font-size:9px;text-align:right}
+ #folha .timbre img{max-height:50px;max-width:220px}
+}
+</style>
+</head>
+<body>
+<header><button id="voltar" type="button">&#8592; Voltar</button><b id="titulo">Conferências e relatórios</b><button id="casa" type="button" aria-label="Voltar ao portal">&#8962;</button></header>
+<div id="corpo"><nav id="lista"></nav><main id="rel"><p class="nota">Escolha um relatório na lista.</p></main></div>
+<div id="folha"></div>
+<script>
+(function () {
+'use strict';
+var API = {
+  diario: 'https://script.google.com/macros/s/AKfycbx5oHuT4nLMg86096G30nAGHaWAPaZ3O9t-EmGRA64M5S2xkRge7yxLsf96F89NthOu/exec',
+  rastreio: 'https://script.google.com/macros/s/AKfycbwcWaHNEDZ-2PuB-Ja0ZUjvneXBzdSchGTdbR04jCsGNeJQUPEMBcKBOQ-7LfRqq1zP/exec'
+};
+var RODAPE = 'Rua Crispim Mira, 184 – Sala 501<br>Golden Office Exclusive<br>Centro – CEP 88020-540 - Florianópolis – SC<br>engelix@engelix.com.br<br>Fone (048) 3304 2700';
+var $ = function (id) { return document.getElementById(id); };
+if (window.parent !== window) { document.body.classList.add('no-portal'); $('voltar').innerHTML = '&#8249; Relatórios'; }
+
+/* ---------- servidor (somente leitura nos dois apps) ---------- */
+function chamar(app, fn, args) {
+  return fetch(API[app], { method: 'POST', body: JSON.stringify({ fn: fn, args: args || [] }) })
+    .then(function (r) { return r.json(); }, function () { throw new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.'); })
+    .then(function (x) { if (!x || x.ok !== true) throw new Error((x && x.erro) || 'Erro no servidor.'); return x.r; });
+}
+var CHAVE = 'engelix_conferencias', SES = {};
+try { SES = JSON.parse(sessionStorage.getItem(CHAVE) || '{}'); } catch (e) {}
+var qs = new URLSearchParams(location.search);
+function entrar(app, chave) {
+  if (!chave) return Promise.resolve();
+  return chamar(app, 'entrarComChavePortal', [chave]).then(function (s) {
+    if (!s) return;
+    SES[app] = app === 'diario' ? { nome: s.nome, senha: s.senha } : s.segredo;
+    try { sessionStorage.setItem(CHAVE, JSON.stringify(SES)); } catch (e) {}
+  }).catch(function () {});
+}
+var pronto = Promise.all([entrar('diario', qs.get('cd')), entrar('rastreio', qs.get('cr'))]).then(function () {
+  if (qs.get('cd') || qs.get('cr')) try { history.replaceState(null, '', location.pathname); } catch (e) {}
+});
+var LOGO = '';
+chamar('diario', 'obterLogo').then(function (s) { LOGO = s; }).catch(function () {});
+
+/* ---------- formatos ---------- */
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function iso(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function br(s) { return s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : ''; }
+function N(v, d) { return (v === null || v === undefined || v === '' || isNaN(v)) ? '' : { n: Number(v), d: d || 0 }; }
+function txt(c) { if (c === null || c === undefined) return ''; if (typeof c === 'object') return 'n' in c ? c.n.toLocaleString('pt-BR', { minimumFractionDigits: c.d, maximumFractionDigits: c.d }) : String(c.t); return String(c); }
+function hmin(m) { return m ? Math.floor(m / 60) + 'h' + p2(Math.round(m % 60)) : '—'; }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function soma(l, f) { return l.reduce(function (a, x) { return a + (Number(f(x)) || 0); }, 0); }
+function ordem(a, b) { return String(a).localeCompare(String(b), 'pt-BR', { numeric: true }); }
+function unicos(l, f) { var o = {}; l.forEach(function (x) { var v = f(x); if (v) o[v] = 1; }); return Object.keys(o).sort(ordem); }
+function agrupar(l, f) { var o = {}; l.forEach(function (x) { var k = f(x); (o[k] = o[k] || []).push(x); }); return o; }
+function km(f) { return (typeof f.sk === 'number' && typeof f.ck === 'number' && f.ck >= f.sk) ? f.ck - f.sk : null; }
+function kml(F) { var k = 0, l = soma(F, function (f) { return f.litros; }); F.forEach(function (f) { if (f.litros > 0 && km(f) !== null) k += km(f); }); return l ? N(k / l, 2) : ''; }
+
+/* ---------- Diário: dados do período, já com os nomes ---------- */
+function fichas(r) {
+  return r.fichas.map(function (f) {
+    var o = {}; for (var k in f) o[k] = f[k];
+    o.nCidade = r.nomes[f.cidade] || f.cidade || ''; o.nVeiculo = r.nomes[f.veiculo] || f.veiculo || '';
+    o.nTipo = r.nomes[f.tipo] || f.tipo || ''; o.nMotorista = r.nomes[f.motorista] || f.motorista || '';
+    o.nCol = f.col.map(function (c) { return r.nomes[c] || c; });
+    return o;
+  });
+}
+function totais(F) {
+  return [N(F.length), N(soma(F, function (f) { return f.npes; })), N(soma(F, function (f) { return f.ton; }), 2),
+    N(soma(F, km)), N(soma(F, function (f) { return f.litros; }), 1)];
+}
+var MED = ['Fichas', 'Viagens', 'Toneladas', 'Km', 'Diesel (L)'];
+
+/* ---------- relatórios ---------- */
+var REL = {
+  periodo: { t: 'Conferência por período', f: ['cidade', 'tipo'], m: function (F) {
+    var g = agrupar(F, function (f) { return f.nCidade + '|' + f.nTipo; });
+    return [{ cab: ['Cidade', 'Tipo'].concat(MED, ['Arla (L)']), linhas: Object.keys(g).sort(ordem).map(function (k) {
+      return k.split('|').concat(totais(g[k]), [N(soma(g[k], function (f) { return f.arla; }), 1)]); }),
+      total: ['Total', ''].concat(totais(F), [N(soma(F, function (f) { return f.arla; }), 1)]) }];
+  } },
+  cidade: { t: 'Conferência por cidade', f: ['cidade', 'tipo'], m: function (F) {
+    var g = agrupar(F, function (f) { return f.nCidade; }), cids = Object.keys(g).sort(ordem);
+    var b = [{ sub: 'Comparativo entre cidades', cab: ['Cidade'].concat(MED), linhas: cids.map(function (c) { return [c].concat(totais(g[c])); }), total: ['Total'].concat(totais(F)) }];
+    cids.forEach(function (c) {
+      var d = agrupar(g[c], function (f) { return f.data; });
+      b.push({ sub: c, cab: ['Data'].concat(MED), linhas: Object.keys(d).sort().map(function (k) { return [br(k)].concat(totais(d[k])); }), total: ['Total'].concat(totais(g[c])) });
+    });
+    return b;
+  } },
+  resumo: { t: 'Resumo mensal', f: ['cidade', 'tipo'], m: function (F) {
+    var g = agrupar(F, function (f) { return f.data.slice(0, 7); });
+    function lin(rot, l) { return [rot].concat(totais(l), [N(soma(l, function (f) { return f.arla; }), 1), kml(l)]); }
+    return [{ cab: ['Mês'].concat(MED, ['Arla (L)', 'Km/L']), linhas: Object.keys(g).sort().map(function (k) { return lin(k.slice(5) + '/' + k.slice(0, 4), g[k]); }), total: lin('Total', F) }];
+  } },
+  historico: { t: 'Histórico de fichas', f: ['cidade', 'tipo', 'veiculo', 'motorista'], m: function (F) {
+    return [{ cab: ['Data', 'Ficha nº', 'Turno', 'Cidade', 'Veículo', 'Tipo', 'Motorista', 'Saída', 'Chegada', 'Km saída', 'Km chegada', 'Toneladas', 'Diesel (L)', 'Status'],
+      linhas: F.map(function (f) { return [br(f.data), f.num || '', f.turno, f.nCidade, f.nVeiculo, f.nTipo, f.nMotorista, f.sh || '', f.ch || '', N(f.sk), N(f.ck), N(f.ton, 2), N(f.litros, 1), f.status]; }),
+      total: ['Total', N(F.length), '', '', '', '', '', '', '', '', '', N(soma(F, function (f) { return f.ton; }), 2), N(soma(F, function (f) { return f.litros; }), 1), ''] }];
+  } },
+  avisos: { t: 'Fichas incompletas ou com aviso', f: ['cidade', 'veiculo', 'motorista'], m: function (F) {
+    var l = F.filter(function (f) { return f.alertas; });
+    return [{ cab: ['Data', 'Ficha nº', 'Cidade', 'Veículo', 'Motorista', 'Aviso'], longo: 5,
+      linhas: l.map(function (f) { return [br(f.data), f.num || '', f.nCidade, f.nVeiculo, f.nMotorista, f.alertas]; }), total: ['Total', N(l.length), '', '', '', ''] }];
+  } },
+  horas: { t: 'Horas por funcionário', f: ['cidade', 'funcionario'], nota: 'Horas = chegada − saída de cada ficha (provisório até a regra de horas).', m: function (F, sel) {
+    var p = {};
+    F.forEach(function (f) {
+      function add(n, mot) {
+        if (!n || (sel.funcionario.length && sel.funcionario.indexOf(n) < 0)) return;
+        var x = p[n] = p[n] || { dias: {}, fichas: 0, mot: 0, col: 0, sem: 0 };
+        x.fichas++; x.dias[f.data] = 1;
+        if (f.min == null) x.sem++; else if (mot) x.mot += f.min; else x.col += f.min;
+      }
+      add(f.nMotorista, true); f.nCol.forEach(function (c) { add(c, false); });
+    });
+    return [{ cab: ['Funcionário', 'Dias', 'Fichas', 'Como motorista', 'Como coletor', 'Total', 'Média por dia', 'Fichas sem horário'],
+      linhas: Object.keys(p).sort(ordem).map(function (n) { var x = p[n], d = Object.keys(x.dias).length;
+        return [n, N(d), N(x.fichas), hmin(x.mot), hmin(x.col), hmin(x.mot + x.col), hmin((x.mot + x.col) / d), x.sem ? N(x.sem) : '']; }) }];
+  } },
+  consumo: { t: 'Consumo e km por veículo', f: ['cidade', 'veiculo'], nota: 'Km/L = km rodados no turno ÷ litros abastecidos no turno (mesma conta do Diário de Bordo).', m: function (F) {
+    var g = agrupar(F, function (f) { return f.nVeiculo; });
+    function lin(rot, l) { return [rot, N(l.length), N(soma(l, km)), N(soma(l, function (f) { return f.litros; }), 1), N(soma(l, function (f) { return f.arla; }), 1), kml(l)]; }
+    return [{ cab: ['Veículo', 'Turnos', 'Km', 'Diesel (L)', 'Arla (L)', 'Km/L'], linhas: Object.keys(g).sort(ordem).map(function (v) { return lin(v, g[v]); }), total: lin('Total', F) }];
+  } },
+  rastreador: { t: 'Ficha x rastreador x nota', fonte: 'lista', f: ['cidade', 'placa', 'motorista'], nota: 'Onde há dois valores: ficha / digitado. Em laranja, qualquer diferença. Período de no máximo 12 meses.', m: function (F) {
+    function dif(d) { return d !== null && d !== 0; }
+    function par(a, b, al) { var t = (a || b) ? (a || '–') + ' / ' + (b || '–') : ''; return al ? { t: t, a: 1 } : t; }
+    return [{ cab: ['Data', 'Ficha nº', 'Placa', 'Cidade', 'Motorista', 'Saída', 'Pesagens', 'Chegada', 'Obs. rastreador', 'Nº da nota', 'Hora abast.', 'Km abast.', 'Litros', 'Total diesel (R$)', 'Litros ARLA', 'Total ARLA (R$)'],
+      linhas: F.map(function (f) {
+        var r = f.rastreio, n = f.nota, d = f.dif, ords = f.ficha.pesagens.map(function (p) { return String(p.ordem); });
+        var extras = Object.keys(r.pesagens || {}).filter(function (k) { return ords.indexOf(k) < 0 && r.pesagens[k]; });
+        var pes = f.ficha.pesagens.map(function (p) { return p.ordem + ': ' + (p.hora || '–') + ' / ' + (r.pesagens[p.ordem] || '–'); }).concat(extras.map(function (k) { return k + ': – / ' + r.pesagens[k]; })).join(' · ');
+        return [f.data, f.numero || '', f.placa, f.cidade, f.motorista, par(f.ficha.saida, r.saida, dif(d.saida)),
+          (d.pesagens.some(dif) || extras.length) ? { t: pes, a: 1 } : pes, par(f.ficha.chegada, r.chegada, dif(d.chegada)), r.obs, n.nota,
+          par(f.ficha.abastHora, n.hora, dif(d.notaHora)), par(f.ficha.abastKm, n.km, dif(d.notaKm)), par(f.ficha.litros, n.litros, dif(d.notaLitros)), N(f.total, 2),
+          par(f.ficha.arla, n.arlaLitros, dif(d.notaArla)), N(f.totalArla, 2)];
+      }) }];
+  } },
+  diesel: { t: 'Diesel e ARLA', fonte: 'nota', f: ['cidade', 'placa'], nota: 'Km/L = km desde o abastecimento anterior ÷ litros (mesma conta do Rastreio e Abastecimento).', m: function (d) {
+    function tot(l) { return [N(soma(l, function (x) { return x.litros; }), 1), '', N(soma(l, function (x) { return x.total; }), 2), N(soma(l, function (x) { return x.arlaLitros; }), 1), N(soma(l, function (x) { return x.totalArla; }), 2), N(soma(l, function (x) { return x.totalNota; }), 2)]; }
+    var b = [{ sub: 'Frota', cab: ['Data', 'Hora', 'Placa', 'Cidade', 'Km', 'Litros', 'R$/L', 'Total diesel', 'Litros ARLA', 'Total ARLA', 'Total da nota', 'Km/L'],
+      linhas: d.linhas.map(function (x) { return [x.data, x.hora, x.placa, x.cidade, N(x.km), N(x.litros, 1), N(x.preco, 2), N(x.total, 2), N(x.arlaLitros, 1), N(x.totalArla, 2), N(x.totalNota, 2), N(x.kml, 2)]; }),
+      total: ['Total', '', '', '', ''].concat(tot(d.linhas), ['']) }];
+    if (d.fora.length) b.push({ sub: 'Abastecimento fora da frota', cab: ['Data', 'Hora', 'Veículo / destino', 'Combustível', 'Cidade', 'Litros', 'Total', 'Justificativa'], longo: 7,
+      linhas: d.fora.map(function (x) { return [x.data, x.hora, x.veiculo, x.combustivel, x.cidade, x.litros, N(x.total, 2), x.just]; }),
+      total: ['Total', '', '', '', '', '', N(soma(d.fora, function (x) { return x.total; }), 2), ''] });
+    return b;
+  } }
+};
+var GRUPOS = [
+  ['Coleta', [['periodo'], ['cidade'], ['resumo'], ['historico'], ['avisos'], ['Previsto x realizado'], ['Produtividade'], ['Evolução mensal e anual'], ['Pesagens por destino e etiquetas'], ['Dias ou turnos sem ficha']]],
+  ['Equipe', [['horas'], ['Dias, motorista x veículo e sobreposições']]],
+  ['Rastreador', [['rastreador'], ['Resumo de divergências'], ['Pesagens sem par'], ['Pendências de digitação'], ['Observações lado a lado']]],
+  ['Abastecimento', [['diesel'], ['consumo'], ['Custo e preço por litro'], ['Fichas sem abastecimento'], ['Controle de notas']]],
+  ['Controle', [['Auditoria']]]
+];
+var ROT = { cidade: 'Cidade', tipo: 'Tipo', veiculo: 'Veículo', motorista: 'Motorista', funcionario: 'Funcionário', placa: 'Placa' };
+
+/* ---------- tela ---------- */
+var hoje = new Date();
+var P = { ini: iso(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), fim: iso(hoje) };
+var atual = '', dados = null, sel = {}, modelo = null, pedido = 0;
+
+function lista() {
+  $('lista').innerHTML = GRUPOS.map(function (g) {
+    return '<section class="grupo"><h2>' + g[0] + '</h2>' + g[1].map(function (i) {
+      var r = REL[i[0]];
+      return r ? '<button type="button" class="item' + (atual === i[0] ? ' on' : '') + '" data-rel="' + i[0] + '"><span>' + r.t + '</span><span aria-hidden="true">&#8250;</span></button>'
+        : '<button type="button" class="item" disabled><span>' + i[0] + '</span><small>em breve</small></button>';
+    }).join('') + '</section>';
+  }).join('');
+}
+function abrir(id) {
+  atual = id; sel = {}; dados = null;
+  document.body.classList.add('aberto');
+  lista(); carregar(); window.scrollTo(0, 0);
+}
+function carregar() {
+  var r = REL[atual], meu = ++pedido;
+  modelo = null; dados = null; desenhar('Carregando…');
+  pronto.then(function () {
+    var app = r.fonte ? 'rastreio' : 'diario';
+    if (!SES[app]) throw new Error('Sessão encerrada. Abra o app novamente pelo portal.');
+    if (r.fonte === 'lista') return chamar(app, 'apiListar', [SES[app], P.ini, P.fim]).then(function (x) {
+      return x.fichas.map(function (f) { f.veiculo = f.placa; return f; });
+    });
+    if (r.fonte === 'nota') return chamar(app, 'apiRelatorio', [SES[app], P.ini, P.fim]);
+    return chamar(app, 'obterDadosPeriodo', [SES[app], P.ini, P.fim]).then(fichas);
+  }).then(function (d) { if (meu !== pedido) return; dados = d; desenhar(); })
+    .catch(function (e) { if (meu !== pedido) return; desenhar(e.message, true); });
+}
+function valores(campo) {
+  var l = REL[atual].fonte === 'nota' ? dados.linhas.concat(dados.fora) : dados;
+  if (campo === 'funcionario') { var t = []; l.forEach(function (f) { t = t.concat([f.nMotorista], f.nCol); }); return unicos(t, String); }
+  var m = { cidade: ['nCidade', 'cidade'], tipo: ['nTipo'], veiculo: ['nVeiculo'], motorista: ['nMotorista', 'motorista'], placa: ['placa'] }[campo];
+  return unicos(l, function (x) { return REL[atual].fonte ? x[m[m.length - 1]] : x[m[0]]; });
+}
+function filtrar(l) {
+  var nota = REL[atual].fonte, m = { cidade: nota ? 'cidade' : 'nCidade', tipo: 'nTipo', veiculo: 'nVeiculo', motorista: nota ? 'motorista' : 'nMotorista', placa: 'placa' };
+  return l.filter(function (x) { return REL[atual].f.every(function (c) { return c === 'funcionario' || !sel[c].length || sel[c].indexOf(x[m[c]]) >= 0; }); });
+}
+function tabela(b) {
+  function cls(c, i) { var k = []; if (c && typeof c === 'object' && 'n' in c) k.push('n'); if (c && c.a) k.push('alerta'); if (b.longo === i) k.push('longo'); return k.length ? ' class="' + k.join(' ') + '"' : ''; }
+  function tr(l) { return '<tr>' + l.map(function (c, i) { return '<td' + cls(c, i) + '>' + esc(txt(c)) + '</td>'; }).join('') + '</tr>'; }
+  return (b.sub ? '<h3>' + esc(b.sub) + '</h3>' : '') + (b.linhas.length ? '<div class="rolagem"><table><thead><tr>' + b.cab.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') +
+    '</tr></thead><tbody>' + b.linhas.map(tr).join('') + '</tbody>' + (b.total ? '<tfoot>' + tr(b.total) + '</tfoot>' : '') + '</table></div>' : '<p class="nota">Nada neste período.</p>');
+}
+function desenhar(msg, erro) {
+  var r = REL[atual], aberto = document.querySelector('.multi[open]'), abertoId = aberto && aberto.dataset.c;
+  var h = '<h1>' + r.t + '</h1><div class="atalhos"><button type="button" class="b" data-per="0">Este mês</button><button type="button" class="b" data-per="1">Mês passado</button><button type="button" class="b" data-per="ano">Este ano</button></div>' +
+    '<div class="filtros"><label>De<input type="date" id="de" value="' + P.ini + '"></label><label>Até<input type="date" id="ate" value="' + P.fim + '"></label>';
+  r.f.forEach(function (c) {
+    sel[c] = sel[c] || [];
+    if (!dados) return;
+    h += '<details class="multi" data-c="' + c + '"' + (abertoId === c ? ' open' : '') + '><summary>' + ROT[c] + ': ' + (sel[c].length ? sel[c].length + ' marcado(s)' : 'Todos') + '</summary><div>' +
+      valores(c).map(function (v) { return '<label><input type="checkbox" data-c="' + c + '" value="' + esc(v) + '"' + (sel[c].indexOf(v) >= 0 ? ' checked' : '') + '> ' + esc(v) + '</label>'; }).join('') + '</div></details>';
+  });
+  h += '</div>';
+  modelo = null;
+  if (msg) h += '<p class="nota' + (erro ? ' erro' : '') + '">' + esc(msg) + '</p>' + (erro ? '<button type="button" class="b" id="denovo">Tentar de novo</button>' : '');
+  else {
+    var base = r.fonte === 'nota' ? { linhas: filtrar(dados.linhas), fora: sel.placa.length ? [] : filtrar(dados.fora || []) } : filtrar(dados);
+    modelo = r.m(base, sel);
+    h += (r.nota ? '<p class="nota">' + r.nota + '</p>' : '') + modelo.map(tabela).join('') +
+      '<div class="acoes"><button type="button" class="b cheio" id="pdf">PDF</button><button type="button" class="b" id="excel">Excel</button></div>';
+  }
+  $('rel').innerHTML = h;
+}
+function nomeArquivo() { return 'Conferencias - ' + REL[atual].t + ' - ' + P.ini.replace(/-/g, '.') + ' a ' + P.fim.replace(/-/g, '.'); }
+function descricao() {
+  var f = REL[atual].f.filter(function (c) { return sel[c].length; }).map(function (c) { return ROT[c] + ': ' + sel[c].join(', '); });
+  return br(P.ini) + ' a ' + br(P.fim) + (f.length ? ' · ' + f.join(' · ') : '');
+}
+function pdf() {
+  $('folha').innerHTML = '<div class="timbre">' + (LOGO ? '<img src="' + LOGO + '" alt="ENGELIX">' : '<b>ENGELIX</b>') + '<span>' + RODAPE + '</span></div><h1>' + esc(REL[atual].t) + '</h1><p class="nota">' + esc(descricao()) + '</p>' +
+    modelo.map(tabela).join('').replace(/<div class="rolagem">|<\/div>/g, '');
+  var antes = document.title; document.title = nomeArquivo();
+  var img = $('folha').querySelector('img');
+  var ir = function () { window.print(); setTimeout(function () { document.title = antes; }, 1000); };
+  if (img && !img.complete) img.onload = img.onerror = ir; else ir();
+}
+
+/* ---------- Excel (.xlsx) sem biblioteca: arquivo zip sem compressão ---------- */
+var CRC = (function () { var t = [], n, k, c; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(arqs) {
+  var enc = new TextEncoder(), partes = [], central = [], pos = 0;
+  function cab(n) { var a = new Uint8Array(n); return { a: a, v: new DataView(a.buffer) }; }
+  arqs.forEach(function (f) {
+    var nome = enc.encode(f[0]), dado = enc.encode(f[1]), crc = crc32(dado), l = cab(30), c = cab(46);
+    l.v.setUint32(0, 0x04034b50, true); l.v.setUint16(4, 20, true); l.v.setUint16(12, 33, true); l.v.setUint32(14, crc, true); l.v.setUint32(18, dado.length, true); l.v.setUint32(22, dado.length, true); l.v.setUint16(26, nome.length, true);
+    c.v.setUint32(0, 0x02014b50, true); c.v.setUint16(4, 20, true); c.v.setUint16(6, 20, true); c.v.setUint16(14, 33, true); c.v.setUint32(16, crc, true); c.v.setUint32(20, dado.length, true); c.v.setUint32(24, dado.length, true); c.v.setUint16(28, nome.length, true); c.v.setUint32(42, pos, true);
+    partes.push(l.a, nome, dado); central.push(c.a, nome); pos += 30 + nome.length + dado.length;
+  });
+  var tam = central.reduce(function (a, x) { return a + x.length; }, 0), e = cab(22);
+  e.v.setUint32(0, 0x06054b50, true); e.v.setUint16(8, arqs.length, true); e.v.setUint16(10, arqs.length, true); e.v.setUint32(12, tam, true); e.v.setUint32(16, pos, true);
+  return partes.concat(central, [e.a]);
+}
+function planilha(blocos, titulo, desc) {
+  var linhas = [[titulo], [desc], []];
+  blocos.forEach(function (b) { if (b.sub) linhas.push([b.sub]); linhas.push(b.cab); linhas = linhas.concat(b.linhas); if (b.total) linhas.push(b.total); linhas.push([]); });
+  var xml = linhas.map(function (l) {
+    return '<row>' + l.map(function (c) {
+      if (c && typeof c === 'object' && 'n' in c) return '<c s="' + (c.d === 2 ? 2 : c.d === 1 ? 1 : 0) + '"><v>' + c.n + '</v></c>';
+      return '<c t="inlineStr"><is><t xml:space="preserve">' + esc(txt(c).replace(/[\x00-\x08\x0B-\x1F]/g, '')) + '</t></is></c>';
+    }).join('') + '</row>';
+  }).join('');
+  var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', NS = 'http://schemas.openxmlformats.org/', M = NS + 'spreadsheetml/2006/main', R = NS + 'officeDocument/2006/relationships';
+  return zip([
+    ['[Content_Types].xml', X + '<Types xmlns="' + NS + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', X + '<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', X + '<workbook xmlns="' + M + '" xmlns:r="' + R + '"><sheets><sheet name="Relatorio" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + R + '/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', X + '<styleSheet xmlns="' + M + '"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.0"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Arial Narrow"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="4" applyNumberFormat="1"/></cellXfs></styleSheet>'],
+    ['xl/worksheets/sheet1.xml', X + '<worksheet xmlns="' + M + '"><sheetFormatPr defaultRowHeight="15" defaultColWidth="16"/><sheetData>' + xml + '</sheetData></worksheet>']
+  ]);
+}
+function excel() {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(planilha(modelo, REL[atual].t, descricao()), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = nomeArquivo() + '.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- eventos ---------- */
+function portal() { if (window.parent !== window) window.parent.postMessage({ engelixCT: 'portal' }, location.origin); else location.href = '../'; }
+$('casa').onclick = portal;
+$('voltar').onclick = function () {
+  if (document.body.classList.contains('aberto') && window.innerWidth < 900) { document.body.classList.remove('aberto'); atual = ''; pedido++; lista(); } else portal();
+};
+document.addEventListener('click', function (e) {
+  var d = document.querySelector('.multi[open]');
+  if (d && !e.target.closest('.multi')) d.open = false;
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.rel) abrir(b.dataset.rel);
+  else if (b.dataset.per) {
+    var a = hoje.getFullYear(), m = hoje.getMonth();
+    if (b.dataset.per === '0') P = { ini: iso(new Date(a, m, 1)), fim: iso(hoje) };
+    else if (b.dataset.per === '1') P = { ini: iso(new Date(a, m - 1, 1)), fim: iso(new Date(a, m, 0)) };
+    else P = { ini: a + '-01-01', fim: iso(hoje) };
+    carregar();
+  } else if (b.id === 'denovo') carregar();
+  else if (b.id === 'pdf') pdf();
+  else if (b.id === 'excel') excel();
+});
+document.addEventListener('change', function (e) {
+  var t = e.target;
+  if (t.id === 'de' || t.id === 'ate') {
+    var de = $('de').value, ate = $('ate').value;
+    if (!de || !ate) return;
+    P = de > ate ? { ini: ate, fim: de } : { ini: de, fim: ate }; carregar();
+  } else if (t.type === 'checkbox' && t.dataset.c) {
+    var l = sel[t.dataset.c], i = l.indexOf(t.value);
+    if (t.checked && i < 0) l.push(t.value); if (!t.checked && i >= 0) l.splice(i, 1);
+    desenhar();
+  }
+});
+window.__teste = { REL: REL, planilha: planilha, fichas: fichas };
+lista();
+})();
+</script>
+</body>
+</html>
