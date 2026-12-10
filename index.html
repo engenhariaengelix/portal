@@ -779,6 +779,11 @@ nav.abas button.on::before{background:var(--az-claro)}
     diario: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
     rastreio: '<path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8L18 5"/>',
     relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    rh_cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    rh_ferias: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',
+    rh_folgas: '<path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8zM6 2v3M10 2v3M14 2v3"/>',
+    rh_horas: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    rh_resumo: '<path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9"/>',
     admin: '<path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/>',
     geral: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'
   };
@@ -1108,6 +1113,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function abrirSistema(s) {
     if (s.id === 'email') { abrirEmail(); return; }
     if (s.id === 'ponto') { abrirPonto(); return; }
+    if (s.id.indexOf('rh_') === 0) { abrirRh(s.id); return; }
     if (s.id === 'controle' && !s.__completo && !EH_CLIENTE) { irPara('tarefas'); return; }
     if (s.emConstrucao) { avisar(s.nome + ' ainda está em construção.'); return; }
     if (s.externo) { window.open(s.link, '_blank'); return; }
@@ -1208,6 +1214,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       return;
     }
     if (n.tipo === 'obra') return;
+    if (n.tipo === 'ferias') { $('folha-notif').hidden = true; abrirModalCad(function () { cadCalendario(); }); return; }
     if (n.tipo === 'folga') { $('folha-notif').hidden = true; abrirModalCad(function () { cadCalendario(); }); return; }
     if (n.tipo === 'ambiente') { $('folha-notif').hidden = true; abrirCad('x-amb'); return; }
     if (n.tipo === 'exclusao') { avisar('Essa tarefa foi exclu\u00edda.'); return; }
@@ -2129,18 +2136,107 @@ nav.abas button.on::before{background:var(--az-claro)}
     var corpo = $('cad-corpo'); corpo.innerHTML = '';
     corpo.appendChild(ferAno(d, cadCalendario));
     var tab = pel('div', 'column-span:all;width:100%;max-width:760px;margin:0 auto'), lista = d.calendario || d.lista || [];
-    if (!lista.length) tab.appendChild(pel('div', 'padding:14px 0;color:#4f5d6b', 'Nenhum feriado ou folga neste ano.'));
+    lista = lista.concat((d.ferias || []).map(function (f) { return { data: f.ini, ferias: f }; })).sort(function (a, b) { return a.data < b.data ? -1 : (a.data > b.data ? 1 : 0); });
+    if (!lista.length) tab.appendChild(pel('div', 'padding:14px 0;color:#4f5d6b', 'Nenhum feriado, folga ou férias neste ano.'));
     var hoje = new Date(), h = hoje.getFullYear() + '-' + ('0' + (hoje.getMonth() + 1)).slice(-2) + '-' + ('0' + hoje.getDate()).slice(-2);
     lista.forEach(function (x) {
-      var l = pel('div', 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:9px 6px;border-bottom:1px solid #e3e8ef' + (x.data < h ? ';opacity:.5' : ''));
-      l.appendChild(ferData(x));
+      var fim = x.ferias ? x.ferias.fim : x.data;
+      var l = pel('div', 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:9px 6px;border-bottom:1px solid #e3e8ef' + (fim < h ? ';opacity:.5' : ''));
+      if (x.ferias) {
+        var t = pel('div', '');
+        t.appendChild(pel('div', 'font-weight:700;color:#1f3a5f', '🌴 Férias de ' + x.ferias.nome));
+        t.appendChild(pel('div', 'font-size:13px;color:#4f5d6b', feriasPeriodo(x.ferias)));
+        l.appendChild(t);
+      } else l.appendChild(ferData(x));
       var onde = pel('div', 'display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end');
-      (x.onde || []).forEach(function (o) { onde.appendChild(pel('span', 'font-size:12px;font-weight:700;color:#1f3a5f;background:#e8eef6;border-radius:10px;padding:3px 9px', o)); });
+      ((x.ferias ? x.ferias.onde : x.onde) || []).forEach(function (o) { onde.appendChild(pel('span', 'font-size:12px;font-weight:700;color:#1f3a5f;background:#e8eef6;border-radius:10px;padding:3px 9px', o)); });
       l.appendChild(onde);
       tab.appendChild(l);
     });
     corpo.appendChild(tab);
     var er = pel('div', ''); er.className = 'cad-erro'; er.id = 'cad-erro'; corpo.appendChild(er);
+  }
+  /* ---------- Férias (plenos e RH) ---------- */
+  function ddmm(ymd) { return ymd.slice(8, 10) + '/' + ymd.slice(5, 7); }
+  function feriasPeriodo(f) { return ddmm(f.ini) + ' a ' + ddmm(f.fim) + '/' + f.fim.slice(0, 4) + ' · volta ' + ddmm(f.volta); }
+  function cadFerias() {
+    $('cad-titulo').textContent = 'Férias'; cadTela('lista');
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var tk = TOKEN;
+    api({ acao: 'ferias', token: TOKEN }).then(function (d) {
+      if (tk !== TOKEN) return;
+      desenharFerias(d);
+    }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
+  }
+  function feriasEnviar(req, botao) {
+    cadErro('');
+    var tk = TOKEN;
+    botao.disabled = true;
+    req.acao = 'feriasSalvar'; req.token = TOKEN;
+    api(req).then(function (d) {
+      if (tk !== TOKEN) return;
+      desenharFerias(d);
+      avisar(req.op === 'excluir' ? 'Férias excluídas.' : 'Férias salvas.');
+    }).catch(function (e) { botao.disabled = false; cadTratar(e); });
+  }
+  function desenharFerias(d, editar) {
+    var corpo = $('cad-corpo'); corpo.innerHTML = '';
+    corpo.appendChild(admVoltar());
+    var form = pel('div', ''); form.className = 'det';
+    form.appendChild(pel('div', 'font-weight:700;font-size:18px;color:#1f3a5f', editar ? 'Editar férias' : 'Novas férias'));
+    var campo = 'width:100%;box-sizing:border-box;min-height:46px;font-size:16px';
+    var sel = document.createElement('select'); sel.style.cssText = campo;
+    sel.appendChild(new Option('Escolha a pessoa', ''));
+    (d.pessoas || []).forEach(function (p) { sel.appendChild(new Option(p.nome + ' · ' + p.onde.join(' e '), p.nome)); });
+    var ini = document.createElement('input'), fim = document.createElement('input');
+    ini.type = fim.type = 'date'; ini.style.cssText = fim.style.cssText = campo;
+    if (editar) { sel.value = editar.nome; ini.value = editar.ini; fim.value = editar.fim; }
+    pontoCampo(form, 'Pessoa', sel);
+    pontoCampo(form, 'Primeiro dia', ini);
+    pontoCampo(form, 'Último dia', fim);
+    var salvar = pel('button', 'width:100%;min-height:48px;border-radius:999px;font-size:16px;font-weight:bold;margin-top:10px', editar ? 'Salvar alteração' : 'Registrar férias');
+    salvar.type = 'button'; salvar.className = 'mini';
+    salvar.addEventListener('click', function () {
+      if (!sel.value || !ini.value || !fim.value) { cadErro('Escolha a pessoa, o primeiro e o último dia.'); return; }
+      feriasEnviar({ op: 'salvar', id: editar ? editar.id : '', nome: sel.value, ini: ini.value, fim: fim.value }, salvar);
+    });
+    form.appendChild(salvar);
+    var er = pel('div', ''); er.className = 'cad-erro'; er.id = 'cad-erro'; form.appendChild(er);
+    if (editar) {
+      var cancelar = pel('button', 'min-height:40px;margin-top:8px', 'Cancelar edição'); cancelar.type = 'button'; cancelar.className = 'mini';
+      cancelar.addEventListener('click', function () { desenharFerias(d); });
+      form.appendChild(cancelar);
+    }
+    corpo.appendChild(form);
+    if (!(d.lista || []).length) { corpo.appendChild(pel('div', 'padding:12px 2px;color:#4f5d6b', 'Nenhuma férias registrada.')); return; }
+    d.lista.forEach(function (f) {
+      var c = pel('div', ''); c.className = 'det';
+      c.appendChild(pel('div', 'font-weight:700', f.nome));
+      c.appendChild(pel('small', 'display:block', (f.onde || []).join(' e ') + ' · ' + feriasPeriodo(f)));
+      var acoes = pel('div', 'display:flex;gap:8px;margin-top:8px');
+      var ed = pel('button', 'min-height:40px', 'Editar'), ex = pel('button', 'min-height:40px', 'Excluir');
+      ed.type = ex.type = 'button'; ed.className = ex.className = 'mini';
+      ed.addEventListener('click', function () { desenharFerias(d, f); $('cad-corpo').scrollTop = 0; });
+      ex.addEventListener('click', function () {
+        if (ex.dataset.ok !== '1') { ex.dataset.ok = '1'; ex.textContent = 'Confirmar exclusão'; return; }
+        feriasEnviar({ op: 'excluir', id: f.id }, ex);
+      });
+      acoes.appendChild(ed); acoes.appendChild(ex); c.appendChild(acoes);
+      corpo.appendChild(c);
+    });
+  }
+  /* ---------- atalhos do RH na Engenharia ---------- */
+  function abrirRh(id) {
+    if (id === 'rh_cal') abrirModalCad(function () { cadCalendario(); });
+    else if (id === 'rh_ferias') abrirModalCad(cadFerias);
+    else if (id === 'rh_folgas') abrirModalCad(function () { cadFeriados(); });
+    else if (id === 'rh_resumo') irPara('resumo');
+    else if (id === 'rh_horas') abrirModalCad(function () {
+      $('cad-titulo').textContent = 'Horas da equipe'; cadTela('estreita');
+      PONTO_MES = ''; PONTO_ALVO = ''; PONTO_D = { equipe: true, pessoas: [] };
+      var box = pel('div', ''); $('cad-corpo').appendChild(box);
+      pontoEquipe(box);
+    });
   }
   function cadFeriados(ano) {
     $('cad-titulo').textContent = 'Folgas'; cadTela('lista');
@@ -2407,7 +2503,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     b.addEventListener('click', function () { irPara(typeof destino === 'function' ? destino() : destino); });
     d.appendChild(b); g.insertBefore(d, g.firstChild);
   }
-  var ICO_ADM = { diario: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>', params: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', sessoes: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>', apps: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M17.5 14v7M14 17.5h7"/>', amb: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 11h6M9 15h6"/>', fer: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>', coleta: '<path d="M2 6h11v10H2zM13 9h5l4 4v3h-9"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>' };
+  var ICO_ADM = { ferias: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>', diario: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>', params: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', sessoes: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>', apps: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M17.5 14v7M14 17.5h7"/>', amb: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 11h6M9 15h6"/>', fer: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>', coleta: '<path d="M2 6h11v10H2zM13 9h5l4 4v3h-9"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>' };
   function gradeIcones(id, itens) {
     var g = $(id); g.innerHTML = '';
     itens.forEach(function (x) {
@@ -2431,8 +2527,12 @@ nav.abas button.on::before{background:var(--az-claro)}
     var limp = empresaAdm() === 'limpeza', itens = [];
     itens.push(['Sessões e aparelhos', 'Quem está conectado; encerrar sessões', function () { abrirModalCad(cadSessoes); }, ICO_ADM.sessoes]);
     itens.push(['Folgas', 'Ligar e desligar feriados e folgas', function () { abrirModalCad(function () { cadFeriados(); }); }, ICO_ADM.fer]);
+    itens.push(['Férias', 'Registrar e ver as férias da equipe', function () { abrirModalCad(cadFerias); }, ICO_ADM.ferias]);
     if (limp) itens.push(['Autorizações de coleta', 'Liberar coleta em dia sem coleta', function () { abrirModalCad(cadColeta); }, ICO_ADM.coleta]);
     itens.push(['Apps associados', 'Ajustes dos apps da ' + NOME_EMP[empresaAdm()], function () { irPara('assoc'); }, ICO_ADM.apps]);
+    if (PAPEL_ENG === 'rh' && secaoAtual() && secaoAtual().id === 'engenharia') {
+      itens = itens.filter(function (x) { return x[0] === 'Férias' || x[0] === 'Folgas'; });
+    }
     gradeIcones('grade-admin', itens);
     botaoVoltarGrade('grade-admin', function () { return ABA_ANTES_ADM || 'inicio'; });
   }
@@ -3161,8 +3261,9 @@ nav.abas button.on::before{background:var(--az-claro)}
     ['painel-tarefas', 'painel-resumo'].forEach(function (id) {
       var p = $(id), velho = p.querySelector('.sub-abas');
       if (velho) velho.parentNode.removeChild(velho);
-      p.classList.toggle('com-abas', !EH_CLIENTE);
-      if (EH_CLIENTE) return;
+      var semAbas = EH_CLIENTE || PAPEL_ENG === 'rh';
+      p.classList.toggle('com-abas', !semAbas);
+      if (semAbas) return;
       var d = document.createElement('div'); d.className = 'filtro sub-abas';
       [['tarefas', 'Minhas tarefas'], ['resumo', 'Resumo geral']].forEach(function (x) {
         var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1];
