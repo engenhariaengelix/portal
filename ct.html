@@ -456,7 +456,7 @@ async function abrirApp(c){
   $('nome-usuario-topo').textContent = c.nome + ' · ' + VERSAO_APP;
   $('nb-params').hidden = !c.podeParametros;
   try { var e = await api('listarEquipamentos'); S.equip = e.equip; } catch (x) {}
-  irObras();
+  if (c.podeParametros && /[?&]tela=parametros\b/.test(location.search)) irParams(); else irObras();
 }
 /* ---------- navegação (Voltar e Casinha) ---------- */
 function irPortal(){ try { window.parent.postMessage({ engelixCT: 'portal' }, '*'); } catch (e) {} }

@@ -1028,7 +1028,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (frameValido(o)) return Promise.resolve(o);
     if (o && o.pendente) return o.pendente;
     if (!o) o = criarFrame(s);
-    o.pendente = (s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' }) : api({ acao: 'abrir', token: TOKEN, id: s.id }).then(telaNoGithub_(s.id))).then(function (d) {
+    o.pendente = (s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' + (s.__tela ? '?tela=' + s.__tela : '') }) : api({ acao: 'abrir', token: TOKEN, id: s.id }).then(telaNoGithub_(s.id))).then(function (d) {
       o.url = d.url;
       o.t = Date.now();
       o.pendente = null;
@@ -1173,7 +1173,7 @@ nav.abas button.on::before{background:var(--az-claro)}
         montarGrade();
         desenharTarefas();
         montarMenu();
-        irPara('inicio');
+        irPara(ABA_ATUAL === 'admin' || ABA_ATUAL === 'assoc' ? ABA_ATUAL : 'inicio');
       });
       box.appendChild(b);
     });
@@ -2407,7 +2407,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     b.addEventListener('click', function () { irPara(typeof destino === 'function' ? destino() : destino); });
     d.appendChild(b); g.insertBefore(d, g.firstChild);
   }
-  var ICO_ADM = { sessoes: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>', apps: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M17.5 14v7M14 17.5h7"/>', amb: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 11h6M9 15h6"/>', fer: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>', coleta: '<path d="M2 6h11v10H2zM13 9h5l4 4v3h-9"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>' };
+  var ICO_ADM = { diario: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>', params: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', sessoes: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>', apps: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M17.5 14v7M14 17.5h7"/>', amb: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 11h6M9 15h6"/>', fer: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>', coleta: '<path d="M2 6h11v10H2zM13 9h5l4 4v3h-9"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>' };
   function gradeIcones(id, itens) {
     var g = $(id); g.innerHTML = '';
     itens.forEach(function (x) {
@@ -2419,19 +2419,43 @@ nav.abas button.on::before{background:var(--az-claro)}
     });
   }
   function abrirModalCad(fn) { $('cad-corpo').innerHTML = ''; $('folha-cad').hidden = false; fn(); }
+  /* a Administração segue a chave Engenharia/Limpeza do topo (só entre as empresas em que a pessoa é pleno) */
+  var NOME_EMP = { engenharia: 'Engenharia', limpeza: 'Limpeza Urbana' };
+  function empresaAdm() {
+    var eng = PAPEL_ENG === 'pleno', sec = secaoAtual(), e = sec ? sec.id : '';
+    if (e === 'limpeza' && PLENO_LIMP) return 'limpeza';
+    if (e === 'engenharia' && eng) return 'engenharia';
+    return eng ? 'engenharia' : 'limpeza';
+  }
   function montarAdmin() {
-    var eng = PAPEL_ENG === 'pleno', itens = [];
-    if (eng) itens.push(['Sessões e aparelhos', 'Quem está conectado; encerrar sessões', function () { abrirModalCad(cadSessoes); }, ICO_ADM.sessoes]);
+    var limp = empresaAdm() === 'limpeza', itens = [];
+    itens.push(['Sessões e aparelhos', 'Quem está conectado; encerrar sessões', function () { abrirModalCad(cadSessoes); }, ICO_ADM.sessoes]);
     itens.push(['Folgas', 'Ligar e desligar feriados e folgas', function () { abrirModalCad(function () { cadFeriados(); }); }, ICO_ADM.fer]);
-    if (PLENO_LIMP) itens.push(['Autorizações de coleta', 'Liberar coleta em dia sem coleta', function () { abrirModalCad(cadColeta); }, ICO_ADM.coleta]);
-    if (eng) itens.push(['Apps associados', 'Ajustes dos apps ligados ao portal', function () { irPara('assoc'); }, ICO_ADM.apps]);
+    if (limp) itens.push(['Autorizações de coleta', 'Liberar coleta em dia sem coleta', function () { abrirModalCad(cadColeta); }, ICO_ADM.coleta]);
+    itens.push(['Apps associados', 'Ajustes dos apps da ' + NOME_EMP[empresaAdm()], function () { irPara('assoc'); }, ICO_ADM.apps]);
     gradeIcones('grade-admin', itens);
     botaoVoltarGrade('grade-admin', function () { return ABA_ANTES_ADM || 'inicio'; });
   }
+  function abrirParametrosCT() {
+    var s = acharSistema('cargatermica');
+    if (!s) { avisar('Você não tem a Carga Térmica liberada.'); return; }
+    s.__tela = 'parametros';
+    if (FR[s.id]) FR[s.id].t = 0;
+    abrirSistema(s);
+    s.__tela = '';
+    if (FR[s.id]) FR[s.id].t = 0;   /* a próxima abertura normal volta à lista de obras */
+  }
   function montarAssoc() {
-    gradeIcones('grade-assoc', [
-      ['Ambientes novos', 'Memoriais e Carga Térmica: nomes aguardando aprovação', function () { abrirModalCad(cadAmbientes); }, ICO_ADM.amb]
-    ]);
+    var itens = empresaAdm() === 'limpeza' ? [
+      ['Diário de Bordo', 'Contratos, previstos, cadastros e dias fechados', function () {
+        var s = acharSistema('diario');
+        if (s) abrirSistema(s); else avisar('Você não tem o Diário de Bordo liberado.');
+      }, ICO_ADM.diario]
+    ] : [
+      ['Ambientes novos', 'Memoriais e Carga Térmica: nomes aguardando aprovação', function () { abrirModalCad(cadAmbientes); }, ICO_ADM.amb],
+      ['Parâmetros da Carga Térmica', 'Coeficientes de cálculo e aparelhos de ar-condicionado', abrirParametrosCT, ICO_ADM.params]
+    ];
+    gradeIcones('grade-assoc', itens);
     botaoVoltarGrade('grade-assoc', 'admin');
   }
   function admVoltar() {
@@ -2441,10 +2465,11 @@ nav.abas button.on::before{background:var(--az-claro)}
     d.appendChild(b); return d;
   }
   function cadSessoes() {
+    var emp = empresaAdm();
     $('cad-titulo').textContent = 'Sessões e aparelhos'; cadTela('lista');
     var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
     var tk = TOKEN;
-    api({ acao: 'sessoesAdmin', token: TOKEN }).then(function (d) {
+    api({ acao: 'sessoesAdmin', token: TOKEN, empresa: emp }).then(function (d) {
       if (tk !== TOKEN) return;
       desenharSessoes(d.sessoes || []);
     }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
@@ -2453,7 +2478,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     var corpo = $('cad-corpo'); corpo.innerHTML = '';
     corpo.appendChild(admVoltar());
     var t = document.createElement('div'); t.className = 'det';
-    t.innerHTML = '<small>Aparelhos conectados ao app. Encerrar uma sessão obriga a pessoa a entrar de novo.</small>';
+    t.innerHTML = '<small>' + NOME_EMP[empresaAdm()] + ': aparelhos conectados ao app. Encerrar uma sessão obriga a pessoa a entrar de novo.</small>';
     corpo.appendChild(t);
     if (!lista.length) corpo.innerHTML += '<div class="vazio">Nenhuma sessão ativa.</div>';
     lista.forEach(function (x) {
@@ -2466,7 +2491,7 @@ nav.abas button.on::before{background:var(--az-claro)}
         bt.style.cssText = 'display:block;margin-top:8px;min-height:40px';
         bt.addEventListener('click', function () {
           bt.disabled = true;
-          api({ acao: 'revogarSessao', token: TOKEN, id: x.id }).then(function (r) {
+          api({ acao: 'revogarSessao', token: TOKEN, id: x.id, empresa: empresaAdm() }).then(function (r) {
             desenharSessoes(r.sessoes || []); avisar('Sessão encerrada.');
           }).catch(function (e) { bt.disabled = false; cadTratar(e); });
         });
@@ -2923,7 +2948,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       var o = JSON.parse(localStorage.getItem(CHAVE_ABA) || 'null');
       if (!o || o.dia !== hojeStr()) return '';
       if (['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'imoveis'].indexOf(o.aba) < 0 && !(o.aba === 'todas' && ehGestor()) &&
-          !(o.aba === 'admin' && temAdmin()) && !(o.aba === 'assoc' && PAPEL_ENG === 'pleno')) return '';
+          !(o.aba === 'admin' && temAdmin()) && !(o.aba === 'assoc' && temAdmin())) return '';
       return o.aba;
     } catch (e) { return ''; }
   }
@@ -2931,7 +2956,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function irPara(aba) {
     if (!aba) return;
     if (EH_CLIENTE && aba !== 'perfil') aba = 'resumo';
-    if ((aba === 'admin' && !temAdmin()) || (aba === 'assoc' && PAPEL_ENG !== 'pleno')) aba = 'inicio';
+    if ((aba === 'admin' && !temAdmin()) || (aba === 'assoc' && !temAdmin())) aba = 'inicio';
     if (aba === 'admin' && ABA_ATUAL !== 'admin' && ABA_ATUAL !== 'assoc') ABA_ANTES_ADM = ABA_ATUAL;
     ABA_ATUAL = aba;
     guardarAba(aba);
