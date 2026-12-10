@@ -1208,7 +1208,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       return;
     }
     if (n.tipo === 'obra') return;
-    if (n.tipo === 'folga') { $('folha-notif').hidden = true; abrirModalCad(function () { cadFeriados(); }); return; }
+    if (n.tipo === 'folga') { $('folha-notif').hidden = true; abrirModalCad(function () { cadCalendario(); }); return; }
     if (n.tipo === 'ambiente') { $('folha-notif').hidden = true; abrirCad('x-amb'); return; }
     if (n.tipo === 'exclusao') { avisar('Essa tarefa foi exclu\u00edda.'); return; }
     var x = acharTarefaDoAviso(n);
@@ -2007,8 +2007,8 @@ nav.abas button.on::before{background:var(--az-claro)}
     });
   }
 
-  /* Feriados e folgas por empresa: todos consultam; pleno altera os três grupos e o administrativo02 os da Limpeza */
-  var FER_ANO = 0, FER_GRUPOS = [['eng', 'Engenharia'], ['limpEsc', 'Limpeza escritório'], ['limpOp', 'Limpeza Fraiburgo']];
+  /* Calendário (todos, só leitura) e Folgas (plenos): a Engenharia segue Florianópolis; a Limpeza tem escritório, Fraiburgo e Lebon Régis */
+  var FER_ANO = 0, FER_GRUPOS = [['eng', 'Engenharia'], ['limpEsc', 'Escritório Limpeza'], ['limpOp', 'Fraiburgo'], ['limpLeb', 'Lebon Régis']];
   /* ---------- Autorizações de coleta (plenos da Limpeza Urbana) ---------- */
   function cadColeta() {
     $('cad-titulo').textContent = 'Autorizações de coleta'; cadTela('estreita');
@@ -2105,8 +2105,45 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (d.voltas.length) lista(c3, d.voltas, '', 'Desde ', 'removerVolta', 'Remover a volta registrada a partir de');
     corpo.appendChild(tudo);
   }
+  function cadCalendario(ano) {
+    $('cad-titulo').textContent = 'Calendário'; cadTela('lista');
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var tk = TOKEN;
+    api({ acao: 'feriados', token: TOKEN, ano: ano || FER_ANO || '' }).then(function (d) {
+      if (tk !== TOKEN) return;
+      FER_ANO = d.ano;
+      desenharCalendario(d);
+    }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
+  }
+  function ferAno(d, ir) {
+    var css = 'min-height:40px;min-width:48px;font-size:20px;border:1.5px solid #1f3a5f;background:#fff;color:#1f3a5f;border-radius:8px';
+    var barra = pel('div', 'column-span:all;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px auto;max-width:760px');
+    var ant = pel('button', css, '‹'), prox = pel('button', css, '›');
+    ant.type = 'button'; prox.type = 'button';
+    ant.addEventListener('click', function () { ir(d.ano - 1); });
+    prox.addEventListener('click', function () { ir(d.ano + 1); });
+    barra.appendChild(ant); barra.appendChild(pel('b', 'font-size:17px;color:#1f3a5f', String(d.ano))); barra.appendChild(prox);
+    return barra;
+  }
+  function desenharCalendario(d) {
+    var corpo = $('cad-corpo'); corpo.innerHTML = '';
+    corpo.appendChild(ferAno(d, cadCalendario));
+    var tab = pel('div', 'column-span:all;width:100%;max-width:760px;margin:0 auto'), lista = d.calendario || d.lista || [];
+    if (!lista.length) tab.appendChild(pel('div', 'padding:14px 0;color:#4f5d6b', 'Nenhum feriado ou folga neste ano.'));
+    var hoje = new Date(), h = hoje.getFullYear() + '-' + ('0' + (hoje.getMonth() + 1)).slice(-2) + '-' + ('0' + hoje.getDate()).slice(-2);
+    lista.forEach(function (x) {
+      var l = pel('div', 'display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:9px 6px;border-bottom:1px solid #e3e8ef' + (x.data < h ? ';opacity:.5' : ''));
+      l.appendChild(ferData(x));
+      var onde = pel('div', 'display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end');
+      (x.onde || []).forEach(function (o) { onde.appendChild(pel('span', 'font-size:12px;font-weight:700;color:#1f3a5f;background:#e8eef6;border-radius:10px;padding:3px 9px', o)); });
+      l.appendChild(onde);
+      tab.appendChild(l);
+    });
+    corpo.appendChild(tab);
+    var er = pel('div', ''); er.className = 'cad-erro'; er.id = 'cad-erro'; corpo.appendChild(er);
+  }
   function cadFeriados(ano) {
-    $('cad-titulo').textContent = 'Feriados e folgas'; cadTela('lista');
+    $('cad-titulo').textContent = 'Folgas'; cadTela('lista');
     var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
     var tk = TOKEN;
     api({ acao: 'feriados', token: TOKEN, ano: ano || FER_ANO || '' }).then(function (d) {
@@ -2147,17 +2184,10 @@ nav.abas button.on::before{background:var(--az-claro)}
   function desenharFeriados(d) {
     var corpo = $('cad-corpo'); corpo.innerHTML = '';
     var pode = d.podeEditar || {}, cols = FER_GRUPOS.filter(function (g) { return pode[g[0]]; }), editor = cols.length > 0;
-    var css = 'min-height:40px;min-width:48px;font-size:20px;border:1.5px solid #1f3a5f;background:#fff;color:#1f3a5f;border-radius:8px';
-    var barra = pel('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0');
-    var ant = pel('button', css, '‹'), prox = pel('button', css, '›');
-    ant.type = 'button'; prox.type = 'button';
-    ant.addEventListener('click', function () { cadFeriados(d.ano - 1); });
-    prox.addEventListener('click', function () { cadFeriados(d.ano + 1); });
-    barra.appendChild(ant); barra.appendChild(pel('b', 'font-size:17px;color:#1f3a5f', String(d.ano))); barra.appendChild(prox);
-    corpo.appendChild(barra);
+    corpo.appendChild(ferAno(d, cadFeriados));
     /* column-count:1 mantém uma lista só, mesmo na janela larga do PC */
     var tab = pel('div', 'column-span:all;width:100%;max-width:760px;margin:0 auto');
-    var grade = 'display:grid;grid-template-columns:minmax(0,1fr)' + new Array(cols.length + 1).join(' clamp(56px,15vw,110px)') + ';gap:4px;align-items:center';
+    var grade = 'display:grid;grid-template-columns:minmax(0,1fr)' + new Array(cols.length + 1).join(' clamp(52px,14vw,110px)') + ';gap:4px;align-items:center';
     if (editor) {
       var cab = pel('div', grade + ';position:sticky;top:0;z-index:1;background:#1f3a5f;color:#fff;border-radius:8px;padding:8px 6px;font-size:11px;font-weight:700;line-height:1.2');
       cab.appendChild(pel('span', '', 'Data'));
@@ -2392,7 +2422,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function montarAdmin() {
     var eng = PAPEL_ENG === 'pleno', itens = [];
     if (eng) itens.push(['Sessões e aparelhos', 'Quem está conectado; encerrar sessões', function () { abrirModalCad(cadSessoes); }, ICO_ADM.sessoes]);
-    itens.push(['Feriados e folgas', 'Folgas de cada empresa', function () { abrirModalCad(function () { cadFeriados(); }); }, ICO_ADM.fer]);
+    itens.push(['Folgas', 'Ligar e desligar feriados e folgas', function () { abrirModalCad(function () { cadFeriados(); }); }, ICO_ADM.fer]);
     if (PLENO_LIMP) itens.push(['Autorizações de coleta', 'Liberar coleta em dia sem coleta', function () { abrirModalCad(cadColeta); }, ICO_ADM.coleta]);
     if (eng) itens.push(['Apps associados', 'Ajustes dos apps ligados ao portal', function () { irPara('assoc'); }, ICO_ADM.apps]);
     gradeIcones('grade-admin', itens);
@@ -3132,7 +3162,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       itens.push(['perfil', 'Perfil']);
       if (temCtl) itens.push(['ctl', 'Controle de projetos']);
       if (temApps) itens.push(['apps', 'Aplicativos']);
-      itens.push(['feriados', 'Feriados e folgas']);
+      itens.push(['feriados', 'Calendário']);
       if (temAdmin()) itens.push(['admin', 'Administração do app']);
     }
     m.innerHTML = '';
@@ -3178,7 +3208,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   $('menu-app').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-ir]');
     if (!b) return;
-    if (b.getAttribute('data-ir') === 'feriados') { fecharMenu(); abrirModalCad(function () { cadFeriados(); }); return; }
+    if (b.getAttribute('data-ir') === 'feriados') { fecharMenu(); abrirModalCad(function () { cadCalendario(); }); return; }
     if (b.getAttribute('data-ir') === 'ctl') {
       var sb2 = $('menu-sub');
       if (sb2 && sb2.hidden) { sb2.hidden = false; $('menu-seta').textContent = '▴'; }
