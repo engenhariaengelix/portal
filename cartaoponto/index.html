@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENGELIX Cartão ponto</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f7;color:#17202b;font-family:'Arial Narrow','Archivo Narrow',Arial,sans-serif;font-size:15px}
+a{color:#1f3a5f}
+header{background:#1f3a5f;color:#fff;padding:14px 24px;display:flex;gap:20px;align-items:center;font-size:20px}
+header strong{flex:1}
+main{padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:25px;color:#1f3a5f}
+h2{margin:0;font-size:18px;color:#1f3a5f}
+p{margin:0}
+.nota{color:#55636f;font-size:15px}
+.passos{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.passos .sep{color:#55636f}
+.passo{padding:8px 18px;border-radius:6px;border:1px solid #1f3a5f;font:700 15px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;background:#fff;color:#1f3a5f;cursor:pointer}
+.passo.on{background:#1f3a5f;color:#fff}
+.passo.dir{margin-left:auto}
+.linha{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button.bt{min-height:44px;padding:0 20px;border-radius:6px;border:1px solid #1f3a5f;background:#fff;color:#1f3a5f;font:700 16px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;cursor:pointer}
+button.bt.cheio{background:#1f3a5f;color:#fff}
+button.bt[disabled]{opacity:.45;cursor:default}
+select,input.tx{min-height:40px;border:1px solid #c4ccd6;border-radius:6px;background:#fff;font:15px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;padding:0 10px}
+details.multi{position:relative}
+details.multi summary{min-height:40px;display:flex;align-items:center;gap:6px;border:1px solid #c4ccd6;border-radius:6px;background:#fff;padding:0 12px;cursor:pointer;list-style:none}
+details.multi .lista{position:absolute;z-index:20;top:44px;left:0;background:#fff;border:1px solid #c4ccd6;border-radius:6px;padding:8px;min-width:240px;max-height:320px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+details.multi label{display:flex;gap:8px;align-items:center;padding:5px 4px;cursor:pointer;white-space:nowrap}
+.faixa{background:#fff;border:1px solid #c4ccd6;border-radius:6px;padding:12px 16px;display:flex;gap:26px;flex-wrap:wrap;align-items:center}
+.faixa b{color:#1f3a5f}
+.aviso{background:#fdebd3;border:1px solid #e5c08a;border-radius:6px;padding:12px 16px}
+.pontilhado{border:2px dashed #c4ccd6;border-radius:6px;padding:14px 16px;background:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.rolagem{overflow:auto;border:1px solid #c4ccd6;border-radius:6px;background:#fff;max-height:70vh}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:15px}
+th,td{padding:6px 8px;text-align:left;vertical-align:middle;border-bottom:1px solid #e3e8ee;white-space:nowrap}
+thead th{position:sticky;top:0;z-index:2;background:#e8edf3;color:#1f3a5f}
+thead tr.g2 th{top:34px}
+td.l{white-space:normal;min-width:240px}
+td.c,th.c{text-align:center}
+td.g,th.g{border-left:1px solid #dde2e8}
+td.al{background:#fdebd3}
+td.az{background:#e8edf3}
+tr.ini td{border-top:6px solid #cfe0f5}
+tbody tr:hover td{box-shadow:inset 0 0 0 999px rgba(31,58,95,.06)}
+tr.tot td{background:#f1f2f4;font-weight:700}
+.quem{color:#55636f;font-size:12px}
+input.aj{width:50px;min-height:28px;border:1px solid #bcd3ee;border-radius:4px;text-align:center;font:13px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;background:#fff;padding:0}
+input.aj.ed{background:#e8edf3;border-color:#7da3d4}
+input.obs{width:100%;min-width:200px;min-height:30px;border:1px solid #bcd3ee;border-radius:4px;font:13px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;padding:0 6px}
+.chip{display:inline-block;padding:3px 10px;border-radius:12px;font-weight:700;font-size:13px}
+.chip.ok{background:#dcefdc;color:#235a23}
+.chip.dif{background:#fdebd3;color:#8a4b00}
+#carreg{position:fixed;inset:0;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:20px;color:#1f3a5f;z-index:50}
+#carreg[hidden]{display:none}
+#impressao{display:none}
+.folha{position:relative;width:210mm;height:296.5mm;background:#fff;color:#222;font-family:Arial,Helvetica,sans-serif;font-size:11px;overflow:hidden;page-break-after:always}
+.folha .tb-logo{position:absolute;right:15mm;top:7.5mm;width:49mm}
+.folha .tb-tit{position:absolute;left:15mm;top:7.5mm;width:126mm;min-height:25.4mm}
+.folha .tb-tit .t1{font-weight:700}
+.folha .tb-tit .t2{font-size:16px;font-weight:700;margin:3px 0}
+.folha .tb-tit .t3{font-size:11px}
+.folha .tb-corpo{position:absolute;left:15mm;top:36mm;width:180mm}
+.folha .tb-rod{position:absolute;right:15mm;top:266mm;text-align:right;font-size:8pt;color:#1f5799;line-height:1.35}
+.folha .tb-pag{position:absolute;left:15mm;top:279mm;font-size:8pt;color:#1f5799}
+.folha table{width:180mm;table-layout:fixed;font-size:8.5px;border:1px solid #c9ced6}
+.folha th,.folha td{padding:0 2px;height:4.6mm;line-height:4.6mm;border:1px solid #c9ced6;overflow:hidden;text-overflow:clip;white-space:nowrap;font-size:8.5px}
+.folha th{background:#fff;font-weight:700;text-align:center}
+.folha td.fn{font-weight:700;background:#f1f2f4;text-align:left}
+.folha td.bl{background:#e8edf3}
+.folha td.c{text-align:center}
+@page{size:A4 portrait;margin:0}
+@media print{
+  body.imprimindo{background:#fff}
+  body.imprimindo header,body.imprimindo main,body.imprimindo #carreg{display:none!important}
+  body.imprimindo #impressao{display:block}
+  .folha{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (max-width:820px){main{padding:14px}.linha{gap:8px}}
+</style>
+</head>
+<body>
+<header><strong>Cartão ponto</strong><span id="quem" class="quem" style="color:#cfe0f5"></span></header>
+<main id="raiz"><p>Carregando…</p></main>
+<div id="carreg" hidden><span id="carregmsg">Carregando…</span></div>
+<div id="impressao"></div>
+<script src="vendor/pdf.min.js"></script>
+<script src="secullum.js"></script>
+<script>
+(function () {
+'use strict';
+var API = 'https://script.google.com/macros/s/AKfycbxF-7TOyL8YyNmawN-MW3crYqy5YALc3vVWW8mGkWTSOPGgigx4rhgdCM8IvOc_RqMT/exec';
+var APIS = {
+  diario: 'https://script.google.com/macros/s/AKfycbx5oHuT4nLMg86096G30nAGHaWAPaZ3O9t-EmGRA64M5S2xkRge7yxLsf96F89NthOu/exec',
+  rastreio: 'https://script.google.com/macros/s/AKfycbwcWaHNEDZ-2PuB-Ja0ZUjvneXBzdSchGTdbR04jCsGNeJQUPEMBcKBOQ-7LfRqq1zP/exec'
+};
+var RODAPE = 'Rua Crispim Mira, 184 – Sala 501<br>Golden Office Exclusive<br>Centro – CEP 88020-540 - Florianópolis – SC<br>engelix@engelix.com.br<br>Fone (048) 3304 2700';
+var SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+var MOSTRAR = ['Atestado', 'Falta com ficha', 'Horário diferente', 'Ponto sem ficha', 'Sem divergência', 'Com ajuste', 'Com horas extras'];
+var LIMITE_ALERTA = 30;
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function brData(ymd) { return ymd.slice(8, 10) + '/' + ymd.slice(5, 7) + '/' + ymd.slice(0, 4); }
+function curta(ymd) { var d = new Date(ymd + 'T12:00:00'); return ymd.slice(8, 10) + '/' + ymd.slice(5, 7) + ' ' + SEM[d.getDay()]; }
+function norm(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function fm(x) { return Math.floor(x / 60) + 'h' + p2(x % 60); }
+function ehHora(h) { return /^\d{2}:\d{2}$/.test(h); }
+var min = Secullum.min;
+
+/* ---------- servidor ---------- */
+var TOKEN = '';
+try { var ses = JSON.parse(localStorage.getItem('engelix_sessao') || 'null'); if (ses && ses.token) TOKEN = ses.token; } catch (e) {}
+function post(url, corpo) {
+  return fetch(url, { method: 'POST', body: JSON.stringify(corpo) }).then(function (r) { return r.json(); }, function () { throw new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.'); });
+}
+function api(acao, extra) {
+  var o = { acao: acao, token: TOKEN }; for (var k in (extra || {})) o[k] = extra[k];
+  return post(API, o).then(function (j) { if (!j.ok) throw new Error(j.erro || 'Erro no servidor.'); return j.dados; });
+}
+function externo(app, fn, args) {
+  return post(APIS[app], { fn: fn, args: args || [] }).then(function (x) { if (!x || x.ok !== true) throw new Error((x && x.erro) || 'Erro no servidor.'); return x.r; });
+}
+function sessaoExterna(app) {
+  return api('abrir', { id: app }).then(function (d) {
+    var m = String((d && d.url) || '').match(/[?&]chave=([^&#]+)/); if (!m) throw new Error('Não foi possível abrir o ' + app + '.');
+    return externo(app, 'entrarComChavePortal', [m[1]]);
+  }).then(function (s) { return app === 'diario' ? { nome: s.nome, senha: s.senha } : s.segredo; });
+}
+function ocupado(msg) { $('carregmsg').textContent = msg || 'Carregando…'; $('carreg').hidden = false; }
+function livre() { $('carreg').hidden = true; }
+
+/* ---------- estado ---------- */
+var S = {
+  aba: 1, mes: '', pdf: null, pdfNome: '', sec: null, fonteInfo: null,
+  diario: {}, rast: {},                         // por nome normalizado -> data -> {fichas:[...], sh, ch}
+  aj: {}, obs: {}, base: {},                    // chave "func|data"
+  fechados: [], erro: '', filtroFunc: '', filtroMostrar: [],
+  reenvio: null,                                 // {sit:{chave:'ok'|'dif'}, pdfNome}
+  hist: { ano: '', mes: '', dados: null, meta: null }
+};
+function chave(f, d) { return f + '|' + d; }
+function foraDoEscopo(fu) { return /gerente|administrativ/i.test(fu.funcao || ''); }
+function funcionarios() { return (S.sec ? S.sec.funcionarios : []).filter(function (f) { return !foraDoEscopo(f); }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); }); }
+function padrao(dia) { return dia && dia.p[0] && ehHora(dia.p[0]) ? dia.p.map(function (x) { return ehHora(x) ? x : ''; }) : ['', '', '', '']; }
+function ajDe(f, d, dia) { var k = chave(f, d); return S.aj[k] || padrao(dia); }
+function editado(f, d, dia) { var a = ajDe(f, d, dia), b = padrao(dia); return a.some(function (x, i) { return x !== b[i]; }); }
+function calc(d, p) { return Secullum.calcDia(d, p); }
+
+/* ---------- leitura de PDF (só o navegador; nada do arquivo vai a lugar nenhum, exceto o PDF final no encerramento) ---------- */
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+function lerArquivoPdf(arq) {
+  return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = function () { no(new Error('Não foi possível ler o arquivo.')); }; r.readAsArrayBuffer(arq); }).then(function (buf) {
+    var bytes = new Uint8Array(buf);
+    return pdfjsLib.getDocument({ data: bytes.slice() }).promise.then(function (doc) {
+      var paginas = [], n = 1;
+      function prox() {
+        if (n > doc.numPages) return Promise.resolve();
+        return doc.getPage(n++).then(function (pg) { return pg.getTextContent(); }).then(function (tc) {
+          paginas.push(tc.items.filter(function (i) { return i.str.trim(); }).map(function (i) { return { s: i.str, x: Math.round(i.transform[4]), y: Math.round(i.transform[5]) }; }));
+          return prox();
+        });
+      }
+      return prox().then(function () {
+        var r = Secullum.ler(paginas);
+        if (!r.periodo || !r.funcionarios.length) throw new Error('Este PDF não parece ser um cartão ponto do Secullum.');
+        return { dados: r, bytes: bytes };
+      });
+    });
+  });
+}
+function paraBase64(bytes) { var s = '', i, n = 0x8000; for (i = 0; i < bytes.length; i += n) s += String.fromCharCode.apply(null, bytes.subarray(i, i + n)); return btoa(s); }
+
+/* ---------- Diário e rastreador ---------- */
+function carregarFontes() {
+  var ini = S.sec.periodo.ini, fim = S.sec.periodo.fim;
+  S.diario = {}; S.rast = {};
+  return Promise.all([sessaoExterna('diario'), sessaoExterna('rastreio')]).then(function (ss) {
+    return Promise.all([
+      externo('diario', 'obterDadosPeriodo', [ss[0], ini, fim]),
+      externo('rastreio', 'apiListar', [ss[1], ini, fim]).catch(function () { return null; })
+    ]);
+  }).then(function (r) {
+    var d = r[0], rastPorNum = {};
+    if (r[1] && r[1].fichas) r[1].fichas.forEach(function (f) { var num = String(f.numero || ''); if (num && f.rastreio) rastPorNum[num] = f.rastreio; });
+    d.fichas.forEach(function (f) {
+      var dia = String(f.data).slice(0, 10), nomes = [d.nomes[f.motorista] || f.motorista].concat((f.col || []).map(function (c) { return d.nomes[c] || c; }));
+      var rr = f.num ? rastPorNum[String(f.num)] : null;
+      nomes.forEach(function (n) {
+        if (!n) return; var k = norm(n);
+        var x = ((S.diario[k] = S.diario[k] || {})[dia] = S.diario[k][dia] || { fichas: [], sh: [], ch: [], rsh: [], rch: [] });
+        x.fichas.push(f.num || '');
+        if (ehHora(String(f.sh || '').slice(0, 5))) x.sh.push(String(f.sh).slice(0, 5));
+        if (ehHora(String(f.ch || '').slice(0, 5))) x.ch.push(String(f.ch).slice(0, 5));
+        if (rr) { if (ehHora(String(rr.saida || '').slice(0, 5))) x.rsh.push(String(rr.saida).slice(0, 5)); if (ehHora(String(rr.chegada || '').slice(0, 5))) x.rch.push(String(rr.chegada).slice(0, 5)); }
+      });
+    });
+    S.fonteInfo = 'Diário de Bordo' + (r[1] ? ' e rastreador' : ' (rastreador indisponível agora)') + ' lidos para ' + brData(ini) + ' a ' + brData(fim) + '.';
+  });
+}
+function fonteDia(nome, d) {
+  var x = (S.diario[norm(nome)] || {})[d]; if (!x) return null;
+  function a(l) { return l.length ? l.slice().sort()[0] : ''; }
+  function z(l) { return l.length ? l.slice().sort()[l.length - 1] : ''; }
+  var o = { ficha: x.fichas.filter(Boolean).join(', '), sh: a(x.sh), ch: z(x.ch), rsh: a(x.rsh), rch: z(x.rch) };
+  o.tot = (o.sh && o.ch) ? min(o.ch) - min(o.sh) : null; o.rtot = (o.rsh && o.rch) ? min(o.rch) - min(o.rsh) : null;
+  return o;
+}
+function difTxt(m) { var a = Math.abs(m); return (a >= 60 ? Math.floor(a / 60) + 'h' + (a % 60 ? p2(a % 60) : '') : a + ' min'); }
+
+/* ---------- análise de cada dia ---------- */
+var ROT = { falta: 'Falta', atestado: 'Atestado', feriado: 'Feriado', ferias: 'Férias', dispensa: 'Dispensa', suspensao: 'Suspensão' };
+function analisar(fu, d, dia) {
+  var f = fonteDia(fu.nome, d), tags = [], msg = [], alerta = false, cel = {};
+  var temPonto = dia && dia.p[0] && ehHora(dia.p[0]);
+  if (dia && dia.marca === 'atestado') { tags.push('Atestado'); msg.push('Atestado cadastrado no ponto'); alerta = true; }
+  else if (dia && dia.marca && !temPonto) {
+    if (f) { tags.push('Falta com ficha'); msg.push(ROT[dia.marca] + ' no ponto, com ficha no Diário de Bordo'); alerta = true; }
+    else msg.push(ROT[dia.marca]);
+  } else if (temPonto) {
+    if (!f) { tags.push('Ponto sem ficha'); msg.push('Ponto sem ficha no Diário de Bordo'); alerta = true; }
+    else {
+      var e1 = min(dia.p[0]), s2 = min(dia.p[3] && ehHora(dia.p[3]) ? dia.p[3] : dia.p.filter(ehHora).slice(-1)[0]);
+      var l = [];
+      if (f.sh) { var dd = e1 - min(f.sh); if (Math.abs(dd) > LIMITE_ALERTA) { l.push('Entrada do ponto ' + difTxt(dd) + (dd > 0 ? ' depois' : ' antes') + ' do Diário'); cel.e1 = 1; } }
+      if (f.ch) { var dc = s2 - min(f.ch); if (Math.abs(dc) > LIMITE_ALERTA) { l.push('Saída do ponto ' + difTxt(dc) + (dc > 0 ? ' depois' : ' antes') + ' do Diário'); cel.s2 = 1; } }
+      if (f.rsh) { var dr = e1 - min(f.rsh); if (Math.abs(dr) > LIMITE_ALERTA) { l.push('Entrada do ponto ' + difTxt(dr) + (dr > 0 ? ' depois' : ' antes') + ' do rastreador'); cel.e1 = 1; } }
+      if (f.rch) { var dz = s2 - min(f.rch); if (Math.abs(dz) > LIMITE_ALERTA) { l.push('Saída do ponto ' + difTxt(dz) + (dz > 0 ? ' depois' : ' antes') + ' do rastreador'); cel.s2 = 1; } }
+      if (l.length) { tags.push('Horário diferente'); msg = msg.concat(l); alerta = true; }
+      else { tags.push('Sem divergência'); msg.push('Sem divergência'); }
+    }
+  } else if (f) { tags.push('Falta com ficha'); msg.push('Sem ponto no dia, com ficha no Diário de Bordo'); alerta = true; }
+  if (editado(fu.nome, d, dia)) tags.push('Com ajuste');
+  var c = calc(d, ajDe(fu.nome, d, dia));
+  if (c.extras > 0) tags.push('Com horas extras');
+  return { f: f, tags: tags, msg: msg.join('. '), alerta: alerta, cel: cel, c: c };
+}
+
+/* ---------- desenho ---------- */
+function passos() {
+  function t(n, l) { return '<button type="button" class="passo' + (S.aba === n ? ' on' : '') + '" data-aba="' + n + '">' + (n < 4 ? n + '. ' : '') + l + '</button>'; }
+  return '<div class="passos">' + t(1, 'Conferência') + '<span class="sep">&#8250;</span>' + t(2, 'Relatório de ajuste') + '<span class="sep">&#8250;</span>' + t(3, 'Reenvio') +
+    '<button type="button" class="passo dir' + (S.aba === 4 ? ' on' : '') + '" data-aba="4">Histórico dos meses</button></div>';
+}
+function desenhar() {
+  var h = passos();
+  if (!TOKEN) h = '<div class="aviso">Abra o Cartão ponto pelo portal ENGELIX. Entre no portal, escolha a empresa Limpeza Urbana e toque em "Cartão ponto".</div>';
+  else if (S.aba === 1) h += tela1();
+  else if (S.aba === 2) h += tela2();
+  else if (S.aba === 3) h += tela3();
+  else h += tela4();
+  $('raiz').innerHTML = h;
+  if (S.aba === 4 && !S.hist.carregado) carregarMeses();
+}
+function mesBr(m) { return MESES[+m.slice(5, 7) - 1] + ' de ' + m.slice(0, 4); }
+function importar(rot, id) { return '<input type="file" id="' + id + '" accept="application/pdf" hidden><button type="button" class="bt cheio" data-imp="' + id + '">' + rot + '</button>'; }
+
+function tela1() {
+  var h = '<h1>1. Conferência</h1><p class="nota">O app só identifica e informa. Cruza o ponto (Secullum) com o Diário de Bordo e o rastreador. Nada é corrigido aqui: digite os ajustes e envie o relatório ao Adriano na aba 2. O PDF corrigido por ele entra na aba 3.</p>';
+  h += '<div class="linha">' + importar('Importar PDF do Secullum', 'arq1') + (S.pdfNome ? '<span class="nota">PDF em uso: ' + esc(S.pdfNome) + ' · ' + esc(mesBr(S.mes)) + '</span>' : '') + '</div>';
+  if (S.erro) h += '<div class="aviso">' + esc(S.erro) + '</div>';
+  if (!S.sec) return h + '<p class="nota">Importe o PDF do cartão ponto do mês para começar.</p>';
+  var fus = funcionarios();
+  var opt = '<option value="">Todos os funcionários</option>' + fus.map(function (f) { return '<option' + (S.filtroFunc === f.nome ? ' selected' : '') + ' value="' + esc(f.nome) + '">' + esc(f.nome) + '</option>'; }).join('');
+  var mult = '<details class="multi"><summary>Mostrar: ' + (S.filtroMostrar.length ? S.filtroMostrar.length + ' selecionado(s)' : 'tudo') + ' &#9662;</summary><div class="lista">' +
+    MOSTRAR.map(function (m) { return '<label><input type="checkbox" data-mostrar="' + esc(m) + '"' + (S.filtroMostrar.indexOf(m) >= 0 ? ' checked' : '') + '> ' + esc(m) + '</label>'; }).join('') + '</div></details>';
+  h += '<div class="linha"><select id="ffunc">' + opt + '</select>' + mult + '</div>';
+  var totAj = 0, totEx = 0, linhas = '';
+  fus.forEach(function (fu) {
+    if (S.filtroFunc && S.filtroFunc !== fu.nome) return;
+    var dias = Object.keys(fu.dias).sort(), sAj = 0, sEx = 0, sDi = 0, sRa = 0, ini = true, mostrou = false;
+    dias.forEach(function (d) {
+      var dia = fu.dias[d], a = analisar(fu, d, dia);
+      sAj += a.c.total; sEx += a.c.extras; if (a.f && a.f.tot) sDi += a.f.tot; if (a.f && a.f.rtot) sRa += a.f.rtot;
+      if (S.filtroMostrar.length && !S.filtroMostrar.some(function (m) { return a.tags.indexOf(m) >= 0; })) return;
+      mostrou = true;
+      var aj = ajDe(fu.nome, d, dia), pt = dia.p;
+      var cP = function (i) { return '<td class="c' + (i === 0 ? ' g' : '') + (a.cel[i === 0 ? 'e1' : i === 3 ? 's2' : ''] ? ' al' : '') + '">' + esc(ehHora(pt[i]) ? pt[i] : (ROT[pt[i]] || '')) + '</td>'; };
+      var f = a.f;
+      linhas += '<tr' + (ini ? ' class="ini"' : '') + '><td>' + (ini ? '<strong>' + esc(fu.nome) + '</strong><div class="quem">' + esc(fu.funcao) + '</div>' : '') + '</td><td>' + esc(curta(d)) + '</td>' +
+        cP(0) + cP(1) + cP(2) + cP(3) +
+        '<td class="c g">' + esc(f ? f.ficha : '—') + '</td><td class="c">' + esc(f && f.sh || '—') + '</td><td class="c">' + esc(f && f.ch || '—') + '</td><td class="c">' + (f && f.tot != null ? fm(f.tot) : '—') + '</td>' +
+        '<td class="c g">' + esc(f && f.rsh || '—') + '</td><td class="c">' + esc(f && f.rch || '—') + '</td><td class="c">' + (f && f.rtot != null ? fm(f.rtot) : '—') + '</td>' +
+        '<td class="l g' + (a.alerta ? ' al' : '') + '">' + esc(a.msg) + '</td>' +
+        [0, 1, 2, 3].map(function (i) { return '<td class="c' + (i === 0 ? ' g' : '') + '"><input class="aj' + (aj[i] !== padrao(dia)[i] ? ' ed' : '') + '" data-f="' + esc(fu.nome) + '" data-d="' + d + '" data-i="' + i + '" value="' + esc(aj[i]) + '" inputmode="numeric" maxlength="5"></td>'; }).join('') +
+        '<td class="c g">' + (a.c.total ? fm(a.c.total) : '—') + '</td><td class="c' + (a.c.extras ? ' al' : '') + '">' + (a.c.extras ? fm(a.c.extras) : '') + '</td></tr>';
+      ini = false;
+    });
+    totAj += sAj; totEx += sEx;
+    if (mostrou) linhas += '<tr class="tot"><td colspan="2">Total de ' + esc(fu.nome) + '</td><td colspan="4"></td><td colspan="3" class="c g">Diário ' + fm(sDi) + '</td><td colspan="3" class="c g">Rastreador ' + fm(sRa) + '</td><td class="g"></td><td colspan="4" class="c g">Ajustes</td><td class="c g">' + fm(sAj) + '</td><td class="c">' + fm(sEx) + '</td></tr>';
+  });
+  h += '<div class="faixa"><span><b>Mês:</b> ' + esc(mesBr(S.mes)) + '</span><span><b>Total do mês (ajustes):</b> ' + fm(totAj) + '</span><span><b>Horas extras do mês:</b> ' + fm(totEx) + '</span><span class="nota">Extras = total do dia (da entrada 1 à saída 2, sem descontar o intervalo) acima de 8h20 (9h24 a partir de 16/12/2026).</span></div>';
+  if (S.fonteInfo) h += '<p class="nota">' + esc(S.fonteInfo) + '</p>';
+  h += '<div class="rolagem"><table><thead><tr><th rowspan="2">Funcionário</th><th rowspan="2">Dia</th><th colspan="4" class="c g">Ponto (Secullum)</th><th colspan="4" class="c g">Diário de Bordo</th><th colspan="3" class="c g">Rastreador</th><th rowspan="2" class="g">O que foi identificado</th><th colspan="4" class="c g">Ajustes</th><th rowspan="2" class="g c">Total do dia</th><th rowspan="2" class="c">Horas extras</th></tr>' +
+    '<tr class="g2"><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th><th class="c g">Ficha</th><th class="c">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th></tr></thead><tbody>' + (linhas || '<tr><td colspan="20" class="nota">Nada com este filtro.</td></tr>') + '</tbody></table></div>';
+  return h;
+}
+
+function pendentes() {
+  var l = [];
+  funcionarios().forEach(function (fu) { Object.keys(fu.dias).sort().forEach(function (d) { if (editado(fu.nome, d, fu.dias[d])) l.push({ fu: fu, d: d, dia: fu.dias[d] }); }); });
+  return l;
+}
+function tela2() {
+  var l = pendentes();
+  var h = '<h1>2. Relatório de ajuste</h1><p class="nota">Só os dias em que o ajuste é diferente do Secullum. O PDF vai com o papel timbrado da ENGELIX. A Janaína baixa e envia por e-mail ao Adriano.</p>';
+  if (!S.sec) return h + '<p class="nota">Importe o PDF na aba 1 para começar.</p>';
+  h += '<div class="linha"><button type="button" class="bt cheio" id="gerarpdf"' + (l.length ? '' : ' disabled') + '>Gerar PDF para o Adriano</button><span class="nota">' + (l.length ? l.length + ' dia(s) com ajuste' : 'Nenhum ajuste digitado ainda.') + '</span></div>';
+  if (!l.length) return h;
+  var linhas = '', ult = '';
+  l.forEach(function (x) {
+    var a = ajDe(x.fu.nome, x.d, x.dia), c = calc(x.d, a), s = x.dia.p, cs = calc(x.d, s.filter(ehHora));
+    var novo = ult !== x.fu.nome; ult = x.fu.nome;
+    linhas += '<tr' + (novo ? ' class="ini"' : '') + '><td>' + (novo ? '<strong>' + esc(x.fu.nome) + '</strong>' : '') + '</td><td>' + esc(curta(x.d)) + '</td>' +
+      [0, 1, 2, 3].map(function (i) { return '<td class="c' + (i === 0 ? ' g' : '') + '">' + esc(ehHora(s[i]) ? s[i] : (ROT[s[i]] || '')) + '</td>'; }).join('') + '<td class="c">' + (cs.total ? fm(cs.total) : '—') + '</td>' +
+      [0, 1, 2, 3].map(function (i) { return '<td class="c az' + (i === 0 ? ' g' : '') + '">' + esc(a[i]) + '</td>'; }).join('') + '<td class="c az">' + (c.total ? fm(c.total) : '—') + '</td><td class="c az">' + (c.extras ? fm(c.extras) : '') + '</td>' +
+      '<td class="g"><input class="obs" data-obs="' + esc(chave(x.fu.nome, x.d)) + '" value="' + esc(S.obs[chave(x.fu.nome, x.d)] || '') + '" placeholder="Observação"></td></tr>';
+  });
+  h += '<div class="rolagem"><table><thead><tr><th rowspan="2">Funcionário</th><th rowspan="2">Dia</th><th colspan="5" class="c g">Como está no Secullum</th><th colspan="6" class="c g">Como deve ficar</th><th rowspan="2" class="g">Observação</th></tr>' +
+    '<tr class="g2"><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th><th class="c">Total</th><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th><th class="c">Total</th><th class="c">Extras</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+  return h;
+}
+
+function tela3() {
+  var h = '<h1>3. Reenvio</h1><p class="nota">Importe o PDF corrigido pelo Adriano. O app lê os horários, recalcula tudo e compara com os ajustes pedidos.</p>';
+  if (!S.sec) return h + '<p class="nota">Importe o PDF na aba 1 para começar.</p>';
+  h += '<div class="linha">' + importar('Importar PDF corrigido pelo Adriano', 'arq3') + (S.reenvio ? '<span class="nota">PDF corrigido: ' + esc(S.reenvio.nome) + '</span>' : '') + '</div>';
+  if (S.erro) h += '<div class="aviso">' + esc(S.erro) + '</div>';
+  var l = pendentes();
+  var corr = 0, dif = 0, linhas = '', ult = '';
+  l.forEach(function (x) {
+    var a = ajDe(x.fu.nome, x.d, x.dia), r = S.reenvio ? S.reenvio.sit[chave(x.fu.nome, x.d)] : null, vindo = S.reenvio ? S.reenvio.vindo[chave(x.fu.nome, x.d)] : null;
+    if (r === 'ok') corr++; else if (r === 'dif') dif++;
+    var novo = ult !== x.fu.nome; ult = x.fu.nome;
+    linhas += '<tr' + (novo ? ' class="ini"' : '') + '><td>' + (novo ? '<strong>' + esc(x.fu.nome) + '</strong>' : '') + '</td><td>' + esc(curta(x.d)) + '</td>' +
+      [0, 1, 2, 3].map(function (i) { return '<td class="c az' + (i === 0 ? ' g' : '') + '">' + esc(a[i]) + '</td>'; }).join('') +
+      [0, 1, 2, 3].map(function (i) { return '<td class="c' + (i === 0 ? ' g' : '') + (r === 'dif' && vindo && vindo[i] !== a[i] ? ' al' : '') + '">' + esc(vindo ? vindo[i] : '') + '</td>'; }).join('') +
+      '<td class="c g">' + (r === 'ok' ? '<span class="chip ok">Corrigido</span>' : r === 'dif' ? '<span class="chip dif">Diferente do solicitado</span>' : '<span class="nota">Aguardando PDF</span>') + '</td></tr>';
+  });
+  if (S.reenvio) h += '<div class="faixa"><span><b>' + l.length + '</b> ajuste(s) pedido(s)</span><span><b>' + corr + '</b> corrigido(s)</span><span><b>' + dif + '</b> diferente(s) do solicitado</span></div>';
+  if (S.reenvio && dif) h += '<div class="aviso">Ainda falta ' + dif + ' ajuste(s). Volte à aba 2: o relatório sai só com o que falta. Depois importe o novo PDF aqui.<div style="margin-top:8px"><button type="button" class="bt" data-aba="2">Ir para 2. Relatório de ajuste</button></div></div>';
+  if (l.length) h += '<div class="rolagem"><table><thead><tr><th rowspan="2">Funcionário</th><th rowspan="2">Dia</th><th colspan="4" class="c g">Ajuste solicitado</th><th colspan="4" class="c g">Como veio no PDF corrigido</th><th rowspan="2" class="c g">Situação do ajuste</th></tr><tr class="g2"><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+  else h += '<p class="nota">Nenhum ajuste foi pedido neste mês. Se o ponto já está certo, pode encerrar a conferência com o PDF importado na aba 1.</p>';
+  var pode = (l.length === 0 || (S.reenvio && dif === 0 && corr === l.length)) && !!S.pdf;
+  h += '<div class="pontilhado"><span>Quando não houver mais divergência: ao encerrar, o app salva no Drive o PDF do cartão ponto usado na conferência e grava no histórico os dados finais do mês. Os ajustes de trabalho são apagados.</span><button type="button" class="bt cheio" id="encerrar"' + (pode ? '' : ' disabled') + '>Encerrar conferência</button></div>';
+  return h;
+}
+
+function tela4() {
+  var H = S.hist, anos = {}, h = '<h1>Histórico dos meses</h1><p class="nota">Só aparecem meses já encerrados.</p>';
+  if (!H.carregado) return h + '<p class="nota">Carregando…</p>';
+  (H.meses || []).forEach(function (m) { anos[m.mes.slice(0, 4)] = 1; });
+  var listaAnos = Object.keys(anos).sort().reverse();
+  if (!listaAnos.length) return h + '<p class="nota">Nenhum mês encerrado ainda.</p>';
+  if (!H.ano) H.ano = listaAnos[0];
+  var mesesDoAno = (H.meses || []).filter(function (m) { return m.mes.slice(0, 4) === H.ano; });
+  if (!H.mes || H.mes.slice(0, 4) !== H.ano) H.mes = mesesDoAno[0] ? mesesDoAno[0].mes : '';
+  h += '<div class="linha"><label>Ano <select id="hano">' + listaAnos.map(function (a) { return '<option' + (a === H.ano ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></label>' +
+    '<label>Mês <select id="hmes">' + mesesDoAno.map(function (m) { return '<option value="' + m.mes + '"' + (m.mes === H.mes ? ' selected' : '') + '>' + MESES[+m.mes.slice(5, 7) - 1] + '</option>'; }).join('') + '</select></label></div>';
+  if (H.dados && H.dados.mes === H.mes) h += blocoHistorico(H.dados, 'hist');
+  else h += '<p class="nota">Carregando o mês…</p>';
+  return h;
+}
+function fmtEm(s) { var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' às ' + m[4] : String(s || ''); }
+function blocoHistorico(d, pre) {
+  var m = d.meta, h = '<div class="faixa"><span>Encerrado em <b>' + esc(fmtEm(m.em)) + '</b> por <b>' + esc(m.por) + '</b></span><span><b>Total do mês:</b> ' + fm(m.total) + '</span><span><b>Horas extras:</b> ' + fm(m.extras) + '</span><button type="button" class="bt" id="abrirpdf">Abrir PDF do cartão ponto (Drive)</button></div>';
+  var linhas = '';
+  d.funcionarios.forEach(function (fu) {
+    var st = 0, se = 0;
+    fu.dias.forEach(function (x, i) {
+      st += x.t; se += x.e;
+      linhas += '<tr' + (i === 0 ? ' class="ini"' : '') + '><td>' + (i === 0 ? '<strong>' + esc(fu.nome) + '</strong><div class="quem">' + esc(fu.funcao) + '</div>' : '') + '</td><td>' + esc(curta(x.d)) + '</td>' +
+        [0, 1, 2, 3].map(function (k) { return '<td class="c' + (k === 0 ? ' g' : '') + '">' + esc(ehHora(x.p[k]) ? x.p[k] : (ROT[x.p[k]] || '')) + '</td>'; }).join('') + '<td class="c g">' + (x.t ? fm(x.t) : '—') + '</td><td class="c' + (x.e ? ' al' : '') + '">' + (x.e ? fm(x.e) : '') + '</td></tr>';
+    });
+    linhas += '<tr class="tot"><td colspan="6">Total de ' + esc(fu.nome) + '</td><td class="c g">' + fm(st) + '</td><td class="c">' + fm(se) + '</td></tr>';
+  });
+  return h + '<div class="rolagem"><table><thead><tr><th>Funcionário</th><th>Dia</th><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th><th class="c g">Total do dia</th><th class="c">Horas extras</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+}
+
+/* ---------- histórico ---------- */
+function carregarMeses() {
+  S.hist.carregado = 'carregando';
+  api('cartaoPonto').then(function (r) { S.hist.meses = r.meses; S.fechados = r.meses.map(function (m) { return m.mes; }); S.hist.carregado = true; desenhar(); carregarMesHist(); })
+    .catch(function (e) { S.hist.carregado = true; S.hist.meses = []; desenhar(); alert(e.message); });
+}
+function carregarMesHist() {
+  if (!S.hist.mes) return;
+  var mes = S.hist.mes;
+  api('cartaoPontoMes', { mes: mes }).then(function (d) { S.hist.dados = d; if (S.aba === 4) desenhar(); }).catch(function (e) { alert(e.message); });
+}
+
+/* ---------- ajustes: gravar no servidor ---------- */
+var tAj = null;
+function gravarAjustes() {
+  clearTimeout(tAj);
+  tAj = setTimeout(function () {
+    if (!S.mes || !S.sec) return;
+    var itens = pendentes().map(function (x) { return { f: x.fu.nome, d: x.d, p: ajDe(x.fu.nome, x.d, x.dia), o: S.obs[chave(x.fu.nome, x.d)] || '' }; });
+    api('cartaoPontoAjustesSalvar', { mes: S.mes, itens: itens }).catch(function (e) { S.erro = 'Não foi possível guardar os ajustes: ' + e.message; });
+  }, 900);
+}
+function formatarHora(v) {
+  v = String(v || '').replace(/[^\d:]/g, '');
+  if (/^\d{3,4}$/.test(v)) { v = v.length === 3 ? '0' + v : v; v = v.slice(0, 2) + ':' + v.slice(2); }
+  if (/^\d:\d\d$/.test(v)) v = '0' + v;
+  return v;
+}
+
+/* ---------- ações ---------- */
+document.addEventListener('click', function (e) {
+  var t = e.target.closest ? e.target.closest('[data-aba],[data-imp],#gerarpdf,#encerrar,#abrirpdf') : null; if (!t) return;
+  if (t.dataset.aba) { S.aba = +t.dataset.aba; S.erro = ''; desenhar(); return; }
+  if (t.dataset.imp) { $(t.dataset.imp).click(); return; }
+  if (t.id === 'gerarpdf') return gerarPdf();
+  if (t.id === 'encerrar') return encerrar();
+  if (t.id === 'abrirpdf') return abrirPdfHist();
+});
+document.addEventListener('change', function (e) {
+  var t = e.target;
+  if (t.id === 'arq1' && t.files[0]) return importar1(t.files[0]);
+  if (t.id === 'arq3' && t.files[0]) return importar3(t.files[0]);
+  if (t.id === 'ffunc') { S.filtroFunc = t.value; desenhar(); return; }
+  if (t.dataset && t.dataset.mostrar) { var m = t.dataset.mostrar, i = S.filtroMostrar.indexOf(m); if (t.checked && i < 0) S.filtroMostrar.push(m); if (!t.checked && i >= 0) S.filtroMostrar.splice(i, 1); var ab = document.querySelector('details.multi'); desenhar(); var ab2 = document.querySelector('details.multi'); if (ab2) ab2.open = true; return; }
+  if (t.id === 'hano') { S.hist.ano = t.value; S.hist.mes = ''; S.hist.dados = null; desenhar(); carregarMesHist(); return; }
+  if (t.id === 'hmes') { S.hist.mes = t.value; S.hist.dados = null; desenhar(); carregarMesHist(); return; }
+  if (t.classList && t.classList.contains('aj')) {
+    var f = t.dataset.f, d = t.dataset.d, i = +t.dataset.i, fu = funcionarios().filter(function (x) { return x.nome === f; })[0], dia = fu.dias[d];
+    var v = formatarHora(t.value); if (v && !ehHora(v)) { t.value = ajDe(f, d, dia)[i]; alert('Digite o horário assim: 05:00'); return; }
+    var a = ajDe(f, d, dia).slice(); a[i] = v; S.aj[chave(f, d)] = a;
+    if (!editado(f, d, dia)) delete S.aj[chave(f, d)];
+    gravarAjustes(); var rol = document.querySelector('.rolagem'), top = rol ? rol.scrollTop : 0; desenhar(); rol = document.querySelector('.rolagem'); if (rol) rol.scrollTop = top; return;
+  }
+  if (t.classList && t.classList.contains('obs')) { S.obs[t.dataset.obs] = t.value; gravarAjustes(); }
+});
+
+function importar1(arq) {
+  S.erro = ''; ocupado('Lendo o PDF…');
+  lerArquivoPdf(arq).then(function (r) {
+    var mes = r.dados.periodo.ini.slice(0, 7);
+    if (r.dados.periodo.ini.slice(0, 7) !== r.dados.periodo.fim.slice(0, 7)) throw new Error('O PDF precisa ser de um mês inteiro.');
+    return api('cartaoPonto').then(function (m) {
+      S.fechados = m.meses.map(function (x) { return x.mes; });
+      if (S.fechados.indexOf(mes) >= 0) throw new Error('O mês de ' + mesBr(mes) + ' já foi encerrado. Consulte em "Histórico dos meses".');
+      S.sec = r.dados; S.mes = mes; S.pdf = r.bytes; S.pdfNome = arq.name; S.reenvio = null; S.aj = {}; S.obs = {};
+      return api('cartaoPontoAjustes', { mes: mes });
+    }).then(function (a) {
+      a.itens.forEach(function (x) { S.aj[chave(x.f, x.d)] = x.p; if (x.o) S.obs[chave(x.f, x.d)] = x.o; });
+      ocupado('Lendo o Diário de Bordo e o rastreador…');
+      return carregarFontes().catch(function (e) { S.fonteInfo = 'Não foi possível ler o Diário de Bordo e o rastreador: ' + e.message; });
+    });
+  }).then(function () { livre(); desenhar(); }).catch(function (e) { livre(); S.erro = e.message; desenhar(); });
+}
+
+function importar3(arq) {
+  S.erro = ''; ocupado('Lendo o PDF corrigido…');
+  lerArquivoPdf(arq).then(function (r) {
+    if (r.dados.periodo.ini.slice(0, 7) !== S.mes) throw new Error('Este PDF é de outro mês. Importe o cartão ponto de ' + mesBr(S.mes) + '.');
+    var sit = {}, vindo = {};
+    pendentes().forEach(function (x) {
+      var fu = r.dados.funcionarios.filter(function (f) { return norm(f.nome) === norm(x.fu.nome); })[0], dia = fu && fu.dias[x.d];
+      var v = dia ? padrao(dia) : ['', '', '', ''], a = ajDe(x.fu.nome, x.d, x.dia);
+      vindo[chave(x.fu.nome, x.d)] = v;
+      sit[chave(x.fu.nome, x.d)] = v.every(function (z, i) { return z === a[i]; }) ? 'ok' : 'dif';
+    });
+    S.sec = r.dados; S.pdf = r.bytes; S.pdfNome = arq.name;       // o PDF corrigido passa a ser o PDF em uso
+    S.reenvio = { sit: sit, vindo: vindo, nome: arq.name };
+    return carregarFontes().catch(function () {});
+  }).then(function () { livre(); desenhar(); }).catch(function (e) { livre(); S.erro = e.message; desenhar(); });
+}
+
+function encerrar() {
+  if (!S.pdf || !S.sec) return;
+  if (!confirm('Encerrar a conferência de ' + mesBr(S.mes) + '? O PDF será salvo no Drive e os dados finais do mês irão para o histórico.')) return;
+  var dias = [];
+  funcionarios().forEach(function (fu) { Object.keys(fu.dias).sort().forEach(function (d) { var x = fu.dias[d]; dias.push({ f: fu.nome, fn: fu.funcao, d: d, p: x.p, m: x.marca }); }); });
+  ocupado('Salvando no Drive e no histórico…');
+  api('cartaoPontoEncerrar', { mes: S.mes, dias: dias, pdf: paraBase64(S.pdf) }).then(function (r) {
+    livre();
+    var mes = S.mes; S.sec = null; S.pdf = null; S.pdfNome = ''; S.aj = {}; S.obs = {}; S.reenvio = null; S.diario = {}; S.hist = { ano: '', mes: mes, dados: null, carregado: false }; S.aba = 4; desenhar();
+    alert('Conferência encerrada. Arquivo no Drive: ' + r.arquivo);
+  }).catch(function (e) { livre(); S.erro = e.message; desenhar(); });
+}
+function abrirPdfHist() {
+  if (!S.hist.mes) return; ocupado('Abrindo o PDF…');
+  api('cartaoPontoPdf', { mes: S.hist.mes }).then(function (r) {
+    livre(); var b = atob(r.base64), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); window.open(url, '_blank');
+  }).catch(function (e) { livre(); alert(e.message); });
+}
+
+/* ---------- PDF do relatório de ajuste (papel timbrado ENGELIX) ---------- */
+function gerarPdf() {
+  var l = pendentes(); if (!l.length) return;
+  var emitido = new Date(), usuario = ''; try { usuario = JSON.parse(localStorage.getItem('engelix_sessao') || '{}').nome || ''; } catch (e) {}
+  var itens = [], ult = '';
+  l.forEach(function (x) { if (x.fu.nome !== ult) { itens.push({ t: 'f', nome: x.fu.nome }); ult = x.fu.nome; } itens.push({ t: 'd', x: x }); });
+  var POR = 30, paginas = [], atual = [];
+  itens.forEach(function (it) { if (atual.length >= POR) { paginas.push(atual); atual = []; } atual.push(it); });
+  if (atual.length) paginas.push(atual);
+  var ini = S.sec.periodo.ini, fim = S.sec.periodo.fim;
+  var cab = '<colgroup><col style="width:19mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:7.5mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:7.5mm"><col style="width:7.5mm"><col></colgroup>';
+  var html = paginas.map(function (pg, n) {
+    var rows = pg.map(function (it) {
+      if (it.t === 'f') return '<tr><td class="fn" colspan="13">' + esc(it.nome) + '</td></tr>';
+      var x = it.x, a = ajDe(x.fu.nome, x.d, x.dia), s = x.dia.p, c = calc(x.d, a), cs = calc(x.d, s.filter(ehHora));
+      return '<tr><td>' + esc(curta(x.d)) + '</td>' + [0, 1, 2, 3].map(function (i) { return '<td class="c">' + esc(ehHora(s[i]) ? s[i] : (ROT[s[i]] || '')) + '</td>'; }).join('') + '<td class="c">' + (cs.total ? fm(cs.total) : '') + '</td>' +
+        [0, 1, 2, 3].map(function (i) { return '<td class="c bl">' + esc(a[i]) + '</td>'; }).join('') + '<td class="c bl">' + (c.total ? fm(c.total) : '') + '</td><td class="c bl">' + (c.extras ? fm(c.extras) : '') + '</td><td>' + esc(S.obs[chave(x.fu.nome, x.d)] || '') + '</td></tr>';
+    }).join('');
+    return '<div class="folha"><img class="tb-logo" src="logo-timbre.jpg" alt="ENGELIX">' +
+      '<div class="tb-tit"><div class="t1">ENGELIX Limpeza Urbana – Cartão ponto</div><div class="t2">Relatório de ajuste do cartão ponto</div><div class="t3">Período: ' + brData(ini) + ' a ' + brData(fim) + ' · Emitido em ' + p2(emitido.getDate()) + '/' + p2(emitido.getMonth() + 1) + '/' + emitido.getFullYear() + (usuario ? ' por ' + esc(usuario) : '') + '</div></div>' +
+      '<div class="tb-corpo"><table>' + cab + '<thead><tr><th rowspan="2">Dia</th><th colspan="5">Como está no Secullum</th><th colspan="6">Como deve ficar</th><th rowspan="2">Observação</th></tr><tr><th>E1</th><th>S1</th><th>E2</th><th>S2</th><th>Total</th><th>E1</th><th>S1</th><th>E2</th><th>S2</th><th>Total</th><th>Extras</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="tb-rod">' + RODAPE + '</div><div class="tb-pag">Página ' + (n + 1) + ' de ' + paginas.length + '</div></div>';
+  }).join('');
+  $('impressao').innerHTML = html;
+  var imgs = Array.prototype.slice.call($('impressao').querySelectorAll('img')), esperando = imgs.map(function (im) { return im.complete ? Promise.resolve() : new Promise(function (ok) { im.onload = im.onerror = ok; }); });
+  Promise.all(esperando).then(function () {
+    document.body.classList.add('imprimindo');
+    setTimeout(function () { window.print(); }, 150);
+    var fim = function () { document.body.classList.remove('imprimindo'); $('impressao').innerHTML = ''; window.removeEventListener('afterprint', fim); };
+    window.addEventListener('afterprint', fim);
+  });
+}
+
+if (TOKEN) api('sessao').then(function (s) { $('quem').textContent = s && s.usuario ? s.usuario.nome : ''; }).catch(function () {});
+desenhar();
+})();
+</script>
+</body>
+</html>

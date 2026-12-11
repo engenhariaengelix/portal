@@ -515,9 +515,62 @@ REL.auditoria = { t: 'Auditoria', f: ['usuario', 'tabela'], nota: 'Quem alterou 
     return [{ cab: ['Quando', 'Usuário', 'Ação', 'Onde', 'Registro', 'Campo', 'Antes', 'Depois'], longo: [6, 7], linhas: F.map(function (x) { return [x.quando].concat(c.map(function (k) { return x[k]; })); }) }];
   } };
 
+/* Cartão ponto (histórico dos meses encerrados no app Cartão ponto; só dados finais, somente leitura) */
+var PORTAL_API = 'https://script.google.com/macros/s/AKfycbxF-7TOyL8YyNmawN-MW3crYqy5YALc3vVWW8mGkWTSOPGgigx4rhgdCM8IvOc_RqMT/exec';
+var CPS = { meses: null, ano: '', mes: '', func: '', dados: null };
+function cpToken() { try { return (JSON.parse(localStorage.getItem('engelix_sessao') || 'null') || {}).token || ''; } catch (e) { return ''; } }
+function cpApi(acao, extra) {
+  var o = { acao: acao, token: cpToken() }; for (var k in (extra || {})) o[k] = extra[k];
+  return fetch(PORTAL_API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }, function () { throw new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.'); })
+    .then(function (j) { if (!j.ok) throw new Error(j.erro || 'Erro no servidor.'); return j.dados; });
+}
+var MESES_CP = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+var ROT_CP = { falta: 'Falta', atestado: 'Atestado', feriado: 'Feriado', ferias: 'Férias', dispensa: 'Dispensa', suspensao: 'Suspensão' };
+function cpFm(m) { return m ? Math.floor(m / 60) + 'h' + p2(m % 60) : '—'; }
+function cpSemana(d) { return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(d + 'T12:00:00').getDay()]; }
+function cpModelo() {
+  var D = CPS.dados; if (!D) return [];
+  return D.funcionarios.filter(function (f) { return !CPS.func || f.nome === CPS.func; }).map(function (f) {
+    var t = 0, e = 0;
+    var linhas = f.dias.map(function (x) {
+      t += x.t; e += x.e;
+      return [x.d.slice(8, 10) + '/' + x.d.slice(5, 7) + ' ' + cpSemana(x.d)].concat(x.p.map(function (h) { return /^\d\d:\d\d$/.test(h) ? h : (ROT_CP[h] || ''); }), [x.t ? cpFm(x.t) : '—', x.e ? cpFm(x.e) : '']);
+    });
+    return { sub: f.nome + (f.funcao ? ' — ' + f.funcao : ''), cab: ['Dia', 'E1', 'S1', 'E2', 'S2', 'Total do dia', 'Horas extras'], linhas: linhas, total: ['Total', '', '', '', '', cpFm(t), cpFm(e)] };
+  });
+}
+function carregarCP() {
+  var meu = ++pedido; modelo = null; dados = null; desenhar('Carregando…');
+  var ini = CPS.meses ? Promise.resolve() : cpApi('cartaoPonto').then(function (r) { CPS.meses = r.meses; });
+  ini.then(function () {
+    if (!CPS.meses.length) throw new Error('Nenhum mês encerrado ainda. Encerre a conferência no app Cartão ponto.');
+    var anos = CPS.meses.map(function (m) { return m.mes.slice(0, 4); });
+    if (!CPS.ano || anos.indexOf(CPS.ano) < 0) CPS.ano = anos[0];
+    var doAno = CPS.meses.filter(function (m) { return m.mes.slice(0, 4) === CPS.ano; });
+    if (!CPS.mes || CPS.mes.slice(0, 4) !== CPS.ano) CPS.mes = doAno[0].mes;
+    return cpApi('cartaoPontoMes', { mes: CPS.mes });
+  }).then(function (d) { if (meu !== pedido) return; CPS.dados = d; dados = d; desenhar(); })
+    .catch(function (e) { if (meu !== pedido) return; desenhar(e.message, true); });
+}
+function desenharCP(msg, erro) {
+  var r = REL[atual], h = '<h1>' + r.t + '</h1>';
+  if (msg) { $('rel').innerHTML = h + '<p class="nota' + (erro ? ' erro' : '') + '">' + esc(msg) + '</p>' + (erro ? '<button type="button" class="b" id="denovo">Tentar de novo</button>' : ''); return; }
+  var anos = [], v = {}; CPS.meses.forEach(function (m) { var a = m.mes.slice(0, 4); if (!v[a]) { v[a] = 1; anos.push(a); } });
+  var doAno = CPS.meses.filter(function (m) { return m.mes.slice(0, 4) === CPS.ano; });
+  var fus = CPS.dados.funcionarios.map(function (f) { return f.nome; });
+  h += '<div class="filtros"><label>Ano<select id="cpano">' + anos.map(function (a) { return '<option' + (a === CPS.ano ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></label>' +
+    '<label>Mês<select id="cpmes">' + doAno.map(function (m) { return '<option value="' + m.mes + '"' + (m.mes === CPS.mes ? ' selected' : '') + '>' + MESES_CP[+m.mes.slice(5, 7) - 1] + '</option>'; }).join('') + '</select></label>' +
+    '<label>Funcionário<select id="cpfunc"><option value="">Todos</option>' + fus.map(function (n) { return '<option' + (n === CPS.func ? ' selected' : '') + ' value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</select></label></div>';
+  var m = CPS.dados.meta; modelo = cpModelo();
+  h += '<p class="nota">' + r.nota + '</p><p class="nota"><b>Encerrado em</b> ' + esc(m.em) + ' por ' + esc(m.por) + ' · <b>Total do mês:</b> ' + cpFm(m.total) + ' · <b>Horas extras:</b> ' + cpFm(m.extras) + '</p>' +
+    modelo.map(function (b) { return tabela(b); }).join('') + '<div class="acoes"><button type="button" class="b cheio" id="pdf">PDF</button><button type="button" class="b" id="excel">Excel</button></div>';
+  $('rel').innerHTML = h;
+}
+REL.cartaoponto = { t: 'Cartão ponto', f: [], cp: true, nota: 'Dados finais de cada mês encerrado no app Cartão ponto, por pessoa e por dia. Somente leitura.', m: function () { return cpModelo(); } };
+
 var GRUPOS = [
   ['Coleta', ['periodo', 'cidade', 'resumo', 'historico', 'avisos', 'previsto', 'produtividade', 'evolucao', 'destinos', 'semficha']],
-  ['Equipe', ['horas', 'equipe']],
+  ['Equipe', ['horas', 'equipe', 'cartaoponto']],
   ['Rastreador', ['rastreador', 'divergencias', 'sempar', 'pendencias', 'observacoes']],
   ['Abastecimento', ['diesel', 'consumo', 'custo', 'semabast', 'notas']],
   ['Controle', ['auditoria']]
@@ -543,6 +596,7 @@ function abrir(id) {
 }
 function carregar() {
   var r = REL[atual], meu = ++pedido;
+  if (r.cp) { pedido--; return carregarCP(); }
   modelo = null; dados = null; desenhar('Carregando…');
   pronto.then(function () {
     if (r.load) return r.load();
@@ -580,6 +634,7 @@ document.addEventListener('click', function (e) { var t = e.target.closest && e.
 document.addEventListener('keydown', function (e) { var t = e.target.closest && e.target.closest('tr.lin'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternar(t); } });
 function alternar(t) { var d = t.nextElementSibling, ab = d.hidden; d.hidden = !ab; t.setAttribute('aria-expanded', String(ab)); t.querySelector('.seta').textContent = ab ? '\u25BE' : '\u25B8'; }
 function desenhar(msg, erro) {
+  if (REL[atual].cp) return desenharCP(msg, erro);
   var r = REL[atual], aberto = document.querySelector('.multi[open]'), abertoId = aberto && aberto.dataset.c;
   var h = '<h1>' + r.t + '</h1><div class="atalhos"><button type="button" class="b" data-per="0">Este mês</button><button type="button" class="b" data-per="1">Mês passado</button><button type="button" class="b" data-per="ano">Este ano</button></div>' +
     '<div class="filtros"><label>De<input type="date" id="de" value="' + P.ini + '"></label><label>Até<input type="date" id="ate" value="' + P.fim + '"></label>';
@@ -600,8 +655,9 @@ function desenhar(msg, erro) {
   }
   $('rel').innerHTML = h;
 }
-function nomeArquivo() { return 'Conferencias - ' + REL[atual].t + ' - ' + P.ini.replace(/-/g, '.') + ' a ' + P.fim.replace(/-/g, '.'); }
+function nomeArquivo() { if (REL[atual].cp) return 'Conferencias - Cartao ponto - ' + CPS.mes.replace('-', '.'); return 'Conferencias - ' + REL[atual].t + ' - ' + P.ini.replace(/-/g, '.') + ' a ' + P.fim.replace(/-/g, '.'); }
 function descricao() {
+  if (REL[atual].cp) return MESES_CP[+CPS.mes.slice(5, 7) - 1] + ' de ' + CPS.mes.slice(0, 4) + (CPS.func ? ' · Funcionário: ' + CPS.func : '');
   var f = REL[atual].f.filter(function (c) { return sel[c].length; }).map(function (c) { return ROT[c] + ': ' + sel[c].join(', '); });
   return br(P.ini) + ' a ' + br(P.fim) + (f.length ? ' · ' + f.join(' · ') : '');
 }
@@ -682,6 +738,9 @@ document.addEventListener('change', function (e) {
     var de = $('de').value, ate = $('ate').value;
     if (!de || !ate) return;
     P = de > ate ? { ini: ate, fim: de } : { ini: de, fim: ate }; carregar();
+  } else if (t.id === 'cpano') { CPS.ano = t.value; CPS.mes = ''; CPS.func = ''; carregarCP();
+  } else if (t.id === 'cpmes') { CPS.mes = t.value; CPS.func = ''; carregarCP();
+  } else if (t.id === 'cpfunc') { CPS.func = t.value; desenharCP();
   } else if (t.type === 'checkbox' && t.dataset.c) {
     var l = sel[t.dataset.c], i = l.indexOf(t.value);
     if (t.checked && i < 0) l.push(t.value); if (!t.checked && i >= 0) l.splice(i, 1);
