@@ -50,6 +50,12 @@ td.longo{white-space:normal;min-width:180px}
 tfoot td{font-weight:700;border-bottom:0}
 h1{font-size:22px;color:#1f3a5f;margin:0 0 10px}
 h3{font-size:16px;color:#1f3a5f;margin:6px 0}
+.pessoa{margin-bottom:8px}
+.pessoa summary{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 12px;background:#fff;border:1px solid #c4ccd6;border-radius:6px;cursor:pointer;color:#1f3a5f}
+.pessoa summary::before{content:'\25B8'}
+.pessoa[open] summary::before{content:'\25BE'}
+.pessoa summary span{color:#55636f;font-size:14px}
+.pessoa .rolagem{margin-top:6px}
 .nota{color:#55636f;font-size:14px;margin:0 0 10px}
 .erro{color:#b03a2e}
 #folha{display:none}
@@ -180,20 +186,39 @@ var REL = {
     return [{ cab: ['Data', 'Ficha nº', 'Cidade', 'Veículo', 'Motorista', 'Aviso'], longo: 5,
       linhas: l.map(function (f) { return [br(f.data), f.num || '', f.nCidade, f.nVeiculo, f.nMotorista, f.alertas]; }), total: ['Total', N(l.length), '', '', '', ''] }];
   } },
-  horas: { t: 'Horas por funcionário', f: ['cidade', 'funcionario'], nota: 'Horas = chegada − saída de cada ficha (provisório até a regra de horas).', m: function (F, sel) {
+  horas: { t: 'Horas por funcionário', f: ['cidade', 'funcionario'], nota: 'Horas = chegada − saída de cada ficha, sem descontar o intervalo. Limite por dia: 8h20 até 15/12/2026 e 9h24 a partir de 16/12/2026. Toque no nome, abaixo do resumo, para ver os dias.', m: function (F, sel) {
     var p = {};
     F.forEach(function (f) {
       function add(n, mot) {
         if (!n || (sel.funcionario.length && sel.funcionario.indexOf(n) < 0)) return;
         var x = p[n] = p[n] || { dias: {}, fichas: 0, mot: 0, col: 0, sem: 0 };
-        x.fichas++; x.dias[f.data] = 1;
+        x.fichas++; (x.dias[f.data] = x.dias[f.data] || []).push({ f: f, mot: mot });
         if (f.min == null) x.sem++; else if (mot) x.mot += f.min; else x.col += f.min;
       }
       add(f.nMotorista, true); f.nCol.forEach(function (c) { add(c, false); });
     });
-    return [{ cab: ['Funcionário', 'Dias', 'Fichas', 'Como motorista', 'Como coletor', 'Total', 'Média por dia', 'Fichas sem horário'],
-      linhas: Object.keys(p).sort(ordem).map(function (n) { var x = p[n], d = Object.keys(x.dias).length;
-        return [n, N(d), N(x.fichas), hmin(x.mot), hmin(x.col), hmin(x.mot + x.col), hmin((x.mot + x.col) / d), x.sem ? N(x.sem) : '']; }) }];
+    var SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    function limite(d) { return d >= '2026-12-16' ? 564 : 500; }
+    var resumo = [], detalhes = [];
+    Object.keys(p).sort(ordem).forEach(function (n) {
+      var x = p[n], dias = Object.keys(x.dias).sort(), linhas = [], acima = 0, nAcima = 0, semDia = 0;
+      dias.forEach(function (d) {
+        var l = x.dias[d].sort(function (a, b) { return String(a.f.sh).localeCompare(String(b.f.sh)); });
+        var tot = soma(l, function (i) { return i.f.min; }), ex = Math.max(0, tot - limite(d));
+        if (ex) { acima += ex; nAcima++; }
+        l.forEach(function (i, k) {
+          var u = k === l.length - 1, f = i.f;
+          linhas.push([br(d), SEM[new Date(d + 'T12:00:00').getDay()], f.num || '', f.nCidade, i.mot ? 'Motorista' : 'Coletor', f.sh || { t: 'sem horário', a: 1 }, f.ch || { t: 'sem horário', a: 1 },
+            f.min == null ? '' : hmin(f.min), u ? hmin(tot) : '', u ? hmin(limite(d)) : '', u && ex ? { t: hmin(ex), a: 1 } : '']);
+        });
+      });
+      var total = x.mot + x.col;
+      resumo.push([n, N(dias.length), N(x.fichas), hmin(x.mot), hmin(x.col), hmin(total), hmin(total / dias.length), nAcima ? { t: nAcima, a: 1 } : '', acima ? { t: hmin(acima), a: 1 } : '', x.sem ? N(x.sem) : '']);
+      detalhes.push({ sub: n, abre: true, resumo: dias.length + ' dia(s) · ' + hmin(total) + (acima ? ' · ' + hmin(acima) + ' acima do limite' : ''),
+        cab: ['Data', 'Dia', 'Ficha nº', 'Cidade', 'Função', 'Saída', 'Chegada', 'Horas', 'Total do dia', 'Limite', 'Acima do limite'], linhas: linhas,
+        total: ['Total', '', N(x.fichas), '', '', '', '', '', hmin(total), '', acima ? hmin(acima) : ''] });
+    });
+    return [{ sub: 'Resumo do período', cab: ['Funcionário', 'Dias', 'Fichas', 'Como motorista', 'Como coletor', 'Total', 'Média por dia', 'Dias acima do limite', 'Horas acima do limite', 'Fichas sem horário'], linhas: resumo }].concat(detalhes);
   } },
   consumo: { t: 'Consumo e km por veículo', f: ['cidade', 'veiculo'], nota: 'Km/L = km rodados no turno ÷ litros abastecidos no turno (mesma conta do Diário de Bordo).', m: function (F) {
     var g = agrupar(F, function (f) { return f.nVeiculo; });
@@ -537,11 +562,12 @@ function filtrar(l) {
   var nota = REL[atual].fonte, m = { cidade: nota ? 'cidade' : 'nCidade', tipo: 'nTipo', veiculo: 'nVeiculo', motorista: nota ? 'motorista' : 'nMotorista', placa: 'placa', destino: 'destino', usuario: 'usuario', tabela: 'tabela' };
   return l.filter(function (x) { return REL[atual].f.every(function (c) { return c === 'funcionario' || !sel[c].length || sel[c].indexOf(x[m[c]]) >= 0; }); });
 }
-function tabela(b) {
+function tabela(b, papel) {
   function cls(c, i) { var k = []; if (c && typeof c === 'object' && 'n' in c) k.push('n'); if (c && c.a) k.push('alerta'); if ([].concat(b.longo).indexOf(i) >= 0) k.push('longo'); return k.length ? ' class="' + k.join(' ') + '"' : ''; }
   function tr(l) { return '<tr>' + l.map(function (c, i) { return '<td' + cls(c, i) + '>' + esc(txt(c)) + '</td>'; }).join('') + '</tr>'; }
-  return (b.sub ? '<h3>' + esc(b.sub) + '</h3>' : '') + (b.linhas.length ? '<div class="rolagem"><table><thead><tr>' + b.cab.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') +
-    '</tr></thead><tbody>' + b.linhas.map(tr).join('') + '</tbody>' + (b.total ? '<tfoot>' + tr(b.total) + '</tfoot>' : '') + '</table></div>' : '<p class="nota">Nada neste período.</p>');
+  var abre = b.abre && !papel;
+  return (abre ? '<details class="pessoa"><summary><b>' + esc(b.sub) + '</b> <span>' + esc(b.resumo) + '</span></summary>' : b.sub ? '<h3>' + esc(b.sub) + '</h3>' : '') + (b.linhas.length ? '<div class="rolagem"><table><thead><tr>' + b.cab.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') +
+    '</tr></thead><tbody>' + b.linhas.map(tr).join('') + '</tbody>' + (b.total ? '<tfoot>' + tr(b.total) + '</tfoot>' : '') + '</table></div>' : '<p class="nota">Nada neste período.</p>') + (abre ? '</details>' : '');
 }
 function desenhar(msg, erro) {
   var r = REL[atual], aberto = document.querySelector('.multi[open]'), abertoId = aberto && aberto.dataset.c;
@@ -559,7 +585,7 @@ function desenhar(msg, erro) {
   else {
     var base = r.fonte === 'nota' ? { linhas: filtrar(dados.linhas), fora: sel.placa.length ? [] : filtrar(dados.fora || []) } : filtrar(dados);
     modelo = r.m(base, sel, dados);
-    h += (r.nota ? '<p class="nota">' + r.nota + '</p>' : '') + modelo.map(tabela).join('') +
+    h += (r.nota ? '<p class="nota">' + r.nota + '</p>' : '') + modelo.map(function (b) { return tabela(b); }).join('') +
       '<div class="acoes"><button type="button" class="b cheio" id="pdf">PDF</button><button type="button" class="b" id="excel">Excel</button></div>';
   }
   $('rel').innerHTML = h;
@@ -571,7 +597,7 @@ function descricao() {
 }
 function pdf() {
   $('folha').innerHTML = '<div class="timbre">' + (LOGO ? '<img src="' + LOGO + '" alt="ENGELIX">' : '<b>ENGELIX</b>') + '<span>' + RODAPE + '</span></div><h1>' + esc(REL[atual].t) + '</h1><p class="nota">' + esc(descricao()) + '</p>' +
-    modelo.map(tabela).join('').replace(/<div class="rolagem">|<\/div>/g, '');
+    modelo.map(function (b) { return tabela(b, true); }).join('').replace(/<div class="rolagem">|<\/div>/g, '');
   var antes = document.title; document.title = nomeArquivo();
   var img = $('folha').querySelector('img');
   var ir = function () { window.print(); setTimeout(function () { document.title = antes; }, 1000); };
