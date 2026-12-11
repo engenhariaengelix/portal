@@ -28,8 +28,6 @@ header b{flex:1;font-size:19px}
 .item{display:flex;width:100%;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-top:1px solid #e3e7ec;background:#fff;text-align:left;color:#17202b}
 .item span:first-child{flex:1}
 .item.on{background:#1f3a5f;color:#fff}
-.item:disabled{color:#7a8591;cursor:default}
-.item small{font-size:12px}
 .filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .filtros label,.multi summary{font-size:15px}
 .filtros label{display:flex;flex-direction:column;gap:3px;color:#55636f;font-size:13px;min-width:0}
@@ -227,14 +225,275 @@ var REL = {
     return b;
   } }
 };
+/* ---------- relatórios das etapas 2 e 3 ---------- */
+function sessao(app) { if (!SES[app]) throw new Error('Sessão encerrada. Abra o app novamente pelo portal.'); return SES[app]; }
+function diario(fn, args) { return chamar('diario', fn, [sessao('diario')].concat(args || [])); }
+function rastreio(fn, ini, fim) { return chamar('rastreio', fn, [sessao('rastreio'), ini || P.ini, fim || P.fim]); }
+function doPeriodo(ini, fim) { return diario('obterDadosPeriodo', [ini || P.ini, fim || P.fim]); }
+function doRastreio() { return rastreio('apiListar').then(function (x) { return x.fichas.map(function (f) { f.veiculo = f.placa; return f; }); }); }
+/* um pedido por dia (o Diário só entrega pesagens e observações assim), 4 de cada vez */
+function porDia(datas) {
+  if (datas.length > 62) return Promise.reject(new Error('Este relatório lê dia a dia: escolha um período de até 2 meses.'));
+  var res = {}, i = 0;
+  function prox() { if (i >= datas.length) return Promise.resolve(); var d = datas[i++]; return diario('obterDadosLancamento', [d]).then(function (x) { res[d] = x; return prox(); }); }
+  return Promise.all([prox(), prox(), prox(), prox()]).then(function () { return res; });
+}
+function meses(ini, fim) {
+  var a = +ini.slice(0, 4), m = +ini.slice(5, 7), l = [];
+  while (a + '-' + p2(m) <= fim.slice(0, 7)) { l.push([a, m]); if (++m > 12) { m = 1; a++; } }
+  return l;
+}
+function div(a, b, d) { return b ? N(a / b, d) : ''; }
+function mesBr(k) { return k.slice(5) + '/' + k.slice(0, 4); }
+function minutos(h) { var m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? m[1] * 60 + +m[2] : null; }
+function brIso(s) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(s || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : String(s || '').slice(0, 10); }
+function dif(d) { return d !== null && d !== 0; }
+function extras(f) { var o = f.ficha.pesagens.map(function (p) { return String(p.ordem); }); return Object.keys(f.rastreio.pesagens || {}).filter(function (k) { return o.indexOf(k) < 0 && f.rastreio.pesagens[k]; }); }
+function divR(f) { return f.temFicha && (f.dif.pesagens.concat([f.dif.saida, f.dif.chegada]).some(dif) || extras(f).length > 0); }
+function divN(f) { var d = f.dif; return [d.notaHora, d.notaKm, d.notaLitros, d.notaArla].some(dif); }
+function vazio(v) { return String(v === null || v === undefined ? '' : v).trim() === ''; }
+function numBr(v) { var s = String(v === null || v === undefined ? '' : v).trim(); if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.'); var n = Number(s); return s === '' || isNaN(n) ? null : n; }
+
+REL.previsto = { t: 'Previsto x realizado', f: ['cidade', 'tipo'], nota: 'Meses inteiros do período escolhido, conforme os contratos cadastrados no Diário de Bordo.',
+  load: function () {
+    var l = meses(P.ini, P.fim);
+    if (l.length > 12) throw new Error('Escolha um período de até 12 meses.');
+    return Promise.all(l.map(function (m) { return diario('obterConferencias', m); })).then(function (rs) {
+      var s = [];
+      rs.forEach(function (r) { r.previstos.forEach(function (p) {
+        var o = {}; for (var k in p) o[k] = p[k];
+        o.mes = r.ano + '-' + p2(r.mes); o.nCidade = r.nomes[p.cidade] || p.cidade || ''; o.nTipo = r.nomes[p.tipo] || p.tipo || ''; s.push(o);
+      }); });
+      return s;
+    });
+  },
+  m: function (F) {
+    return [{ cab: ['Mês', 'Contrato', 'Cidade', 'Tipo', 'Unidade', 'Previsto', 'Realizado', '%', 'Valor previsto (R$)', 'Valor realizado (R$)'],
+      linhas: F.map(function (p) { return [mesBr(p.mes), String(p.contrato || ''), p.nCidade, p.nTipo, p.unidade, N(p.previsto, 2), N(p.realizado, 2), div(p.realizado * 100, p.previsto, 1), N(p.previsto * p.valorUnit, 2), N(p.realizado * p.valorUnit, 2)]; }),
+      total: ['Total', '', '', '', '', '', '', '', N(soma(F, function (p) { return p.previsto * p.valorUnit; }), 2), N(soma(F, function (p) { return p.realizado * p.valorUnit; }), 2)] }];
+  } };
+
+REL.produtividade = { t: 'Produtividade', f: ['cidade', 'tipo', 'veiculo', 'motorista'], nota: 't/hora usa só as fichas com horário de saída e chegada.', m: function (F) {
+  function bloco(sub, rot, chave) {
+    var g = agrupar(F, chave);
+    function lin(n, l) {
+      var comH = l.filter(function (f) { return f.min > 0; });
+      return [n, N(l.length), N(soma(l, function (f) { return f.npes; })), N(soma(l, function (f) { return f.ton; }), 2), div(soma(l, function (f) { return f.ton; }), soma(l, function (f) { return f.npes; }), 2),
+        div(soma(comH, function (f) { return f.ton; }), soma(comH, function (f) { return f.min; }) / 60, 2), div(soma(l, km), soma(l, function (f) { return f.ton; }), 1), div(soma(l, function (f) { return f.litros; }), soma(l, function (f) { return f.ton; }), 2)];
+    }
+    return { sub: sub, cab: [rot, 'Fichas', 'Viagens', 'Toneladas', 't/viagem', 't/hora', 'Km/t', 'Diesel L/t'], linhas: Object.keys(g).sort(ordem).map(function (k) { return lin(k, g[k]); }), total: lin('Total', F) };
+  }
+  return [bloco('Por veículo', 'Veículo', function (f) { return f.nVeiculo; }), bloco('Por cidade', 'Cidade', function (f) { return f.nCidade; }), bloco('Por tipo de coleta', 'Tipo', function (f) { return f.nTipo; })];
+} };
+
+REL.evolucao = { t: 'Evolução mensal e anual', f: ['cidade', 'tipo'], nota: 'Mostra o ano da data "Até" e o ano anterior; a data "De" não é usada aqui.',
+  load: function () { return doPeriodo((+P.fim.slice(0, 4) - 1) + '-01-01', P.fim).then(fichas); },
+  m: function (F) {
+    var g = agrupar(F, function (f) { return f.data.slice(0, 7); }), ks = Object.keys(g).sort();
+    function t(l) { return soma(l, function (f) { return f.ton; }); }
+    function var_(k, ant) { return g[ant] && t(g[ant]) ? N((t(g[k]) / t(g[ant]) - 1) * 100, 1) : ''; }
+    var a = agrupar(F, function (f) { return f.data.slice(0, 4); });
+    return [
+      { sub: 'Por mês', cab: ['Mês'].concat(MED, ['t: % sobre mês anterior', 't: % sobre ano anterior']), linhas: ks.map(function (k) {
+        var y = +k.slice(0, 4), m = +k.slice(5), ant = m === 1 ? (y - 1) + '-12' : y + '-' + p2(m - 1);
+        return [mesBr(k)].concat(totais(g[k]), [var_(k, ant), var_(k, (y - 1) + '-' + p2(m))]); }) },
+      { sub: 'Por ano', cab: ['Ano'].concat(MED), linhas: Object.keys(a).sort().map(function (k) { return [k].concat(totais(a[k])); }) }];
+  } };
+
+REL.destinos = { t: 'Pesagens por destino e etiquetas', f: ['cidade', 'tipo', 'veiculo', 'destino'], nota: 'Lê dia a dia: pode demorar um pouco. Período de até 2 meses.',
+  load: function () {
+    return doPeriodo().then(function (r) {
+      var F = fichas(r);
+      return porDia(unicos(F, function (f) { return f.data; })).then(function (dias) {
+        var s = [];
+        F.forEach(function (f) {
+          var d = dias[f.data], cad = (d.cad && d.cad.Destinos) || [], orig = (d.fichas || []).filter(function (x) { return x.ID === f.id; })[0];
+          ((orig && orig.pesagens) || []).forEach(function (p) {
+            var n = cad.filter(function (c) { return c.id === p.Destino; })[0];
+            s.push({ data: f.data, num: f.num, nCidade: f.nCidade, nTipo: f.nTipo, nVeiculo: f.nVeiculo, hora: p.Hora || '', etiqueta: String(p.Etiqueta || ''), destino: (n && n.nome) || p.Destino || '(sem destino)', ton: Number(p.Toneladas) || 0 });
+          });
+        });
+        return s;
+      });
+    });
+  },
+  m: function (F) {
+    var g = agrupar(F, function (p) { return p.destino + '|' + p.nTipo; }), q = {};
+    F.forEach(function (p) { if (p.etiqueta) q[p.etiqueta] = (q[p.etiqueta] || 0) + 1; });
+    var tt = function (l) { return N(soma(l, function (p) { return p.ton; }), 2); };
+    return [
+      { sub: 'Por destino', cab: ['Destino', 'Tipo', 'Pesagens', 'Toneladas'], linhas: Object.keys(g).sort(ordem).map(function (k) { return k.split('|').concat([N(g[k].length), tt(g[k])]); }), total: ['Total', '', N(F.length), tt(F)] },
+      { sub: 'Etiquetas (em laranja: repetida no período)', cab: ['Data', 'Ficha nº', 'Hora', 'Etiqueta', 'Destino', 'Cidade', 'Veículo', 'Toneladas'], linhas: F.map(function (p) {
+        return [br(p.data), p.num || '', p.hora, q[p.etiqueta] > 1 ? { t: p.etiqueta, a: 1 } : p.etiqueta, p.destino, p.nCidade, p.nVeiculo, N(p.ton, 2)]; }) }];
+  } };
+
+REL.semficha = { t: 'Dias sem ficha', f: ['cidade'], nota: 'Dias de coleta sem nenhuma ficha da cidade, até ontem. Domingos, feriados, folgas e sábados sem coleta do calendário não contam. Período de até 2 meses de faltas.',
+  load: function () {
+    return doPeriodo().then(function (r) {
+      var F = fichas(r), cids = r.listas.Cidades.filter(function (c) { return c.ativo; }).map(function (c) { return c.nome; });
+      var tem = {}, falta = [], h = iso(hoje);
+      F.forEach(function (f) { tem[f.data + '|' + f.nCidade] = 1; });
+      for (var d = new Date(P.ini + 'T12:00:00'); iso(d) <= P.fim && iso(d) < h; d.setDate(d.getDate() + 1)) {
+        if (d.getDay() === 0) continue;
+        cids.forEach(function (c) { if (!tem[iso(d) + '|' + c]) falta.push({ data: iso(d), nCidade: c }); });
+      }
+      return porDia(unicos(falta, function (x) { return x.data; })).then(function (dias) {
+        return falta.filter(function (x) {
+          var m = String((dias[x.data].situacao || {}).feriado || '');
+          return !m || (m.indexOf(': ') >= 0 && m.indexOf(x.nCidade + ': ') < 0);
+        });
+      });
+    });
+  },
+  m: function (F) {
+    var S = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+    return [{ cab: ['Data', 'Dia', 'Cidade'], linhas: F.map(function (x) { return [br(x.data), S[new Date(x.data + 'T12:00:00').getDay()], x.nCidade]; }), total: ['Total', N(F.length), ''] }];
+  } };
+
+REL.equipe = { t: 'Dias, motorista x veículo e sobreposições', f: ['cidade', 'veiculo', 'motorista'], nota: 'Sobreposição: a mesma pessoa ou o mesmo veículo em duas fichas com horários que se cruzam no mesmo dia.', m: function (F) {
+  var g = agrupar(F, function (f) { return f.nMotorista + '|' + f.nVeiculo; });
+  var p = {}, uso = {};
+  F.forEach(function (f) {
+    [f.nMotorista].concat(f.nCol).forEach(function (n) { if (n) { p[n] = p[n] || {}; p[n][f.data] = 1; } });
+    var a = minutos(f.sh), b = minutos(f.ch);
+    if (a === null || b === null) return;
+    if (b < a) b += 1440;
+    var quem = [f.nMotorista].concat(f.nCol).filter(Boolean).map(function (n) { return 'Pessoa|' + n; });
+    if (f.nVeiculo) quem.push('Veículo|' + f.nVeiculo);
+    quem.forEach(function (q) { (uso[f.data + '|' + q] = uso[f.data + '|' + q] || []).push({ a: a, b: b, f: f }); });
+  });
+  var sob = [];
+  Object.keys(uso).sort().forEach(function (k) {
+    var l = uso[k].sort(function (x, y) { return x.a - y.a; }), c = k.split('|');
+    for (var i = 0; i < l.length; i++) for (var j = i + 1; j < l.length; j++) if (l[j].a < l[i].b && l[j].f !== l[i].f)
+      sob.push([br(c[0]), c[1], c[2], 'Ficha ' + (l[i].f.num || '?') + ' (' + l[i].f.sh + '–' + l[i].f.ch + ')', 'Ficha ' + (l[j].f.num || '?') + ' (' + l[j].f.sh + '–' + l[j].f.ch + ')']);
+  });
+  return [
+    { sub: 'Dias trabalhados por funcionário', cab: ['Funcionário', 'Dias'], linhas: Object.keys(p).sort(ordem).map(function (n) { return [n, N(Object.keys(p[n]).length)]; }) },
+    { sub: 'Motorista x veículo', cab: ['Motorista', 'Veículo', 'Dias', 'Fichas', 'Km'], linhas: Object.keys(g).sort(ordem).map(function (k) { return k.split('|').concat([N(unicos(g[k], function (f) { return f.data; }).length), N(g[k].length), N(soma(g[k], km))]); }) },
+    { sub: 'Sobreposições', cab: ['Data', 'Tipo', 'Quem / veículo', 'Primeira', 'Segunda'], linhas: sob }];
+} };
+
+var FL = ['cidade', 'placa', 'motorista'];
+REL.divergencias = { t: 'Resumo de divergências', fonte: 'lista', load: doRastreio, f: FL, nota: 'Quantas fichas têm diferença entre a ficha e o que foi digitado.', m: function (F) {
+  var C = F.filter(function (f) { return f.temFicha; });
+  function bloco(rot, campo) {
+    var g = agrupar(C, function (f) { return f[campo] || '(sem)'; });
+    function lin(n, l) { return [n, N(l.length), N(l.filter(divR).length), N(l.filter(divN).length), N(soma(l, function (f) { return f.dif.notaLitros || 0; }), 1)]; }
+    return { sub: 'Por ' + rot.toLowerCase(), cab: [rot, 'Fichas', 'Com divergência no rastreador', 'Com divergência na nota', 'Litros: ficha − nota'], linhas: Object.keys(g).sort(ordem).map(function (k) { return lin(k, g[k]); }), total: lin('Total', C) };
+  }
+  return [bloco('Placa', 'placa'), bloco('Motorista', 'motorista'), bloco('Cidade', 'cidade')];
+} };
+REL.sempar = { t: 'Pesagens sem par', fonte: 'lista', load: doRastreio, f: FL, nota: 'Só fichas que já têm o rastreador digitado.', m: function (F) {
+  var l = [];
+  F.forEach(function (f) {
+    if (!f.temFicha || !f.rastreio.em) return;
+    f.ficha.pesagens.forEach(function (p) { if (!f.rastreio.pesagens[p.ordem]) l.push([f.data, f.numero || '', f.placa, f.cidade, p.ordem, p.hora || '–', 'Está na ficha, falta no rastreador']); });
+    extras(f).forEach(function (k) { l.push([f.data, f.numero || '', f.placa, f.cidade, k, f.rastreio.pesagens[k], 'Está no rastreador, falta na ficha']); });
+  });
+  return [{ cab: ['Data', 'Ficha nº', 'Placa', 'Cidade', 'Pesagem', 'Hora', 'Situação'], linhas: l, total: ['Total', N(l.length), '', '', '', '', ''] }];
+} };
+REL.pendencias = { t: 'Pendências de digitação', fonte: 'lista', load: doRastreio, f: FL, m: function (F) {
+  var l = [];
+  F.forEach(function (f) {
+    var p = [];
+    if (f.temFicha) {
+      if (!f.rastreio.em) p.push('Rastreador');
+      if (vazio(f.nota.litros) && !f.ficha.semAbast) p.push('Nota de abastecimento');
+    } else if (f.rastreio.em || f.nota.em) p.push('Lançamento sem ficha no Diário');
+    if (p.length) l.push([f.data, f.numero || '', f.placa, f.cidade, f.motorista, p.join(' · ')]);
+  });
+  return [{ cab: ['Data', 'Ficha nº', 'Placa', 'Cidade', 'Motorista', 'Falta'], linhas: l, total: ['Total', N(l.length), '', '', '', ''] }];
+} };
+REL.observacoes = { t: 'Observações lado a lado', fonte: 'lista', f: FL, nota: 'Só fichas com alguma observação. Lê dia a dia: período de até 2 meses.',
+  load: function () {
+    return doRastreio().then(function (L) {
+      return porDia(unicos(L.filter(function (f) { return f.temFicha; }), function (f) { return f.iso; })).then(function (dias) {
+        L.forEach(function (f) {
+          var o = dias[f.iso] && (dias[f.iso].fichas || []).filter(function (x) { return x.ID === f.id; })[0];
+          f.obsFicha = (o && o.Observacao) || '';
+        });
+        return L;
+      });
+    });
+  },
+  m: function (F) {
+    var l = F.filter(function (f) { return f.obsFicha || f.rastreio.obs || f.nota.obs; });
+    return [{ cab: ['Data', 'Ficha nº', 'Placa', 'Obs. da ficha', 'Obs. do rastreador', 'Obs. da nota'], longo: [3, 4, 5], linhas: l.map(function (f) { return [f.data, f.numero || '', f.placa, f.obsFicha, f.rastreio.obs, f.nota.obs]; }) }];
+  } };
+
+REL.custo = { t: 'Custo e preço por litro', fonte: 'nota', f: ['cidade', 'placa'], nota: 'Frota apenas. Preço médio = total pago ÷ litros, só nas notas com preço.', m: function (d) {
+  var F = d.linhas;
+  function bloco(sub, rot, chave, nome) {
+    var g = agrupar(F, chave);
+    function lin(n, l) {
+      var c = l.filter(function (x) { return x.total > 0 && x.litros > 0; }), ar = l.filter(function (x) { return x.totalArla > 0 && x.arlaLitros > 0; });
+      var pr = c.map(function (x) { return x.total / x.litros; });
+      return [n, N(soma(l, function (x) { return x.litros; }), 1), N(soma(c, function (x) { return x.total; }), 2), div(soma(c, function (x) { return x.total; }), soma(c, function (x) { return x.litros; }), 2),
+        pr.length ? N(Math.min.apply(null, pr), 2) : '', pr.length ? N(Math.max.apply(null, pr), 2) : '', N(soma(ar, function (x) { return x.totalArla; }), 2), div(soma(ar, function (x) { return x.totalArla; }), soma(ar, function (x) { return x.arlaLitros; }), 2)];
+    }
+    return { sub: sub, cab: [rot, 'Litros', 'Total diesel (R$)', 'R$/L médio', 'Menor', 'Maior', 'Total ARLA (R$)', 'ARLA R$/L'], linhas: Object.keys(g).sort().map(function (k) { return lin(nome ? nome(k) : k, g[k]); }), total: lin('Total', F) };
+  }
+  return [bloco('Por mês', 'Mês', function (x) { return brIso(x.data).slice(0, 7); }, mesBr), bloco('Por veículo', 'Placa', function (x) { return x.placa; }), bloco('Por cidade', 'Cidade', function (x) { return x.cidade || '(sem)'; })];
+} };
+
+REL.semabast = { t: 'Fichas sem abastecimento', fonte: 'lista', load: doRastreio, f: FL, nota: 'Critério: campo Litros vazio na ficha.', m: function (F) {
+  var l = F.filter(function (f) { return f.temFicha && vazio(f.ficha.litros); });
+  return [{ cab: ['Data', 'Ficha nº', 'Placa', 'Cidade', 'Motorista', 'Nota digitada no Rastreio'], linhas: l.map(function (f) {
+    return [f.data, f.numero || '', f.placa, f.cidade, f.motorista, vazio(f.nota.litros) ? '' : { t: 'Sim: ' + f.nota.litros + ' L', a: 1 }]; }), total: ['Total', N(l.length), '', '', '', ''] }];
+} };
+
+REL.notas = { t: 'Controle de notas', fonte: 'lista', f: ['cidade', 'placa'], nota: 'Frota e fora da frota. Em laranja: sem número, número repetido no período ou sem preço.',
+  load: function () {
+    return Promise.all([doRastreio(), rastreio('apiForaListar')]).then(function (r) {
+      var s = [];
+      r[0].forEach(function (f) {
+        var n = f.nota; if (vazio(n.litros) && vazio(n.nota) && vazio(n.arlaLitros)) return;
+        s.push({ data: f.data, iso: f.iso, nota: String(n.nota || ''), placa: f.placa, cidade: n.cidade || f.cidade, origem: 'Frota', litros: n.litros, preco: n.preco, total: f.total, arla: n.arlaLitros, por: n.por, em: n.em });
+      });
+      r[1].itens.forEach(function (x) {
+        s.push({ data: x.data, iso: x.iso, nota: String(x.nota || ''), placa: x.veiculo, cidade: x.cidade, origem: 'Fora da frota', litros: x.litros, preco: x.preco, total: x.total, arla: '', por: x.por, em: x.em });
+      });
+      return s.sort(function (a, b) { return String(a.iso).localeCompare(String(b.iso)); });
+    });
+  },
+  m: function (F) {
+    var q = {}; F.forEach(function (x) { if (x.nota) q[x.nota] = (q[x.nota] || 0) + 1; });
+    return [{ cab: ['Data', 'Nº da nota', 'Origem', 'Placa / destino', 'Cidade', 'Litros', 'Preço/litro', 'Total diesel (R$)', 'Litros ARLA', 'Digitado por', 'Em'], linhas: F.map(function (x) {
+      var semPreco = !vazio(x.litros) && vazio(x.preco);
+      return [x.data, !x.nota ? { t: 'sem número', a: 1 } : q[x.nota] > 1 ? { t: x.nota, a: 1 } : x.nota, x.origem, x.placa, x.cidade, x.litros, semPreco ? { t: 'sem preço', a: 1 } : x.preco, N(x.total, 2), x.arla, x.por, x.em]; }),
+      total: ['Total', N(F.length), '', '', '', N(soma(F, function (x) { return numBr(x.litros); }), 1), '', N(soma(F, function (x) { return x.total; }), 2), N(soma(F, function (x) { return numBr(x.arla); }), 1), '', ''] }];
+  } };
+
+REL.auditoria = { t: 'Auditoria', f: ['usuario', 'tabela'], nota: 'Quem alterou o quê. Do Diário vêm as últimas 500 alterações; do Rastreio, só a última alteração de cada lançamento.',
+  load: function () {
+    return Promise.all([diario('obterHistorico'), doRastreio()]).then(function (r) {
+      var s = [];
+      r[0].forEach(function (h) {
+        var d = brIso(h[0]); if (d < P.ini || d > P.fim) return;
+        s.push({ quando: h[0], usuario: h[1], acao: h[2], tabela: h[3], registro: h[4], campo: h[5], antes: h[6], depois: h[7] });
+      });
+      r[1].forEach(function (f) {
+        [['Rastreador', f.rastreio], ['Nota de abastecimento', f.nota]].forEach(function (x) {
+          if (x[1].em) s.push({ quando: x[1].em, usuario: x[1].por, acao: 'Lançamento', tabela: x[0], registro: f.data + ' · ' + f.placa + (f.numero ? ' · ficha ' + f.numero : ''), campo: '', antes: '', depois: '' });
+        });
+      });
+      return s;
+    });
+  },
+  m: function (F) {
+    var c = ['usuario', 'acao', 'tabela', 'registro', 'campo', 'antes', 'depois'];
+    return [{ cab: ['Quando', 'Usuário', 'Ação', 'Onde', 'Registro', 'Campo', 'Antes', 'Depois'], longo: [6, 7], linhas: F.map(function (x) { return [x.quando].concat(c.map(function (k) { return x[k]; })); }) }];
+  } };
+
 var GRUPOS = [
-  ['Coleta', [['periodo'], ['cidade'], ['resumo'], ['historico'], ['avisos'], ['Previsto x realizado'], ['Produtividade'], ['Evolução mensal e anual'], ['Pesagens por destino e etiquetas'], ['Dias ou turnos sem ficha']]],
-  ['Equipe', [['horas'], ['Dias, motorista x veículo e sobreposições']]],
-  ['Rastreador', [['rastreador'], ['Resumo de divergências'], ['Pesagens sem par'], ['Pendências de digitação'], ['Observações lado a lado']]],
-  ['Abastecimento', [['diesel'], ['consumo'], ['Custo e preço por litro'], ['Fichas sem abastecimento'], ['Controle de notas']]],
-  ['Controle', [['Auditoria']]]
+  ['Coleta', ['periodo', 'cidade', 'resumo', 'historico', 'avisos', 'previsto', 'produtividade', 'evolucao', 'destinos', 'semficha']],
+  ['Equipe', ['horas', 'equipe']],
+  ['Rastreador', ['rastreador', 'divergencias', 'sempar', 'pendencias', 'observacoes']],
+  ['Abastecimento', ['diesel', 'consumo', 'custo', 'semabast', 'notas']],
+  ['Controle', ['auditoria']]
 ];
-var ROT = { cidade: 'Cidade', tipo: 'Tipo', veiculo: 'Veículo', motorista: 'Motorista', funcionario: 'Funcionário', placa: 'Placa' };
+var ROT = { cidade: 'Cidade', tipo: 'Tipo', veiculo: 'Veículo', motorista: 'Motorista', funcionario: 'Funcionário', placa: 'Placa', destino: 'Destino', usuario: 'Usuário', tabela: 'Onde' };
 
 /* ---------- tela ---------- */
 var hoje = new Date();
@@ -243,10 +502,8 @@ var atual = '', dados = null, sel = {}, modelo = null, pedido = 0;
 
 function lista() {
   $('lista').innerHTML = GRUPOS.map(function (g) {
-    return '<section class="grupo"><h2>' + g[0] + '</h2>' + g[1].map(function (i) {
-      var r = REL[i[0]];
-      return r ? '<button type="button" class="item' + (atual === i[0] ? ' on' : '') + '" data-rel="' + i[0] + '"><span>' + r.t + '</span><span aria-hidden="true">&#8250;</span></button>'
-        : '<button type="button" class="item" disabled><span>' + i[0] + '</span><small>em breve</small></button>';
+    return '<section class="grupo"><h2>' + g[0] + '</h2>' + g[1].map(function (id) {
+      return '<button type="button" class="item' + (atual === id ? ' on' : '') + '" data-rel="' + id + '"><span>' + REL[id].t + '</span><span aria-hidden="true">&#8250;</span></button>';
     }).join('') + '</section>';
   }).join('');
 }
@@ -259,6 +516,7 @@ function carregar() {
   var r = REL[atual], meu = ++pedido;
   modelo = null; dados = null; desenhar('Carregando…');
   pronto.then(function () {
+    if (r.load) return r.load();
     var app = r.fonte ? 'rastreio' : 'diario';
     if (!SES[app]) throw new Error('Sessão encerrada. Abra o app novamente pelo portal.');
     if (r.fonte === 'lista') return chamar(app, 'apiListar', [SES[app], P.ini, P.fim]).then(function (x) {
@@ -272,15 +530,15 @@ function carregar() {
 function valores(campo) {
   var l = REL[atual].fonte === 'nota' ? dados.linhas.concat(dados.fora) : dados;
   if (campo === 'funcionario') { var t = []; l.forEach(function (f) { t = t.concat([f.nMotorista], f.nCol); }); return unicos(t, String); }
-  var m = { cidade: ['nCidade', 'cidade'], tipo: ['nTipo'], veiculo: ['nVeiculo'], motorista: ['nMotorista', 'motorista'], placa: ['placa'] }[campo];
+  var m = { cidade: ['nCidade', 'cidade'], tipo: ['nTipo'], veiculo: ['nVeiculo'], motorista: ['nMotorista', 'motorista'], placa: ['placa'], destino: ['destino'], usuario: ['usuario'], tabela: ['tabela'] }[campo];
   return unicos(l, function (x) { return REL[atual].fonte ? x[m[m.length - 1]] : x[m[0]]; });
 }
 function filtrar(l) {
-  var nota = REL[atual].fonte, m = { cidade: nota ? 'cidade' : 'nCidade', tipo: 'nTipo', veiculo: 'nVeiculo', motorista: nota ? 'motorista' : 'nMotorista', placa: 'placa' };
+  var nota = REL[atual].fonte, m = { cidade: nota ? 'cidade' : 'nCidade', tipo: 'nTipo', veiculo: 'nVeiculo', motorista: nota ? 'motorista' : 'nMotorista', placa: 'placa', destino: 'destino', usuario: 'usuario', tabela: 'tabela' };
   return l.filter(function (x) { return REL[atual].f.every(function (c) { return c === 'funcionario' || !sel[c].length || sel[c].indexOf(x[m[c]]) >= 0; }); });
 }
 function tabela(b) {
-  function cls(c, i) { var k = []; if (c && typeof c === 'object' && 'n' in c) k.push('n'); if (c && c.a) k.push('alerta'); if (b.longo === i) k.push('longo'); return k.length ? ' class="' + k.join(' ') + '"' : ''; }
+  function cls(c, i) { var k = []; if (c && typeof c === 'object' && 'n' in c) k.push('n'); if (c && c.a) k.push('alerta'); if ([].concat(b.longo).indexOf(i) >= 0) k.push('longo'); return k.length ? ' class="' + k.join(' ') + '"' : ''; }
   function tr(l) { return '<tr>' + l.map(function (c, i) { return '<td' + cls(c, i) + '>' + esc(txt(c)) + '</td>'; }).join('') + '</tr>'; }
   return (b.sub ? '<h3>' + esc(b.sub) + '</h3>' : '') + (b.linhas.length ? '<div class="rolagem"><table><thead><tr>' + b.cab.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') +
     '</tr></thead><tbody>' + b.linhas.map(tr).join('') + '</tbody>' + (b.total ? '<tfoot>' + tr(b.total) + '</tfoot>' : '') + '</table></div>' : '<p class="nota">Nada neste período.</p>');
@@ -300,7 +558,7 @@ function desenhar(msg, erro) {
   if (msg) h += '<p class="nota' + (erro ? ' erro' : '') + '">' + esc(msg) + '</p>' + (erro ? '<button type="button" class="b" id="denovo">Tentar de novo</button>' : '');
   else {
     var base = r.fonte === 'nota' ? { linhas: filtrar(dados.linhas), fora: sel.placa.length ? [] : filtrar(dados.fora || []) } : filtrar(dados);
-    modelo = r.m(base, sel);
+    modelo = r.m(base, sel, dados);
     h += (r.nota ? '<p class="nota">' + r.nota + '</p>' : '') + modelo.map(tabela).join('') +
       '<div class="acoes"><button type="button" class="b cheio" id="pdf">PDF</button><button type="button" class="b" id="excel">Excel</button></div>';
   }
