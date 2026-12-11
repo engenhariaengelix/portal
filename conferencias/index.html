@@ -48,6 +48,10 @@ td.n,th.n{text-align:right}
 td.alerta{background:#fdebd3}
 td.longo{white-space:normal;min-width:180px}
 tfoot td{font-weight:700;border-bottom:0}
+tbody tr:hover td{box-shadow:inset 0 0 0 9999px rgba(31,58,95,.07)}
+tr.lin{cursor:pointer}tr.lin .seta{display:inline-block;width:14px;color:#1f3a5f}
+tr.det>td{padding:6px 8px 10px 24px;background:#f4f5f7;white-space:normal}tr.det:hover td{box-shadow:none}
+tr.det .rolagem{margin:0;max-height:50vh}
 h1{font-size:22px;color:#1f3a5f;margin:0 0 10px}
 h3{font-size:16px;color:#1f3a5f;margin:6px 0}
 .pessoa{margin-bottom:8px}
@@ -186,7 +190,7 @@ var REL = {
     return [{ cab: ['Data', 'Ficha nº', 'Cidade', 'Veículo', 'Motorista', 'Aviso'], longo: 5,
       linhas: l.map(function (f) { return [br(f.data), f.num || '', f.nCidade, f.nVeiculo, f.nMotorista, f.alertas]; }), total: ['Total', N(l.length), '', '', '', ''] }];
   } },
-  horas: { t: 'Horas por funcionário', f: ['cidade', 'funcionario'], nota: 'Horas = chegada − saída de cada ficha, sem descontar o intervalo. Limite por dia: 8h20 até 15/12/2026 e 9h24 a partir de 16/12/2026. Toque no nome, abaixo do resumo, para ver os dias.', m: function (F, sel) {
+  horas: { t: 'Horas por funcionário', f: ['cidade', 'funcionario'], nota: 'Horas = chegada − saída de cada ficha, sem descontar o intervalo. Limite por dia: 8h20 até 15/12/2026 e 9h24 a partir de 16/12/2026. Toque no nome do funcionário, na tabela abaixo, para ver os dias.', m: function (F, sel) {
     var p = {};
     F.forEach(function (f) {
       function add(n, mot) {
@@ -214,11 +218,11 @@ var REL = {
       });
       var total = x.mot + x.col;
       resumo.push([n, N(dias.length), N(x.fichas), hmin(x.mot), hmin(x.col), hmin(total), hmin(total / dias.length), nAcima ? { t: nAcima, a: 1 } : '', acima ? { t: hmin(acima), a: 1 } : '', x.sem ? N(x.sem) : '']);
-      detalhes.push({ sub: n, abre: true, resumo: dias.length + ' dia(s) · ' + hmin(total) + (acima ? ' · ' + hmin(acima) + ' acima do limite' : ''),
+      detalhes.push({ sub: n, soPapel: true, abre: true, resumo: dias.length + ' dia(s) · ' + hmin(total) + (acima ? ' · ' + hmin(acima) + ' acima do limite' : ''),
         cab: ['Data', 'Dia', 'Ficha nº', 'Cidade', 'Função', 'Saída', 'Chegada', 'Horas', 'Total do dia', 'Limite', 'Acima do limite'], linhas: linhas,
         total: ['Total', '', N(x.fichas), '', '', '', '', '', hmin(total), '', acima ? hmin(acima) : ''] });
     });
-    return [{ sub: 'Resumo do período', cab: ['Funcionário', 'Dias', 'Fichas', 'Como motorista', 'Como coletor', 'Total', 'Média por dia', 'Dias acima do limite', 'Horas acima do limite', 'Fichas sem horário'], linhas: resumo }].concat(detalhes);
+    return [{ sub: 'Resumo do período', exp: detalhes, cab: ['Funcionário', 'Dias', 'Fichas', 'Como motorista', 'Como coletor', 'Total', 'Média por dia', 'Dias acima do limite', 'Horas acima do limite', 'Fichas sem horário'], linhas: resumo }].concat(detalhes);
   } },
   consumo: { t: 'Consumo e km por veículo', f: ['cidade', 'veiculo'], nota: 'Km/L = km rodados no turno ÷ litros abastecidos no turno (mesma conta do Diário de Bordo).', m: function (F) {
     var g = agrupar(F, function (f) { return f.nVeiculo; });
@@ -567,8 +571,14 @@ function tabela(b, papel) {
   function tr(l) { return '<tr>' + l.map(function (c, i) { return '<td' + cls(c, i) + '>' + esc(txt(c)) + '</td>'; }).join('') + '</tr>'; }
   var abre = b.abre && !papel;
   return (abre ? '<details class="pessoa"><summary><b>' + esc(b.sub) + '</b> <span>' + esc(b.resumo) + '</span></summary>' : b.sub ? '<h3>' + esc(b.sub) + '</h3>' : '') + (b.linhas.length ? '<div class="rolagem"><table><thead><tr>' + b.cab.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') +
-    '</tr></thead><tbody>' + b.linhas.map(tr).join('') + '</tbody>' + (b.total ? '<tfoot>' + tr(b.total) + '</tfoot>' : '') + '</table></div>' : '<p class="nota">Nada neste período.</p>') + (abre ? '</details>' : '');
+    '</tr></thead><tbody>' + (b.exp && !papel ? b.linhas.map(function (l, i) {
+      return '<tr class="lin" tabindex="0" role="button" aria-expanded="false" data-i="' + i + '"><td' + cls(l[0], 0) + '><span class="seta">\u25B8</span> ' + esc(txt(l[0])) + '</td>' + l.slice(1).map(function (c, k) { return '<td' + cls(c, k + 1) + '>' + esc(txt(c)) + '</td>'; }).join('') + '</tr>' +
+        '<tr class="det" hidden><td colspan="' + l.length + '">' + tabela({ cab: b.exp[i].cab, linhas: b.exp[i].linhas, total: b.exp[i].total }, false) + '</td></tr>';
+    }).join('') : b.linhas.map(tr).join('')) + '</tbody>' + (b.total ? '<tfoot>' + tr(b.total) + '</tfoot>' : '') + '</table></div>' : '<p class="nota">Nada neste período.</p>') + (abre ? '</details>' : '');
 }
+document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('tr.lin'); if (t) alternar(t); });
+document.addEventListener('keydown', function (e) { var t = e.target.closest && e.target.closest('tr.lin'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternar(t); } });
+function alternar(t) { var d = t.nextElementSibling, ab = d.hidden; d.hidden = !ab; t.setAttribute('aria-expanded', String(ab)); t.querySelector('.seta').textContent = ab ? '\u25BE' : '\u25B8'; }
 function desenhar(msg, erro) {
   var r = REL[atual], aberto = document.querySelector('.multi[open]'), abertoId = aberto && aberto.dataset.c;
   var h = '<h1>' + r.t + '</h1><div class="atalhos"><button type="button" class="b" data-per="0">Este mês</button><button type="button" class="b" data-per="1">Mês passado</button><button type="button" class="b" data-per="ano">Este ano</button></div>' +
@@ -585,7 +595,7 @@ function desenhar(msg, erro) {
   else {
     var base = r.fonte === 'nota' ? { linhas: filtrar(dados.linhas), fora: sel.placa.length ? [] : filtrar(dados.fora || []) } : filtrar(dados);
     modelo = r.m(base, sel, dados);
-    h += (r.nota ? '<p class="nota">' + r.nota + '</p>' : '') + modelo.map(function (b) { return tabela(b); }).join('') +
+    h += (r.nota ? '<p class="nota">' + r.nota + '</p>' : '') + modelo.filter(function (b) { return !b.soPapel; }).map(function (b) { return tabela(b); }).join('') +
       '<div class="acoes"><button type="button" class="b cheio" id="pdf">PDF</button><button type="button" class="b" id="excel">Excel</button></div>';
   }
   $('rel').innerHTML = h;
