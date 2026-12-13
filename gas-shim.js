@@ -71,10 +71,15 @@
       '<br><br><button onclick="location.reload()" style="padding:8px 14px">Tentar de novo</button></div>';
   }
 
-  /* Cache da tela (A): mostra a ultima copia guardada na hora e atualiza em segundo plano.
-     Depois de uma atualizacao do app, a tela nova aparece na segunda abertura. */
+  /* Cache da tela (A) + conferencia de versao (pedido 026).
+     - Abre na hora com a ultima copia guardada quando a versao do app nao mudou.
+     - A versao vem de um arquivo pequeno no GitHub (../versoes.json), lido em paralelo com a busca da tela.
+     - Se a versao mudou, espera a tela nova (so esse app, uma vez) e mostra ja a nova.
+     - Sem o arquivo, sem a chave do app, sem internet ou lento (mais de 2,5 s): comportamento antigo (copia guardada). */
   var CACHE_VALIDADE = 6 * 3600 * 1000;
+  var ESPERA_VERSAO = 2500;
   function chaveCache() { return 'engelix_tela_' + location.pathname; }
+  function nomeApp() { var m = location.pathname.replace(/\/+$/, '').split('/'); return m[m.length - 1] === 'index.html' ? m[m.length - 2] : m[m.length - 1]; }
   function preparar(html) {
     html = String(html || '');
     if (!/name=["']viewport["']/i.test(html)) {
@@ -82,31 +87,59 @@
     }
     return html;
   }
-  function lerCache() {
+  function lerCacheObj() {
     try {
       var o = JSON.parse(localStorage.getItem(chaveCache()) || 'null');
-      if (o && o.html && (Date.now() - o.t) < CACHE_VALIDADE) return o.html;
+      if (o && o.html && (Date.now() - o.t) < CACHE_VALIDADE) return o;
     } catch (e) {}
     return null;
   }
-  function gravarCache(html) {
-    try { localStorage.setItem(chaveCache(), JSON.stringify({ t: Date.now(), html: html })); } catch (e) {}
+  function gravarCache(html, v) {
+    try { localStorage.setItem(chaveCache(), JSON.stringify({ t: Date.now(), html: html, v: v || null })); } catch (e) {}
+  }
+  // Versao atual do app segundo o GitHub; resolve null se nao der (nunca rejeita).
+  function lerVersao() {
+    return new Promise(function (resolve) {
+      var feito = false;
+      function fim(v) { if (!feito) { feito = true; resolve(v); } }
+      setTimeout(function () { fim(null); }, ESPERA_VERSAO);
+      try {
+        fetch('../versoes.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { var v = j && j[nomeApp()]; fim(v ? String(v) : null); })
+          .catch(function () { fim(null); });
+      } catch (e) { fim(null); }
+    });
+  }
+  function mostrar(html) { document.open(); document.write(html); document.close(); }
+  function avisoAtualizando() {
+    try { var p = document.body && document.body.querySelector('p'); if (p) p.textContent = 'Atualizando para a versão mais nova…'; } catch (e) {}
   }
   function carregar() {
-    var guardada = lerCache();
+    var o = lerCacheObj();
     var busca = chamar('__pagina', []);
-    if (guardada) {
-      document.open(); document.write(guardada); document.close();
-      busca.then(function (html) { gravarCache(preparar(html)); }, function () {});
+    if (!o) {
+      Promise.all([busca, lerVersao()]).then(function (r) {
+        var html = preparar(r[0]);
+        gravarCache(html, r[1]);
+        mostrar(html);
+      }, function (e) { erroTela(e.message); });
       return;
     }
-    busca.then(function (html) {
-      html = preparar(html);
-      gravarCache(html);
-      document.open();
-      document.write(html);
-      document.close();
-    }, function (e) { erroTela(e.message); });
+    lerVersao().then(function (v) {
+      var mudou = !!(v && o.v && v !== o.v);
+      if (!mudou) {
+        mostrar(o.html);
+        busca.then(function (html) { gravarCache(preparar(html), v || o.v); }, function () {});
+        return;
+      }
+      avisoAtualizando();
+      busca.then(function (html) {
+        html = preparar(html);
+        gravarCache(html, v);
+        mostrar(html);
+      }, function () { mostrar(o.html); });
+    });
   }
 
   window.GAS = { carregar: carregar, chamar: chamar };
