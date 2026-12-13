@@ -2606,15 +2606,35 @@ nav.abas button.on::before{background:var(--az-claro)}
       var b = document.createElement('small'); b.textContent = (x.aparelho || 'Aparelho') + ' · último uso ' + fmtData(x.ultimo);
       d.appendChild(a); d.appendChild(b);
       if (!x.atual) {
-        var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'mini'; bt.textContent = 'Encerrar';
-        bt.style.cssText = 'display:block;margin-top:8px;min-height:40px';
-        bt.addEventListener('click', function () {
-          bt.disabled = true;
-          api({ acao: 'revogarSessao', token: TOKEN, id: x.id, empresa: empresaAdm() }).then(function (r) {
-            desenharSessoes(r.sessoes || []); avisar('Sessão encerrada.');
-          }).catch(function (e) { bt.disabled = false; cadTratar(e); });
-        });
-        d.appendChild(bt);
+        var acao = document.createElement('div'); acao.style.cssText = 'margin-top:8px';
+        var estiloBt = 'min-height:40px;background:#fff;color:#b03a2e;border:1px solid #b03a2e';
+        var mostrarBotao, mostrarConfirmacao;
+        mostrarBotao = function () {
+          acao.innerHTML = '';
+          var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'mini'; bt.textContent = 'Encerrar';
+          bt.style.cssText = 'display:block;' + estiloBt;
+          bt.addEventListener('click', mostrarConfirmacao);
+          acao.appendChild(bt);
+        };
+        mostrarConfirmacao = function () {
+          acao.innerHTML = '';
+          var p = document.createElement('small'); p.style.cssText = 'display:block;margin-bottom:6px';
+          p.textContent = 'Encerrar este aparelho? ' + x.nome + ' vai precisar entrar de novo.';
+          var nao = document.createElement('button'); nao.type = 'button'; nao.className = 'mini'; nao.textContent = 'Agora não';
+          nao.style.cssText = 'min-height:40px;margin-right:8px';
+          nao.addEventListener('click', mostrarBotao);
+          var sim = document.createElement('button'); sim.type = 'button'; sim.className = 'mini'; sim.textContent = 'Encerrar';
+          sim.style.cssText = estiloBt;
+          sim.addEventListener('click', function () {
+            sim.disabled = true; nao.disabled = true;
+            api({ acao: 'revogarSessao', token: TOKEN, id: x.id, empresa: empresaAdm() }).then(function (r) {
+              desenharSessoes(r.sessoes || []); avisar('Sessão encerrada.');
+            }).catch(function (e) { sim.disabled = false; nao.disabled = false; cadTratar(e); });
+          });
+          acao.appendChild(p); acao.appendChild(nao); acao.appendChild(sim);
+        };
+        mostrarBotao();
+        d.appendChild(acao);
       }
       corpo.appendChild(d);
     });

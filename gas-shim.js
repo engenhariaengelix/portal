@@ -15,6 +15,9 @@
 (function () {
   'use strict';
   var API = window.GAS_API;
+  // Guarda os parametros (ex.: chave) e tira da barra de enderecos, para nao ficar no historico.
+  var BUSCA_INICIAL = location.search;
+  try { if (location.search) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
 
   function chamar(fn, args) {
     return fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, args: args || [] }) })
@@ -47,7 +50,7 @@
 
   function localizacao() {
     var p = {}, ps = {};
-    new URLSearchParams(location.search).forEach(function (v, k) {
+    new URLSearchParams(BUSCA_INICIAL).forEach(function (v, k) {
       if (!(k in p)) p[k] = v;
       (ps[k] = ps[k] || []).push(v);
     });
