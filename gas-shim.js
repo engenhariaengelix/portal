@@ -112,18 +112,54 @@
     });
   }
   function mostrar(html) { document.open(); document.write(html); document.close(); }
-  function avisoAtualizando() {
-    try { var p = document.body && document.body.querySelector('p'); if (p) p.textContent = 'Atualizando para a versão mais nova…'; } catch (e) {}
+  /* Barra de carregamento (pedido 022 item 1, aprovada em 13/12/2026): frase B, enche por etapas.
+     0-15% conferindo a versao; 15-90% buscando a tela (sobe aos poucos); 100% ao abrir. Nunca passa de 90% antes de a tela chegar. */
+  var BARRA = null;
+  function barraIniciar(atualizando) {
+    if (!document.body) return;
+    document.body.innerHTML = '<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f5f7;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box">' +
+      '<div style="text-align:center;width:100%;max-width:300px;color:#1f3a5f">' +
+      '<p style="font-size:16px;margin:0 0 12px">Preparando tudo para você…</p>' +
+      '<div style="height:8px;border-radius:4px;background:#e1e6ec;overflow:hidden"><div id="gas-fio" style="height:100%;width:0;border-radius:4px;background:#1f3a5f;transition:width .5s ease"></div></div>' +
+      '<p id="gas-pct" style="color:#4f5d6b;font-size:14px;margin:8px 0 0">0%</p>' +
+      '<p id="gas-et" style="color:#4f5d6b;font-size:14px;margin:2px 0 0;min-height:20px"></p></div></div>';
+    BARRA = { p: 0, t0: Date.now(), atualizando: !!atualizando, timer: null };
+    barraPor(5, 'Conferindo a versão…');
+    BARRA.timer = setInterval(function () {
+      if (!BARRA) return;
+      var alvo = BARRA.p < 15 ? 15 : 90;
+      barraPor(BARRA.p + (alvo - BARRA.p) * 0.12);
+      if (Date.now() - BARRA.t0 > 4000) barraTexto('Está demorando um pouco mais que o normal. Já já abre.');
+    }, 300);
+  }
+  function barraPor(p, texto) {
+    if (!BARRA) return;
+    BARRA.p = Math.min(p, 100);
+    var f = document.getElementById('gas-fio'), c = document.getElementById('gas-pct');
+    if (f) f.style.width = BARRA.p + '%';
+    if (c) c.textContent = Math.round(BARRA.p) + '%';
+    if (texto !== undefined) barraTexto(texto);
+  }
+  function barraTexto(t) { var e = document.getElementById('gas-et'); if (e) e.textContent = t; }
+  function barraEtapaVersao(atualizando) {
+    barraPor(15, atualizando ? 'Atualizando para a versão mais nova…' : '');
+  }
+  function barraFim(depois) {
+    if (!BARRA) { depois(); return; }
+    clearInterval(BARRA.timer);
+    barraPor(100, '');
+    setTimeout(function () { BARRA = null; depois(); }, 250);
   }
   function carregar() {
     var o = lerCacheObj();
     var busca = chamar('__pagina', []);
     if (!o) {
+      barraIniciar(false);
       Promise.all([busca, lerVersao()]).then(function (r) {
         var html = preparar(r[0]);
         gravarCache(html, r[1]);
-        mostrar(html);
-      }, function (e) { erroTela(e.message); });
+        barraFim(function () { mostrar(html); });
+      }, function (e) { BARRA && clearInterval(BARRA.timer); BARRA = null; erroTela(e.message); });
       return;
     }
     lerVersao().then(function (v) {
@@ -133,12 +169,13 @@
         busca.then(function (html) { gravarCache(preparar(html), v || o.v); }, function () {});
         return;
       }
-      avisoAtualizando();
+      barraIniciar(true);
+      barraEtapaVersao(true);
       busca.then(function (html) {
         html = preparar(html);
         gravarCache(html, v);
-        mostrar(html);
-      }, function () { mostrar(o.html); });
+        barraFim(function () { mostrar(html); });
+      }, function () { BARRA && clearInterval(BARRA.timer); BARRA = null; mostrar(o.html); });
     });
   }
 
