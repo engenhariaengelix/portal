@@ -307,7 +307,7 @@ function pendentes() {
 }
 function tela2() {
   var l = pendentes();
-  var h = '<h1>2. Relatório de ajuste</h1><p class="nota">Só os dias em que o ajuste é diferente do Secullum. O PDF vai com o papel timbrado da ENGELIX. A Janaína baixa e envia por e-mail ao Adriano.</p>';
+  var h = '<h1>2. Relatório de ajuste</h1><p class="nota">Só os dias em que o ajuste é diferente do Secullum. O PDF vai com o papel timbrado da ENGELIX.</p>';
   if (!S.sec) return h + '<p class="nota">Importe o PDF na aba 1 para começar.</p>';
   h += '<div class="linha"><button type="button" class="bt cheio" id="gerarpdf"' + (l.length ? '' : ' disabled') + '>Gerar PDF para o Adriano</button><span class="nota">' + (l.length ? l.length + ' dia(s) com ajuste' : 'Nenhum ajuste digitado ainda.') + '</span></div>';
   if (!l.length) return h;
