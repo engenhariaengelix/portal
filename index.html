@@ -1690,11 +1690,23 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (padrao && opcoes.indexOf(padrao) >= 0) s.value = padrao;
     return cadCampo(rot, s);
   }
-  function cadBotao(txt, fn) {
+  /* Pedido 048 (MOD-06): um código por envio; o mesmo conteúdo reenviado mantém o código e não duplica. */
+  function codigoEnvio(guarda, corpo) {
+    var conteudo = JSON.stringify(corpo);
+    if (guarda.conteudo !== conteudo) {
+      guarda.conteudo = conteudo;
+      guarda.id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    }
+    return guarda.id;
+  }
+  function cadBotao(txt, fn, espera) {
     var d = document.createElement('div'); d.className = 'det';
     var b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.textContent = txt;
     b.style.cssText = 'width:100%;min-height:48px;border-radius:6px;font-size:16px;font-weight:bold';
-    b.addEventListener('click', function () { b.disabled = true; fn(function () { b.disabled = false; }); });
+    b.addEventListener('click', function () {
+      b.disabled = true; if (espera) b.textContent = espera;
+      fn(function () { b.disabled = false; b.textContent = txt; });
+    });
     var er = document.createElement('div'); er.className = 'cad-erro'; er.id = 'cad-erro';
     d.appendChild(b); d.appendChild(er); $('cad-corpo').appendChild(d);
   }
@@ -2801,17 +2813,19 @@ nav.abas button.on::before{background:var(--az-claro)}
       usadas = (d.imoveis || []).map(function (x) { return x.sigla; }).filter(Boolean);
       if (f.obra.value) sugerir();
     }).catch(function () {});
+    var envioImovel = {};
     cadBotao('Cadastrar', function (liberar) {
       cadErro('');
       if (!ok.checked) { cadErro('Confira a sigla e marque a confirmação.'); liberar(); return; }
       var corpo = { acao: 'cadastrarImovel', token: TOKEN };
       for (var k in f) corpo[k] = f[k].value;
-      api(corpo).then(function () {
+      corpo.envio = codigoEnvio(envioImovel, corpo);
+      api(corpo).then(function (d) {
         try { localStorage.removeItem(CHAVE_LISTAS); } catch (e) {}
         detListas = null; ultimoResumo = 0;
-        cadFechar(); avisar('Imóvel cadastrado.');
+        cadFechar(); avisar(d && d.jaGravado ? 'Já gravado.' : 'Imóvel cadastrado.');
       }).catch(function (e) { cadTratar(e, liberar); });
-    });
+    }, 'Aguarde, gravando…');
   }
   function cadNovaTarefa() {
     cadTela('form');
@@ -2827,15 +2841,17 @@ nav.abas button.on::before{background:var(--az-claro)}
       f.responsavel = cadSelect('Responsável', L.responsaveis);
       f.apoio = cadSelect('Apoio', ['-'].concat(L.responsaveis));
       f.situacao = cadSelect('Situação inicial', L.situacoes, 'A iniciar');
+      var envioTarefa = {};
       cadBotao('Cadastrar', function (liberar) {
         cadErro('');
         var c = { acao: 'cadastrarTarefa', token: TOKEN };
         for (var k in f) c[k] = f[k].value;
-        api(c).then(function () {
+        c.envio = codigoEnvio(envioTarefa, c);
+        api(c).then(function (d) {
           ultimoResumo = 0; carregarTarefas();
-          cadFechar(); avisar('Tarefa cadastrada.');
+          cadFechar(); avisar(d && d.jaGravado ? 'Já gravado.' : 'Tarefa cadastrada.');
         }).catch(function (e) { cadTratar(e, liberar); });
-      });
+      }, 'Aguarde, gravando…');
     }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
   }
   $('fechar-cad').addEventListener('click', cadFechar);
@@ -2864,7 +2880,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function detTemPend() { return Object.keys(PEND).length > 0; }
   function detBotoes() {
     $('salvar-tarefa').disabled = DET_GRAVANDO || !detTemPend();
-    $('salvar-tarefa').textContent = DET_GRAVANDO ? 'Salvando…' : 'Salvar';
+    $('salvar-tarefa').textContent = DET_GRAVANDO ? 'Aguarde, gravando…' : 'Salvar';
     $('fechar-tarefa').disabled = DET_GRAVANDO;
     $('fechar-tarefa').textContent = DET_SAIR ? 'Sair sem salvar' : 'Fechar';
   }
@@ -2901,8 +2917,8 @@ nav.abas button.on::before{background:var(--az-claro)}
     DET_ORDEM.forEach(function (c) {
       if (!PEND.hasOwnProperty(c[0])) return;
       if (c[0] !== 'revisao') { fila.push({ chave: c[0], campo: c[1], extra: { valor: PEND[c[0]] } }); return; }
-      var passo = PEND.revisao > 0 ? 1 : -1;
-      for (var i = 0; i < Math.abs(PEND.revisao); i++) fila.push({ chave: 'revisao', campo: 'Revisao', extra: { delta: passo } });
+      /* Pedido 048: manda o número final e o anterior (um envio só; repetir não soma de novo). */
+      fila.push({ chave: 'revisao', campo: 'Revisao', extra: { valor: detRevTexto(), anterior: x.revisao || '', delta: PEND.revisao > 0 ? 1 : -1 } });
     });
     DET_GRAVANDO = true; DET_SAIR = false; $('det-aviso').textContent = '';
     box.classList.add('salvando'); detBotoes();
@@ -2914,21 +2930,33 @@ nav.abas button.on::before{background:var(--az-claro)}
       if (DET === x) {
         detMontar(detListas);
         if (erro) $('det-aviso').textContent = 'Não salvou tudo. ' + (erro.message || '') + ' O que falta continua na tela: toque em Salvar de novo.';
+        if (erro && /lista mudou|revis\u00e3o mudou/i.test(erro.message || '')) detReler(x);
       }
       if (!erro) avisar('Salvo.');
     }
     (function proximo() {
       var item = fila.shift();
       if (!item) { fim(); return; }
-      var corpo = { acao: 'editarTarefa', token: TOKEN, linha: x.linha, campo: item.campo };
+      var corpo = { acao: 'editarTarefa', token: TOKEN, linha: x.linha, codigo: x.codigo, campo: item.campo };
       for (var k in item.extra) corpo[k] = item.extra[k];
       api(corpo).then(function (d) {
         x[item.chave] = (item.campo === 'Observacao') ? corpo.valor : d.valor;
-        if (item.chave === 'revisao') { PEND.revisao -= item.extra.delta; if (!PEND.revisao) delete PEND.revisao; }
-        else delete PEND[item.chave];
+        delete PEND[item.chave];
         proximo();
       }).catch(fim);
     })();
+  }
+  /* Pedido 048: a lista mudou na planilha; acha a tarefa pelo código sem perder o que foi digitado. */
+  function detReler(x) {
+    if (!x.codigo) return;
+    api({ acao: ABA_ATUAL === 'todas' ? 'todasTarefas' : 'tarefas', token: TOKEN }).then(function (d) {
+      if (DET !== x || $('folha-tarefa').hidden) return;
+      var t = (d.tarefas || []).filter(function (y) { return y.codigo === x.codigo; })[0];
+      if (!t) { $('det-aviso').textContent = 'Esta tarefa não está mais na lista.'; return; }
+      x.linha = t.linha; x.revisao = t.revisao;
+      detMontar(detListas);
+      $('det-aviso').textContent = 'A lista foi atualizada. O que você digitou foi mantido: confira e toque em Salvar.';
+    }).catch(function () {});
   }
   function detSelect(valor, opcoes, chaveX, original) {
     var s = document.createElement('select');
@@ -3002,7 +3030,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       s.addEventListener('click', function () {
         s.disabled = true;
         var x = DET;
-        api({ acao: 'excluirTarefa', token: TOKEN, linha: x.linha, obra: x.obra, tarefa: x.tarefa }).then(function () {
+        api({ acao: 'excluirTarefa', token: TOKEN, linha: x.linha, codigo: x.codigo, obra: x.obra, tarefa: x.tarefa }).then(function () {
           $('folha-tarefa').hidden = true; avisar('Tarefa excluída.');
           ultimoResumo = 0; carregarTarefas();
           if (ABA_ATUAL === 'todas') { ultimaTodas = 0; carregarTodas(); }
@@ -3246,14 +3274,48 @@ nav.abas button.on::before{background:var(--az-claro)}
     c.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 240)) + 'px';
     c.hidden = false;
   }
+  /* Pedido 048 (MOD-01 F): a cor só muda depois da confirmação do servidor. */
+  var PINTANDO = false;
+  function barraPintura() {
+    var v = $('pintura'); if (v) v.remove();
+    v = document.createElement('div'); v.id = 'pintura'; v.setAttribute('role', 'status');
+    v.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;width:280px;max-width:90vw;box-sizing:border-box;padding:12px;background:#fff;border:1px solid #c4ccd6;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.18);font:14px "Arial Narrow","Archivo Narrow",Arial,sans-serif;color:#1f3a5f;text-align:center';
+    var t = document.createElement('div'); t.textContent = 'Aguarde, pintando…';
+    var f = document.createElement('div'); f.style.cssText = 'margin-top:8px;height:8px;background:#f4f5f7;border-radius:8px;overflow:hidden';
+    var b = document.createElement('div'); b.style.cssText = 'height:100%;width:8%;background:#1f3a5f;transition:width .2s';
+    f.appendChild(b); v.appendChild(t); v.appendChild(f); document.body.appendChild(v);
+    var w = 8;
+    var passo = setInterval(function () { w += (90 - w) * 0.08; b.style.width = w + '%'; }, 200);
+    var lento = setTimeout(function () { t.textContent = 'O servidor está lento. Continuo tentando.'; }, 10000);
+    function parar() { clearInterval(passo); clearTimeout(lento); }
+    return {
+      fim: function () { parar(); v.remove(); },
+      erro: function (msg) {
+        parar(); f.remove();
+        v.style.borderColor = '#b03a2e'; v.style.color = '#b03a2e';
+        t.textContent = msg + ' A cor não mudou. Toque para fechar.';
+        v.addEventListener('click', function () { v.remove(); });
+      }
+    };
+  }
   function aplicarCor(cor) {
     if (!ALVO || !RESUMO) return;
-    var cel = RESUMO.disciplinas[ALVO.d].linhas[ALVO.l].c[ALVO.o], antiga = cel.c;
+    var cel = RESUMO.disciplinas[ALVO.d].linhas[ALVO.l].c[ALVO.o];
     fecharCores();
-    if (antiga === cor) return;
-    cel.c = cor; gravarResumo(); desenharResumo();
-    api({ acao: 'resumoCor', token: TOKEN, linha: cel.n, cor: cor }).catch(function (e) {
-      cel.c = antiga; gravarResumo(); desenharResumo(); tratarErro(e);
+    if (PINTANDO || cel.c === cor) return;
+    PINTANDO = true;
+    var barra = barraPintura();
+    api({ acao: 'resumoCor', token: TOKEN, linha: cel.n, codigo: cel.k, cor: cor }).then(function () {
+      PINTANDO = false; barra.fim();
+      (RESUMO ? RESUMO.disciplinas : []).forEach(function (d) {
+        d.linhas.forEach(function (l) { l.c.forEach(function (y) { if (y && (cel.k ? y.k === cel.k : y === cel)) y.c = cor; }); });
+      });
+      gravarResumo(); desenharResumo();
+    }, function (e) {
+      PINTANDO = false;
+      if (e && e.message === 'SESSAO_INVALIDA') { barra.fim(); tratarErro(e); return; }
+      barra.erro(e && e.message ? e.message : 'Não foi possível pintar.');
+      carregarResumo();
     });
   }
   $('painel-resumo').addEventListener('click', function (ev) {
