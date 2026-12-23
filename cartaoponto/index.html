@@ -90,9 +90,11 @@ main{padding-bottom:120px}
   .folha{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 @media (max-width:820px){main{padding:14px 14px 120px}.linha{gap:8px}}
+  .no-portal header{display:none}
 </style>
 </head>
 <body>
+<script>if (window.parent !== window) document.documentElement.classList.add('no-portal');</script>
 <header><strong>Cartão ponto</strong><span id="quem" class="quem" style="color:#cfe0f5"></span></header>
 <main id="raiz"><p>Carregando…</p></main>
 <div id="salvarbarra" hidden><div id="errosalvar" hidden></div><div class="sl"><span id="contador"></span><button type="button" class="bt cheio" id="bsalvar">Salvar</button></div><div id="progresso" hidden><i></i></div></div>
@@ -449,6 +451,7 @@ function salvar() {
     .then(function () { S.salvando = false; progresso(false); travarCampos(false); barraSalvar(); });
 }
 function travarCampos(t) { [].forEach.call(document.querySelectorAll('input.aj,input.obs,[data-imp],#encerrar'), function (i) { if (t) { i.dataset.antes = i.disabled ? '1' : ''; i.disabled = true; } else if (i.dataset.antes !== undefined) i.disabled = i.dataset.antes === '1'; }); }
+window.engelixNaoSalvo = function () { return !!naoSalvas(); };
 window.addEventListener('beforeunload', function (e) { if (naoSalvas()) { e.preventDefault(); e.returnValue = ''; } });
 function formatarHora(v) {
   v = String(v || '').replace(/[^\d:]/g, '');
