@@ -103,6 +103,7 @@ main{padding-bottom:120px}
 <div id="impressao"></div>
 <script src="vendor/pdf.min.js"></script>
 <script src="secullum.js"></script>
+<script src="../gas-shim.js?v=7"></script>
 <script>
 (function () {
 'use strict';
@@ -130,7 +131,7 @@ var min = Secullum.min;
 var TOKEN = '';
 try { var ses = JSON.parse(localStorage.getItem('engelix_sessao') || 'null'); if (ses && ses.token) TOKEN = ses.token; } catch (e) {}
 function post(url, corpo) {
-  return fetch(url, { method: 'POST', body: JSON.stringify(corpo) }).then(function (r) { return r.json(); }, function () { throw new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.'); });
+  return GAS.ligar(url, corpo, corpo.acao || corpo.fn);
 }
 function api(acao, extra) {
   var o = { acao: acao, token: TOKEN }; for (var k in (extra || {})) o[k] = extra[k];
@@ -593,7 +594,11 @@ function gerarPdf() {
   });
 }
 
-if (TOKEN) api('sessao').then(function (s) { $('quem').textContent = s && s.usuario ? s.usuario.nome : ''; }).catch(function () {});
+if (TOKEN) {
+  var folha = GAS.folha('o Cartão ponto');
+  api('sessao').then(function (s) { $('quem').textContent = s && s.usuario ? s.usuario.nome : ''; folha.pronto(); })
+    .catch(function (e) { if (/conex|servidor/i.test(e && e.message || '')) folha.falha(); else { folha.parar(); var el = document.getElementById('eng-folha'); if (el) el.remove(); } });
+}
 desenhar();
 })();
 </script>
