@@ -61,6 +61,8 @@
   }
   var LENTOS = 0;
   function avisoDemora() {
+    /* só para o que a pessoa acabou de tocar: atualização em segundo plano não escurece a tela */
+    if (Date.now() - ULTIMO_TOQUE > 3000) return function () {};
     var contou = false, t = setTimeout(function () {
       if (!document.body) return;
       contou = true; LENTOS++;

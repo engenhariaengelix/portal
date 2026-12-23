@@ -180,6 +180,9 @@ button.tarefa{width:100%;background:none;border:0;border-top:1px solid #e1e6ec;p
 @media (min-width:700px){.sis-topo{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-left:24px;padding-right:24px}
 .sis-bt{width:150px}.sis-e{justify-self:start}.sis-c{justify-self:center}.sis-d{justify-self:end}}
 .sis-nome{flex:0 0 auto;background:#fff;border-bottom:1px solid #cdd5e0;color:#1f3a5f;font-family:'Arial Narrow',Arial,sans-serif;font-size:20px;font-weight:700;padding:8px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aviso-confirma{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Arial Narrow',Arial,sans-serif;color:#1f3a5f}
+#aviso-confirma .as-caixa{border:0}
+#aviso-confirma .ac-sim{background:#1f3a5f;color:#fff}
 #aviso-sujo{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Arial Narrow',Arial,sans-serif;color:#1f3a5f}
 #aviso-sujo[hidden]{display:none}
 .as-caixa{background:#fff;border:2px solid #1f3a5f;border-radius:16px;padding:20px;width:100%;max-width:420px}
@@ -780,7 +783,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 <div id="pto-janela" role="alert" hidden><div id="pto-janela-txt"></div><button type="button" id="pto-janela-fechar">Fechar</button></div>
 <div id="aviso" role="status" hidden></div>
 
-<script src="gas-shim.js?v=8"></script>
+<script src="gas-shim.js?v=9"></script>
 <script>
 (function () {
   'use strict';
@@ -1025,7 +1028,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   /* Conferências e relatórios (Limpeza): tela só de leitura que usa uma chave do Diário e outra do Rastreio.
      Só aparece para quem tem os dois sistemas (pleno e administrativo01); o operacional não vê. */
   function telaConferencias_() {
-    return Promise.all(['diario', 'rastreio'].map(function (id) { return api({ acao: 'abrir', token: TOKEN, id: id }); })).then(function (r) {
+    return Promise.all(['diario', 'rastreio'].map(obterChave)).then(function (r) {
       var k = r.map(function (d) { var m = String((d && d.url) || '').match(/[?&]chave=([^&#]+)/); return m ? m[1] : ''; });
       return { url: 'conferencias/?cd=' + k[0] + '&cr=' + k[1] };
     });
@@ -1037,6 +1040,37 @@ nav.abas button.on::before{background:var(--az-claro)}
         l.unshift({ id: 'conferencias', nome: 'Conferências e relatórios', icone: 'conferencias', descricao: 'Diário, rastreador e diesel' });
     });
     return secoes;
+  }
+
+  /* MOD-41: a chave de abertura é pedida enquanto a pessoa está no menu, fica só na memória e é renovada a cada 150 s
+     (no servidor ela vale 5 minutos e serve uma vez). */
+  var CHAVES = {}, CHAVE_DURA = 150 * 1000, ULTIMO_USO = Date.now(), relogioChaves = 0;
+  ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { ULTIMO_USO = Date.now(); }, true); });
+  function pedirAbrir_(id) { return api({ acao: 'abrir', token: TOKEN, id: id }); }
+  function obterChave(id) {
+    var c = CHAVES[id]; delete CHAVES[id];
+    if (c && c.tk === TOKEN && (Date.now() - c.t) < CHAVE_DURA) return c.p.then(function (d) { return d; }, function () { return pedirAbrir_(id); });
+    return pedirAbrir_(id);
+  }
+  function pedirChaves() {
+    if (!TOKEN || sisAberto || document.hidden || Date.now() - ULTIMO_USO > 5 * 60 * 1000) return;
+    var sec = secaoAtual(), ids = {};
+    (sec ? sec.sistemas : []).forEach(function (s) {
+      if (s.externo || s.emConstrucao || frameValido(FR[s.id])) return;
+      if (s.id === 'conferencias') { ids.diario = 1; ids.rastreio = 1; }
+      else if (TELAS_GITHUB[s.id] && !(s.id === 'controle' && !EH_CLIENTE)) ids[s.id] = 1;
+    });
+    Object.keys(ids).forEach(function (id) {
+      var c = CHAVES[id];
+      if (c && c.tk === TOKEN && (Date.now() - c.t) < CHAVE_DURA) return;
+      var p = pedirAbrir_(id);
+      CHAVES[id] = { p: p, t: Date.now(), tk: TOKEN };
+      p.catch(function () { if (CHAVES[id] && CHAVES[id].p === p) delete CHAVES[id]; });
+    });
+  }
+  function agendarChaves() {
+    setTimeout(pedirChaves, 600);
+    if (!relogioChaves) relogioChaves = setInterval(pedirChaves, 30 * 1000);
   }
 
   function frameValido(o) {
@@ -1055,6 +1089,20 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (doApp(o, 'engelixNaoSalvo')) return naoSalvo(o);
     var r = doApp(o, 'engelixDigitou'); return !!(r && r.v);
   }
+  /* MOD-25: janela de confirmação do próprio app (no lugar da do navegador). */
+  function confirmarApp(titulo, texto) {
+    return new Promise(function (resolver) {
+      var f = document.createElement('div'); f.id = 'aviso-confirma'; f.setAttribute('role', 'alertdialog'); f.setAttribute('aria-modal', 'true');
+      f.innerHTML = '<div class="as-caixa"><div class="as-titulo"></div><div class="as-texto"></div><div class="as-botoes"><button type="button" class="ac-nao">Cancelar</button><button type="button" class="ac-sim">Confirmar</button></div></div>';
+      f.querySelector('.as-titulo').textContent = titulo;
+      f.querySelector('.as-texto').textContent = texto;
+      function fim(v) { f.remove(); resolver(v); }
+      f.querySelector('.ac-nao').onclick = function () { fim(false); };
+      f.querySelector('.ac-sim').onclick = function () { fim(true); };
+      document.body.appendChild(f);
+      f.querySelector('.ac-nao').focus();
+    });
+  }
   var avisoAcao = null;
   function avisarSujo(sair) { avisoAcao = sair; $('aviso-sujo').hidden = false; $('as-ficar').focus(); }
   function fecharAviso() { avisoAcao = null; $('aviso-sujo').hidden = true; }
@@ -1069,7 +1117,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (frameValido(o) || (o && o.url && protegido(o))) return Promise.resolve(o);
     if (o && o.pendente) return o.pendente;
     if (!o) o = criarFrame(s);
-    o.pendente = (s.id === 'conferencias' ? telaConferencias_() : s.id === 'cartaoponto' ? Promise.resolve({ url: 'cartaoponto/' }) : s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' + (s.__tela ? '?tela=' + s.__tela : '') }) : api({ acao: 'abrir', token: TOKEN, id: s.id }).then(telaNoGithub_(s.id))).then(function (d) {
+    o.pendente = (s.id === 'conferencias' ? telaConferencias_() : s.id === 'cartaoponto' ? Promise.resolve({ url: 'cartaoponto/' }) : s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' + (s.__tela ? '?tela=' + s.__tela : '') }) : obterChave(s.id).then(telaNoGithub_(s.id))).then(function (d) {
       o.url = d.url;
       o.t = Date.now();
       o.pendente = null;
@@ -1092,6 +1140,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       if (FR[k].el.parentNode) FR[k].el.parentNode.removeChild(FR[k].el);
     });
     FR = {};
+    CHAVES = {};
     preIniciada = false;
   }
 
@@ -1246,6 +1295,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       });
       g.appendChild(b);
     });
+    agendarChaves();
   }
 
   function montarTroca() {
@@ -2364,7 +2414,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       var y = $('cad-corpo').scrollTop;
       desenharFeriados(d);
       $('cad-corpo').scrollTop = y;
-    }).catch(function (e) { if (botao) botao.disabled = false; cadTratar(e); });
+    }).catch(function (e) { if (botao) { botao.disabled = false; botao.style.opacity = ''; } cadTratar(e); });
   }
   function ferChave(ligado, rotulo) {
     var b = pel('button', 'display:block;margin:0 auto;width:48px;height:36px;padding:0;border:0;background:none;cursor:pointer');
@@ -2404,16 +2454,18 @@ nav.abas button.on::before{background:var(--az-claro)}
       cols.forEach(function (g) {
         var ligado = !!x.g[g[0]], b = ferChave(ligado, g[1] + ' em ' + p[2] + '/' + p[1]);
         b.addEventListener('click', function () {
-          if (!ligado && !window.confirm('Marcar ' + p[2] + '/' + p[1] + ' como folga (' + g[1] + ')? O pessoal será avisado.')) return;
-          b.ferPor(!ligado);
-          feriadoSalvar({ op: 'chave', data: x.data, nome: x.nome, grupos: [g[0]], ligado: !ligado }, b);
+          var dia = p[2] + '/' + p[1];
+          confirmarApp(ligado ? 'Desmarcar folga?' : 'Marcar folga?', ligado ? 'Desmarcar a folga de ' + dia + ' (' + g[1] + ')?' : 'Marcar ' + dia + ' como folga (' + g[1] + ')? O pessoal será avisado.').then(function (sim) {
+            /* a chave só muda quando o servidor confirma (a lista é redesenhada com a resposta) */
+            if (sim) { b.style.opacity = '.5'; feriadoSalvar({ op: 'chave', data: x.data, nome: x.nome, grupos: [g[0]], ligado: !ligado }, b); }
+          });
         });
         l.appendChild(b);
       });
       if (x.tipo === 'extra' && editor) {
         var r = pel('button', 'display:block;padding:4px 0;border:0;background:none;color:#c62828;font-size:14px;text-decoration:underline;cursor:pointer', 'Remover');
         r.type = 'button';
-        r.addEventListener('click', function () { if (window.confirm('Remover a folga de ' + p[2] + '/' + p[1] + '?')) feriadoSalvar({ op: 'remover', data: x.data }, r); });
+        r.addEventListener('click', function () { confirmarApp('Remover folga?', 'Remover a folga de ' + p[2] + '/' + p[1] + '?').then(function (sim) { if (sim) feriadoSalvar({ op: 'remover', data: x.data }, r); }); });
         info.appendChild(r);
       }
       tab.appendChild(l);
@@ -3166,7 +3218,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function editando() {
     var a = document.activeElement;
     if (EDITANDO || PINTANDO || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
-    return ['folha-senha', 'folha-tarefa', 'folha-cad', 'aviso-sujo'].some(function (id) { var e = $(id); return e && !e.hidden; }) ||
+    return ['folha-senha', 'folha-tarefa', 'folha-cad', 'aviso-sujo', 'aviso-confirma'].some(function (id) { var e = $(id); return e && !e.hidden; }) ||
       !!document.querySelector('.ms-lista:not([hidden])');
   }
   function atualizarDados() {
