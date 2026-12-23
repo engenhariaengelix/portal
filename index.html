@@ -36,7 +36,6 @@ h2{margin:0;font-size:18px;color:#222}
 .vazio{font-size:14px;color:#4f5d6b;text-align:center;padding:16px 0;grid-column:1 / -1}
 .nome{min-height:44px;border-radius:6px;border:1px solid #c4ccd6;background:#fff;color:#222;font-size:15px;text-align:left;padding:0 14px}
 .nome.sel{border:2px solid #1f3a5f;background:#e8edf3;color:#1f3a5f;font-weight:bold}
-.dica{margin:6px 0 0;font-size:12px;color:#1f3a5f;min-height:16px}
 .link-cliente{align-self:center;background:none;border:0;color:#1f3a5f;font-size:14px;text-decoration:underline;padding:8px 12px}
 .campo{display:flex;align-items:center;border:1px solid #c4ccd6;border-radius:6px;min-height:44px;padding:0 6px 0 14px;gap:8px}
 .campo input{flex:1;min-width:0;border:0;outline:0;font-size:16px;background:transparent;color:#222}
@@ -555,7 +554,6 @@ nav.abas button.on::before{background:var(--az-claro)}
       <div class="campo">
         <input id="usuario" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next">
       </div>
-      <p class="dica" id="dica"></p>
     </div>
     <div id="bloco-cliente-sel" hidden>
       <div style="font-size:16px;font-weight:bold;color:#1f3a5f">Acesso de cliente</div>
@@ -843,9 +841,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
 
   /* ---------- LOGIN ---------- */
-  var listaNomes = [];     // equipe (quem digita o nome)
   var modoCliente = false;
-  var promessaNomes = null;
 
   function mostrarErroLogin(msg) {
     $('erro').textContent = msg;
@@ -856,23 +852,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
 
-  function acharNome(txt) {
-    var alvo = norm(txt);
-    if (!alvo) return '';
-    for (var i = 0; i < listaNomes.length; i++) if (norm(listaNomes[i]) === alvo) return listaNomes[i];
-    return '';
-  }
-
-  function atualizarDica() {
-    var n = acharNome($('usuario').value);
-    $('dica').textContent = n ? '✓ ' + n : '';
-  }
-
-  function corrigirCampo() {
-    var n = acharNome($('usuario').value);
-    if (n) $('usuario').value = n;
-    atualizarDica();
-  }
+  function nomeDigitado() { return $('usuario').value.replace(/\s+/g, ' ').trim(); }
 
   function definirModoCliente(sim) {
     modoCliente = sim;
@@ -885,31 +865,10 @@ nav.abas button.on::before{background:var(--az-claro)}
     $(sim ? 'senha' : 'usuario').focus();
   }
 
-  function montarNomes(dados) {
-    var vistos = {}, clientes = dados.clientes || [];
-    listaNomes = [];
-    (dados.grupos || []).forEach(function (g) {
-      g.nomes.forEach(function (n) {
-        if (clientes.indexOf(n) < 0 && !vistos[n]) { vistos[n] = true; listaNomes.push(n); }
-      });
-    });
-    corrigirCampo();
-  }
-
-  function carregarNomes() {
-    promessaNomes = api({ acao: 'nomes' }).then(montarNomes).catch(function (e) {
-      promessaNomes = null;
-      throw e;
-    });
-    promessaNomes.catch(function () {});
-    return promessaNomes;
-  }
-
   function mostrarLogin(msg) {
     modoCliente = false;
     $('sou-cliente').textContent = 'Sou cliente';
     $('usuario').value = '';
-    $('dica').textContent = '';
     $('bloco-usuario').hidden = false;
     $('bloco-cliente-sel').hidden = true;
     $('senha').value = '';
@@ -918,12 +877,9 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (msg) mostrarErroLogin(msg);
     $('tela-app').hidden = true;
     $('tela-login').hidden = false;
-    carregarNomes();
   }
 
   $('sou-cliente').addEventListener('click', function () { definirModoCliente(!modoCliente); });
-  $('usuario').addEventListener('input', atualizarDica);
-  $('usuario').addEventListener('blur', corrigirCampo);
 
   $('form-login').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -932,15 +888,14 @@ nav.abas button.on::before{background:var(--az-claro)}
     $('erro').hidden = true;
     btn.disabled = true;
     btn.textContent = 'Entrando…';
-    var pronto = modoCliente ? Promise.resolve() : (promessaNomes || carregarNomes());
+    var pronto = Promise.resolve(); // MOD-12: sem lista de nomes; o servidor confere o nome digitado
     pronto.then(function () {
       if (modoCliente) {
         if (!$('senha').value) throw new Error('Digite a senha.');
         return api({ acao: 'entrarCliente', senha: $('senha').value, aparelho: aparelho() });
       }
-      var nome = acharNome($('usuario').value);
-      if (!nome) throw new Error($('usuario').value.trim() ? 'Usuário não encontrado.' : 'Digite seu usuário.');
-      $('usuario').value = nome;
+      var nome = nomeDigitado();
+      if (!nome) throw new Error('Digite seu usuário.');
       return api({ acao: 'entrar', nome: nome, senha: $('senha').value, aparelho: aparelho() });
     }).then(function (d) {
       TOKEN = d.token;
@@ -1667,7 +1622,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     var e = ((u && u.empresas) || []).filter(function (x) { return x.id === 'engenharia'; })[0];
     return e ? e.papel : '';
   }
-  function ehGestor() { return PAPEL_ENG === 'pleno' || PAPEL_ENG === 'gerencia'; }
+  function ehGestor() { return PAPEL_ENG === 'pleno'; }
   var PLENO_LIMP = false;
   function plenoLimp(u) { return ((u && u.empresas) || []).some(function (x) { return x.id === 'limpeza' && x.papel === 'pleno'; }); }
   function temAdmin() { return PAPEL_ENG === 'pleno' || PLENO_LIMP; }
@@ -2977,7 +2932,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     $('det-titulo').textContent = x.tarefa;
     var papel = L ? L.papel : '';
     var pleno = papel === 'pleno';
-    var basico = !!L && (pleno || papel === 'gerencia' || papel === 'operacional');
+    var basico = !!L && (pleno || papel === 'operacional');
     if (x.papel) detLinha('Seu papel', detTexto(x.papel === 'resp' ? 'Responsável' : 'Apoio'));
     if (pleno) {
       detLinha('Obra', detSelect(detValor('obra'), L.obras, 'obra', x.obra));
@@ -3014,7 +2969,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       ta.addEventListener('input', function () { detMudar('obs', ta.value, x.obs || ''); });
       detLinha('Observação', ta);
     } else detSomenteLer('Observação', x.obs);
-    if (papel === 'pleno' || papel === 'gerencia') detExcluir();
+    if (papel === 'pleno') detExcluir();
     $('salvar-tarefa').hidden = !basico;
     detBotoes();
   }
@@ -3206,7 +3161,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function podeEditarCel(cel) {
     var p = RESUMO && RESUMO.papel;
-    return p === 'pleno' || p === 'gerencia' || (p === 'operacional' && cel && cel.e === 1);
+    return p === 'pleno' || (p === 'operacional' && cel && cel.e === 1);
   }
   /* Resumo: situação e, embaixo em cinza, a revisão (ex.: Rev 01), inclusive Rev 00 */
   function situacaoRev(cel, vazio) {
@@ -3665,7 +3620,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   $('form-senha').addEventListener('submit', function (e) {
     e.preventDefault();
     var nova = $('sn-nova').value;
-    if (nova.length < 4) { erroSenha('A nova senha precisa ter pelo menos 4 caracteres.'); return; }
+    if (nova.length < 8) { erroSenha('A nova senha precisa ter pelo menos 8 caracteres.'); return; }
     if (/\s/.test(nova)) { erroSenha('A senha não pode ter espaços.'); return; }
     if (nova !== $('sn-nova2').value) { erroSenha('As duas senhas novas não são iguais.'); return; }
     $('sn-salvar').disabled = true;
@@ -3686,7 +3641,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   });
 
   $('esqueci').addEventListener('click', function () {
-    var nome = acharNome($('usuario').value);
+    var nome = nomeDigitado();
     if (modoCliente || !nome) { mostrarErroLogin('Digite seu usuário acima e toque em "Esqueci minha senha".'); return; }
     $('esqueci').disabled = true;
     api({ acao: 'esqueciSenha', nome: nome }).then(function (d) {
