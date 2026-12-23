@@ -88,15 +88,21 @@ h3{font-size:16px;color:#1f3a5f;margin:6px 0}
  #folha .timbre img{max-height:50px;max-width:220px}
 }
  body.no-portal>header{display:none}
+
+.eng-carga{text-align:center}
+.eng-carga::before{content:"";display:block;width:min(280px,80%);height:8px;margin:0 auto 8px;border-radius:8px;background:linear-gradient(#1f3a5f,#1f3a5f) 0 0/8% 100% no-repeat #e3e8ef;animation:engcarga 9s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes engcarga{to{background-size:90% 100%}}
 </style>
 </head>
 <body>
 <header><button id="voltar" type="button">&#8592; Voltar</button><b id="titulo">Conferências e relatórios</b><button id="casa" type="button" aria-label="Voltar ao portal">&#8962;</button></header>
 <div id="corpo"><nav id="lista"></nav><main id="rel"><p class="nota">Escolha um relatório na lista.</p></main></div>
 <div id="folha"></div>
+<script src="../gas-shim.js?v=7"></script>
 <script>
 (function () {
 'use strict';
+var folhaAbrir = window.GAS && GAS.folha('as Conferências');
 var API = {
   diario: 'https://script.google.com/macros/s/AKfycbx5oHuT4nLMg86096G30nAGHaWAPaZ3O9t-EmGRA64M5S2xkRge7yxLsf96F89NthOu/exec',
   rastreio: 'https://script.google.com/macros/s/AKfycbwcWaHNEDZ-2PuB-Ja0ZUjvneXBzdSchGTdbR04jCsGNeJQUPEMBcKBOQ-7LfRqq1zP/exec'
@@ -125,6 +131,7 @@ function entrar(app, chave) {
 var pronto = Promise.all([entrar('diario', qs.get('cd')), entrar('rastreio', qs.get('cr'))]).then(function () {
   if (qs.get('cd') || qs.get('cr')) try { history.replaceState(null, '', location.pathname); } catch (e) {}
 });
+pronto.then(function () { if (folhaAbrir) folhaAbrir.pronto(); });
 var LOGO = '';
 chamar('diario', 'obterLogo').then(function (s) { LOGO = s; }).catch(function () {});
 
@@ -541,7 +548,7 @@ function cpModelo() {
   });
 }
 function carregarCP() {
-  var meu = ++pedido; modelo = null; dados = null; desenhar('Carregando…');
+  var meu = ++pedido; modelo = null; dados = null; desenhar('Preparando tudo para você…');
   var ini = CPS.meses ? Promise.resolve() : cpApi('cartaoPonto').then(function (r) { CPS.meses = r.meses; });
   ini.then(function () {
     if (!CPS.meses.length) throw new Error('Nenhum mês encerrado ainda. Encerre a conferência no app Cartão ponto.');
@@ -555,7 +562,7 @@ function carregarCP() {
 }
 function desenharCP(msg, erro) {
   var r = REL[atual], h = '<h1>' + r.t + '</h1>';
-  if (msg) { $('rel').innerHTML = h + '<p class="nota' + (erro ? ' erro' : '') + '">' + esc(msg) + '</p>' + (erro ? '<button type="button" class="b" id="denovo">Tentar de novo</button>' : ''); return; }
+  if (msg) { $('rel').innerHTML = h + '<p class="nota' + (erro ? ' erro' : ' eng-carga') + '">' + esc(msg) + '</p>' + (erro ? '<button type="button" class="b" id="denovo">Tentar de novo</button>' : ''); return; }
   var anos = [], v = {}; CPS.meses.forEach(function (m) { var a = m.mes.slice(0, 4); if (!v[a]) { v[a] = 1; anos.push(a); } });
   var doAno = CPS.meses.filter(function (m) { return m.mes.slice(0, 4) === CPS.ano; });
   var fus = CPS.dados.funcionarios.map(function (f) { return f.nome; });
@@ -598,7 +605,7 @@ function abrir(id) {
 function carregar() {
   var r = REL[atual], meu = ++pedido;
   if (r.cp) { pedido--; return carregarCP(); }
-  modelo = null; dados = null; desenhar('Carregando…');
+  modelo = null; dados = null; desenhar('Preparando tudo para você…');
   pronto.then(function () {
     if (r.load) return r.load();
     var app = r.fonte ? 'rastreio' : 'diario';
@@ -647,7 +654,7 @@ function desenhar(msg, erro) {
   });
   h += '</div>';
   modelo = null;
-  if (msg) h += '<p class="nota' + (erro ? ' erro' : '') + '">' + esc(msg) + '</p>' + (erro ? '<button type="button" class="b" id="denovo">Tentar de novo</button>' : '');
+  if (msg) h += '<p class="nota' + (erro ? ' erro' : ' eng-carga') + '">' + esc(msg) + '</p>' + (erro ? '<button type="button" class="b" id="denovo">Tentar de novo</button>' : '');
   else {
     var base = r.fonte === 'nota' ? { linhas: filtrar(dados.linhas), fora: sel.placa.length ? [] : filtrar(dados.fora || []) } : filtrar(dados);
     modelo = r.m(base, sel, dados);
