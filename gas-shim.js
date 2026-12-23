@@ -20,9 +20,9 @@
   try { if (API && location.search) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
 
   /* ---------- MOD-20 e MOD-33: rede, avisos e barra de "salvando" ---------- */
-  var SEM_REDE = 'Parece que o seu aparelho está sem conexão com a internet. Por favor, verifique a conexão e tente novamente.';
-  var SERVIDOR = 'Tivemos um problema em nosso servidor e não conseguimos concluir agora. Pedimos desculpas pelo transtorno. Por favor, tente novamente em instantes. Se o problema continuar, avise a gerência.';
-  var DEMORA = 'O servidor está demorando mais do que o habitual para responder. Pedimos um pouco de paciência. Por favor, aguarde mais alguns instantes.';
+  var SEM_REDE = 'Você está sem internet. Confira a conexão e tente de novo.';
+  var SERVIDOR = 'Não conseguimos concluir agora. Tente de novo em instantes. Se continuar, avise a gerência.';
+  var DEMORA = 'Está demorando um pouco. Aguarde só mais um instante.';
   var LEITURA = /^(__pagina|sessao|abrir$|tarefas|notificacoes|resumo|perfil$|listar|obter|buscar|consultar)/;
   var ESCRITA = /^(salvar|salva[A-Z]|gravar|excluir|registrar|criar|adicionar|alterar|finalizar|importar)/;
   var ULTIMO_BOTAO = null, ULTIMO_TOQUE = 0;
@@ -34,24 +34,46 @@
   }
   ouvirBotoes();
   var CAIXA = "box-sizing:border-box;position:fixed;left:50%;transform:translateX(-50%);z-index:2147483646;width:min(360px,92vw);background:#fff;color:#1f3a5f;border-radius:12px;font:16px 'Arial Narrow',Arial,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);";
+  /* Avisos (23/12): sempre sobre fundo escurecido, caixa branca sem borda colorida. */
+  var MANTIDO = ' O que você digitou foi mantido.';
+  var GRAVA_DIGITADO = /^(salvar|salva[A-Z]|gravar|registrar|criar|adicionar|alterar)/;
+  function fundo(id, papel) {
+    var f = document.createElement('div'); f.id = id; f.setAttribute('role', papel);
+    f.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483645;background:rgba(0,0,0,.45)';
+    return f;
+  }
+  function temDigitado() {
+    return [].some.call(document.querySelectorAll('textarea, input:not([type]), input[type=text], input[type=number], input[type=email], input[type=tel], input[type=date], input[type=time]'), function (c) {
+      return c.value !== '' && !c.readOnly && !c.disabled && c.getClientRects().length && !/filtr|busca|pesquis/i.test((c.id || '') + ' ' + (c.placeholder || ''));
+    });
+  }
   function caixaErro(msg) {
-    var v = document.getElementById('eng-erro'); if (v) v.remove();
-    v = document.createElement('div'); v.id = 'eng-erro'; v.setAttribute('role', 'alert');
-    v.style.cssText = CAIXA + 'top:20%;border:2px solid #b03a2e;padding:16px';
+    var v = document.getElementById('eng-erro');
+    if (v) { if (v.getAttribute('data-msg').indexOf(msg) === 0) return; v.remove(); }
+    var d = document.getElementById('eng-demora'); if (d) d.remove();
+    v = fundo('eng-erro', 'alert'); v.setAttribute('data-msg', msg);
+    var cx = document.createElement('div'); cx.style.cssText = CAIXA + 'top:20%;padding:16px';
     var t = document.createElement('div'); t.textContent = msg; t.style.marginBottom = '12px';
     var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Fechar';
     b.style.cssText = 'width:100%;min-height:44px;border:0;border-radius:8px;background:#1f3a5f;color:#fff;font:700 16px \'Arial Narrow\',Arial,sans-serif';
     b.onclick = function () { v.remove(); };
-    v.appendChild(t); v.appendChild(b); document.body.appendChild(v);
+    cx.appendChild(t); cx.appendChild(b); v.appendChild(cx); document.body.appendChild(v);
   }
+  var LENTOS = 0;
   function avisoDemora() {
-    var el = null, t = setTimeout(function () {
-      if (document.getElementById('eng-folha') || !document.body) return;
-      el = document.createElement('div'); el.setAttribute('role', 'status'); el.textContent = DEMORA;
-      el.style.cssText = CAIXA + 'bottom:80px;border:1px solid #c4ccd6;padding:12px';
-      document.body.appendChild(el);
+    var contou = false, t = setTimeout(function () {
+      if (!document.body) return;
+      contou = true; LENTOS++;
+      if (document.getElementById('eng-folha') || document.getElementById('eng-erro') || document.getElementById('eng-demora')) return;
+      var f = fundo('eng-demora', 'status'), cx = document.createElement('div');
+      cx.textContent = DEMORA; cx.style.cssText = CAIXA + 'top:20%;padding:16px;text-align:center';
+      f.appendChild(cx); document.body.appendChild(f);
     }, 10000);
-    return function () { clearTimeout(t); if (el) el.remove(); };
+    return function () {
+      clearTimeout(t); if (!contou) return;
+      contou = false;
+      var el = --LENTOS <= 0 && document.getElementById('eng-demora'); if (el) el.remove();
+    };
   }
   /* barra fina embaixo do botão tocado, sem mexer no desenho da tela */
   function salvando() {
@@ -85,7 +107,7 @@
     function acabar() { tirarDemora(); tirarBarra(); }
     var p = tentar();
     if (leitura) p = p.catch(tentar);
-    return p.then(function (x) { acabar(); return x; }, function (e) { acabar(); if (escrita) caixaErro(e.message); throw e; });
+    return p.then(function (x) { acabar(); return x; }, function (e) { acabar(); if (escrita) caixaErro(e.message + ((e.message === SEM_REDE || e.message === SERVIDOR) && GRAVA_DIGITADO.test(nome) && temDigitado() ? MANTIDO : '')); throw e; });
   }
 
   function chamar(fn, args) {
@@ -287,7 +309,7 @@
     });
   }
 
-  window.GAS = { carregar: carregar, chamar: chamar, ligar: ligar,
+  window.GAS = { carregar: carregar, chamar: chamar, ligar: ligar, aviso: caixaErro,
     /* a mesma folha, usada pelo portal */
     folha: function (nome) { return folha({ p: 0, etapa: 2, d: DESENHO, nome: nome, t0: Date.now() }); } };
 })();

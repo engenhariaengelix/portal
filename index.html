@@ -780,7 +780,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 <div id="pto-janela" role="alert" hidden><div id="pto-janela-txt"></div><button type="button" id="pto-janela-fechar">Fechar</button></div>
 <div id="aviso" role="status" hidden></div>
 
-<script src="gas-shim.js?v=7"></script>
+<script src="gas-shim.js?v=8"></script>
 <script>
 (function () {
   'use strict';
@@ -3748,8 +3748,8 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
 
   function tratarErro(e) {
-    if (e && e.message === 'SESSAO_INVALIDA') { sairLocal('Sua sessão terminou por segurança. Por favor, entre novamente para continuar.'); return; }
-    avisar(e && e.message ? e.message : 'Erro inesperado.');
+    if (e && e.message === 'SESSAO_INVALIDA') { sairLocal('Por segurança, sua sessão terminou. Entre novamente.'); return; }
+    var m = e && e.message ? e.message : 'Erro inesperado.'; if (window.GAS && GAS.aviso) GAS.aviso(m); else avisar(m);
   }
 
   $('sair').addEventListener('click', sair);
@@ -3850,7 +3850,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       var s = voltarDoF5 && voltarDoF5.app && sistemaPorId(voltarDoF5.app);
       if (s) abrirSistema(s);
     }).catch(function (e) {
-      if (e && e.message === 'SESSAO_INVALIDA') { tirarFolha(); sairLocal('Sua sessão terminou por segurança. Por favor, entre novamente para continuar.'); }
+      if (e && e.message === 'SESSAO_INVALIDA') { tirarFolha(); sairLocal('Por segurança, sua sessão terminou. Entre novamente.'); }
       else if (folha) folha.falha();
       else mostrarLogin(e.message);
     });

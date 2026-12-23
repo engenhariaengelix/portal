@@ -361,7 +361,7 @@ var LeitorPBA = (function () {
   return { lerPDF: lerPDF, classificar: classificar, norm: norm };
 })();
 </script>
-<script src="gas-shim.js?v=7"></script>
+<script src="gas-shim.js?v=8"></script>
 <script>
 var CHAVE_PORTAL_TPL = '';
 var PORTAL_API = 'https://script.google.com/macros/s/AKfycbxF-7TOyL8YyNmawN-MW3crYqy5YALc3vVWW8mGkWTSOPGgigx4rhgdCM8IvOc_RqMT/exec';
@@ -388,7 +388,7 @@ function acTxt(n){ return (n === '' || n == null) ? '' : 'AC-' + n; }
 // AC pode ser número ou número com letra (ex.: 4a). Devolve '' se o texto for inválido.
 function acNorm(t){ var s = String(t == null ? '' : t).replace(/^\s*AC\s*-?\s*/i, '').replace(/\s+/g, ''), m = s.match(/^(\d+)([A-Za-z]?)$/); if (!m) return ''; return m[2] ? parseInt(m[1], 10) + m[2].toLowerCase() : parseInt(m[1], 10); }
 function busy(on){ nBusy += on ? 1 : -1; if (nBusy < 0) nBusy = 0; $('busy').hidden = nBusy === 0; }
-function toast(msg, er){ var t = $('toast'); t.textContent = msg; t.className = er ? 'er' : ''; t.hidden = false; clearTimeout(tmrToast); tmrToast = setTimeout(function(){ t.hidden = true; }, er ? 6000 : 2800); }
+function toast(msg, er){ if (er && window.GAS && GAS.aviso) return GAS.aviso(msg); var t = $('toast'); t.textContent = msg; t.className = er ? 'er' : ''; t.hidden = false; clearTimeout(tmrToast); tmrToast = setTimeout(function(){ t.hidden = true; }, er ? 6000 : 2800); }
 function srv(fn){
   var args = [].slice.call(arguments, 1);
   return GAS.ligar(CT_API, { fn: fn, args: args }, fn).catch(function(e){ e.incerto = true; throw e; })
@@ -433,7 +433,7 @@ function iniciar(){
 function norm1_(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase(); }
 function porChave_(){
   var p = lerPortal_();
-  if (!p) { erroInicial('Sua sessão do app terminou. Volte ao início do app e entre novamente.'); return; }
+  if (!p) { erroInicial('Por segurança, sua sessão terminou. Entre novamente.'); return; }
   fetch(PORTAL_API, { method: 'POST', body: JSON.stringify({ acao: 'abrir', token: p.token, id: SISTEMA_PORTAL }) })
     .then(function (r) { return r.json(); })
     .then(function (j) {
@@ -1032,7 +1032,7 @@ async function salvaAmb(){
   if (!S.amb.id && !S.amb.envio) S.amb.envio = novoEnvio();
   var r;
   try { r = await chamar('salvarAmbiente', S.obra.id, S.amb); }
-  catch (e) { if (e.incerto) toast(FRASE_NAO_SALVO, true); return; }
+  catch (e) { if (e.incerto && !document.getElementById('eng-erro')) toast(FRASE_NAO_SALVO, true); return; }
   toast(r.jaGravado ? FRASE_JA_GRAVADO : 'Ambiente salvo.'); abrirObra(S.obra.id, 'ambientes');
 }
 
