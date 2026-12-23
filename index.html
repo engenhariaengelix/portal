@@ -175,9 +175,19 @@ button.tarefa{width:100%;background:none;border:0;border-top:1px solid #e1e6ec;p
 }
 /* SISTEMA DENTRO DO APP */
 #tela-sistema{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:#f4f5f7;display:flex;flex-direction:column}
-.sis-topo{flex:0 0 auto;background:#1f3a5f;color:#fff;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
-.sis-voltar{min-height:40px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:bold}
-.sis-nome{flex:1;min-width:0;font-size:16px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sis-topo{flex:0 0 auto;background:#1f3a5f;display:flex;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+.sis-bt{flex:1;min-width:0;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;font-family:'Arial Narrow',Arial,sans-serif;font-size:16px;font-weight:700;cursor:pointer}
+@media (min-width:700px){.sis-topo{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-left:24px;padding-right:24px}
+.sis-bt{width:150px}.sis-e{justify-self:start}.sis-c{justify-self:center}.sis-d{justify-self:end}}
+.sis-nome{flex:0 0 auto;background:#fff;border-bottom:1px solid #cdd5e0;color:#1f3a5f;font-family:'Arial Narrow',Arial,sans-serif;font-size:20px;font-weight:700;padding:8px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aviso-sujo{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Arial Narrow',Arial,sans-serif;color:#1f3a5f}
+#aviso-sujo[hidden]{display:none}
+.as-caixa{background:#fff;border:2px solid #1f3a5f;border-radius:16px;padding:20px;width:100%;max-width:420px}
+.as-titulo{font-size:20px;font-weight:700;margin-bottom:8px}
+.as-texto{font-size:16px;line-height:1.4;margin-bottom:16px}
+.as-botoes{display:flex;gap:12px}
+.as-botoes button{flex:1;min-height:44px;border-radius:8px;border:1px solid #1f3a5f;background:#fff;color:#1f3a5f;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.as-botoes #as-ficar{background:#1f3a5f;color:#fff}
 .sis-quadro{flex:1;min-height:0;position:relative}
 .sis-carregando{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;color:#4f5d6b;font-size:14px}
 #tela-sistema.fora{visibility:hidden;pointer-events:none;z-index:-1}
@@ -409,9 +419,6 @@ nav.abas button.on::before{background:var(--az-claro)}
 .res-alt{border-radius:999px;font-size:15px;font-weight:700}
 .mat thead th{font-size:14px;font-weight:700}
 #res-cores{border-radius:20px}
-.sis-topo{padding-bottom:12px}
-.sis-voltar{border-radius:999px;border:0;background:rgba(255,255,255,.18);font-size:17px;font-weight:700}
-.sis-nome{font-size:20px;font-weight:700}
 
 /* títulos repetidos somem quando há chave seletora */
 #painel-resumo.com-abas .res-bar h2{display:none}
@@ -692,11 +699,21 @@ nav.abas button.on::before{background:var(--az-claro)}
   </nav>
 </section>
   
+<div id="aviso-sujo" role="alertdialog" aria-modal="true" aria-labelledby="as-t" hidden>
+  <div class="as-caixa">
+    <div class="as-titulo" id="as-t">Você tem alterações não salvas</div>
+    <div class="as-texto">Se sair agora, o que você digitou será perdido. O que prefere fazer?</div>
+    <div class="as-botoes"><button type="button" id="as-ficar">Ficar e salvar</button><button type="button" id="as-sair">Sair sem salvar</button></div>
+  </div>
+</div>
+
 <div id="tela-sistema" class="fora">
   <div class="sis-topo">
-    <button type="button" class="sis-voltar" id="sis-voltar">‹ Voltar</button>
-    <div class="sis-nome" id="sis-nome"></div>
+    <button type="button" class="sis-bt sis-e" id="sis-voltar">‹ Voltar</button>
+    <button type="button" class="sis-bt sis-c" id="sis-inicio">Início</button>
+    <button type="button" class="sis-bt sis-d" id="sis-portal">Portal</button>
   </div>
+  <div class="sis-nome" id="sis-nome"></div>
   <div class="sis-quadro" id="sis-quadro">
     <div class="sis-carregando">Carregando…</div>
   </div>
@@ -1002,9 +1019,30 @@ nav.abas button.on::before{background:var(--az-claro)}
     return !!(o && o.url && (Date.now() - o.t) < PRE_VALIDADE);
   }
 
+  /* Cada app pode oferecer (na própria janela): engelixNaoSalvo(), engelixVoltar() e engelixInicio(). */
+  function janelaDo(o) { try { return (o && o.el && o.el.contentWindow) || null; } catch (e) { return null; } }
+  function doApp(o, nome) {
+    var w = janelaDo(o);
+    try { return (w && typeof w[nome] === 'function') ? { v: w[nome]() } : null; } catch (e) { return null; }
+  }
+  function naoSalvo(o) { var r = doApp(o, 'engelixNaoSalvo'); return !!(r && r.v); }
+  /* protegido: tem alteração não salva, ou texto digitado num app que ainda não informa isso */
+  function protegido(o) {
+    if (doApp(o, 'engelixNaoSalvo')) return naoSalvo(o);
+    var r = doApp(o, 'engelixDigitou'); return !!(r && r.v);
+  }
+  var avisoAcao = null;
+  function avisarSujo(sair) { avisoAcao = sair; $('aviso-sujo').hidden = false; $('as-ficar').focus(); }
+  function fecharAviso() { avisoAcao = null; $('aviso-sujo').hidden = true; }
+  function descartarFrame(id) {
+    var o = FR[id]; if (!o) return;
+    if (o.el.parentNode) o.el.parentNode.removeChild(o.el);
+    delete FR[id];
+  }
+
   function prepararFrame(s) {
     var o = FR[s.id];
-    if (frameValido(o)) return Promise.resolve(o);
+    if (frameValido(o) || (o && o.url && protegido(o))) return Promise.resolve(o);
     if (o && o.pendente) return o.pendente;
     if (!o) o = criarFrame(s);
     o.pendente = (s.id === 'conferencias' ? telaConferencias_() : s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' + (s.__tela ? '?tela=' + s.__tela : '') }) : api({ acao: 'abrir', token: TOKEN, id: s.id }).then(telaNoGithub_(s.id))).then(function (d) {
@@ -1073,16 +1111,51 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (!daHistoria) { try { history.back(); } catch (e) {} }
   }
 
-  window.addEventListener('popstate', function () { if (sisAberto) fecharSistema(true); });
+  /* sair do app para o menu do portal (botão Portal, Voltar e o voltar do aparelho) */
+  function sairDoApp() {
+    if (!sisAberto) return;
+    var s = sisAtual, o = s && FR[s.id];
+    if (!naoSalvo(o)) { fecharSistema(false); return; }
+    avisarSujo(function () { fecharSistema(false); descartarFrame(s.id); });
+  }
+  function voltarNoApp() {
+    var o = sisAtual && FR[sisAtual.id];
+    var r = doApp(o, 'engelixVoltar');
+    if (!(r && r.v)) sairDoApp();
+  }
+  function inicioDoApp() {
+    var s = sisAtual, o = s && FR[s.id];
+    if (!o || !o.url) return;
+    if (doApp(o, 'engelixInicio')) return;
+    var recarregar = function () { o.el.src = o.url; };
+    if (protegido(o)) avisarSujo(recarregar); else recarregar();
+  }
+  $('as-ficar').addEventListener('click', fecharAviso);
+  $('as-sair').addEventListener('click', function () { var f = avisoAcao; fecharAviso(); if (f) f(); });
+  window.addEventListener('popstate', function () {
+    if (!sisAberto) return;
+    if (sisAtual && naoSalvo(FR[sisAtual.id])) {
+      try { history.pushState({ sis: 1 }, ''); } catch (e) {}
+      sairDoApp();
+      return;
+    }
+    fecharAviso();
+    fecharSistema(true);
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (Object.keys(FR).some(function (k) { return protegido(FR[k]); })) { e.preventDefault(); e.returnValue = ''; }
+  });
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
     var l = ev.data && ev.data.engelixLink;
     if (l && /#ponto$/.test(l) && TOKEN) abrirPonto();
   });
   window.addEventListener('message', function (ev) {
     if (ev.origin !== location.origin) return;
-    if (ev.data && ev.data.engelixCT === 'portal' && sisAberto) fecharSistema(false);
+    if (ev.data && ev.data.engelixCT === 'portal' && sisAberto) sairDoApp();
   });
-  $('sis-voltar').addEventListener('click', function () { fecharSistema(false); });
+  $('sis-voltar').addEventListener('click', voltarNoApp);
+  $('sis-inicio').addEventListener('click', inicioDoApp);
+  $('sis-portal').addEventListener('click', sairDoApp);
 
   function abrirSistema(s) {
     if (s.id === 'email') { abrirEmail(); return; }
@@ -1093,7 +1166,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (s.externo) { window.open(s.link, '_blank'); return; }
     abrirNoApp(s);
     var o = FR[s.id];
-    if (frameValido(o)) { mostrarFrame(o); return; }
+    if (frameValido(o) || (o && o.url && protegido(o))) { mostrarFrame(o); return; }
     prepararFrame(s).then(function (o2) {
       if (sisAberto && sisAtual === s) mostrarFrame(o2);
     }).catch(function (e) {

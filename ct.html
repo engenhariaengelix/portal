@@ -190,6 +190,7 @@ body { background: #f4f5f7; }
 .acoes-lin { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 6px; }
 .acoes-lin > button { flex: 0 0 auto; white-space: nowrap; }
 .barra.fim button.acao { flex: 1 1 0; padding: 10px 12px; font-size: 14px; }
+.no-portal #btn-voltar,.no-portal #btn-casa{display:none!important}
 </style>
 </head>
 <body>
@@ -482,6 +483,26 @@ function infoObra(){
 function infoResumo(){
   modal('<h3>Resumo</h3><div class="dica">Edite <b>Aparelho adotado</b>, <b>Renomeado</b> e <b>Comprimento da tubulação em planta</b> e toque em Salvar. Os ambientes seguem a ordem crescente do <b>AC analisado</b>. Use <b>Renumerar</b> para preencher <b>Renomeado</b> na sequência, sem lacunas (AC-1, AC-3 → AC-1, AC-2); a numeração só muda quando você toca em Renumerar. A carga (W) usa o aparelho adotado; se vazio, o previsto REV 00; se vazio, o sugerido.</div><div class="barra" style="margin:14px 0 0"><div class="esp"></div><button class="acao" onclick="fechaModal()">Fechar</button></div>');
 }
+/* ---------- ligação com a barra do portal ---------- */
+var CAMPOS_DIGITADOS = [];
+document.addEventListener('input', function (e) {
+  var c = e.target;
+  if (!c || c.id === 'filtro' || !/^(INPUT|TEXTAREA|SELECT)$/.test(c.tagName) || !$('app').contains(c) && !$('modal').contains(c)) return;
+  if (CAMPOS_DIGITADOS.indexOf(c) < 0) CAMPOS_DIGITADOS.push(c);
+}, true);
+window.engelixNaoSalvo = function () {
+  if (S.tela === 'obra' && S.tab === 'resumo' && Object.keys(S.edits || {}).length) return true;
+  return CAMPOS_DIGITADOS.some(function (c) { return c.isConnected && c.getClientRects().length > 0; });
+};
+window.engelixVoltar = function () {
+  if (!S.ctx) return false;
+  if (!$('modal').hidden) { fechaModal(); return true; }
+  if (S.tela === 'obras') return false;
+  voltar(); return true;
+};
+window.engelixInicio = function () { if (S.ctx) { if (!$('modal').hidden) fechaModal(); irInicio(); } };
+if (window.parent !== window) document.documentElement.classList.add('no-portal');
+
 function voltar(){
   if (S.tela === 'ambiente') return cancelaAmb();
   if (S.tela === 'importar') return cancelaImp();

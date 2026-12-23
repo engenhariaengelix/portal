@@ -166,6 +166,19 @@
     }, 800);
   }
 
+  function marcarDigitacao() {
+    var campos = [];
+    document.addEventListener('input', function (e) {
+      var c = e.target;
+      if (!c || !/^(INPUT|TEXTAREA)$/.test(c.tagName) || /^(search|password|checkbox|radio|button|submit|file|range)$/.test(c.type)) return;
+      if (/filtr|busca|pesquis/i.test((c.id || '') + ' ' + (c.placeholder || ''))) return;
+      if (campos.indexOf(c) < 0) campos.push(c);
+    }, true);
+    window.engelixDigitou = function () {
+      return campos.some(function (c) { return c.isConnected && c.value !== ''; });
+    };
+  }
+
   function mostrar(html) {
     var estado = opcoes({ p: TELA ? TELA.nivel() : 0, etapa: 2 });
     var tag = '<script>(' + String(folha).replace(/<\/(script)/gi, '<\\/$1') + ')(' + JSON.stringify(estado) + ');<\/script>';
@@ -173,6 +186,7 @@
     if (TELA) TELA.parar();
     window.engelixPronto = null;
     document.open(); document.write(html); document.close();
+    marcarDigitacao();
     vigiar();
   }
 
