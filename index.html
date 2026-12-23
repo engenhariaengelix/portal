@@ -1065,7 +1065,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (frameValido(o) || (o && o.url && protegido(o))) return Promise.resolve(o);
     if (o && o.pendente) return o.pendente;
     if (!o) o = criarFrame(s);
-    o.pendente = (s.id === 'conferencias' ? telaConferencias_() : s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' + (s.__tela ? '?tela=' + s.__tela : '') }) : api({ acao: 'abrir', token: TOKEN, id: s.id }).then(telaNoGithub_(s.id))).then(function (d) {
+    o.pendente = (s.id === 'conferencias' ? telaConferencias_() : s.id === 'cartaoponto' ? Promise.resolve({ url: 'cartaoponto/' }) : s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' + (s.__tela ? '?tela=' + s.__tela : '') }) : api({ acao: 'abrir', token: TOKEN, id: s.id }).then(telaNoGithub_(s.id))).then(function (d) {
       o.url = d.url;
       o.t = Date.now();
       o.pendente = null;
@@ -3644,6 +3644,11 @@ nav.abas button.on::before{background:var(--az-claro)}
   function mostrarApp(dados, manterAba) {
     var nome = dados.usuario.nome;
     SECOES = incluirConferencias_(dados.secoes || []);
+    /* Cartão ponto abre dentro do portal, com a mesma barra. No iPhone/iPad continua em aba própria,
+       para a impressão do PDF não sair com a tela do portal. */
+    if (!/iPhone|iPad|iPod/.test(navigator.userAgent || '')) SECOES.forEach(function (sec) {
+      (sec.sistemas || []).forEach(function (s) { if (s.id === 'cartaoponto') s.externo = false; });
+    });
     var guardada = '';
     try { guardada = localStorage.getItem(CHAVE_EMP) || ''; } catch (e) {}
     if (!SECOES.some(function (s) { return s.id === empresaSel; })) {
