@@ -220,5 +220,7 @@
     });
   }
 
-  window.GAS = { carregar: carregar, chamar: chamar };
+  window.GAS = { carregar: carregar, chamar: chamar,
+    /* a mesma folha, usada pelo portal */
+    folha: function (nome) { return folha({ p: 0, etapa: 2, d: DESENHO, nome: nome, t0: Date.now() }); } };
 })();

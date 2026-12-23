@@ -776,6 +776,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 <div id="pto-janela" role="alert" hidden><div id="pto-janela-txt"></div><button type="button" id="pto-janela-fechar">Fechar</button></div>
 <div id="aviso" role="status" hidden></div>
 
+<script src="gas-shim.js?v=7"></script>
 <script>
 (function () {
   'use strict';
@@ -822,15 +823,38 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   function $(id) { return document.getElementById(id); }
 
+  /* MOD-14: no aparelho fica só a sessão (e a empresa escolhida). Os dados vivem na memória
+     da página e vêm sempre do servidor. */
+  var MEMORIA = {};
   function lerJson(chave) {
+    if (chave !== CHAVE) return MEMORIA[chave] || null;
     try { return JSON.parse(localStorage.getItem(chave)); } catch (e) { return null; }
   }
   function gravarJson(chave, valor) {
+    if (chave !== CHAVE) { MEMORIA[chave] = valor; return; }
     try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) {}
   }
   function apagar(chave) {
+    delete MEMORIA[chave];
     try { localStorage.removeItem(chave); } catch (e) {}
   }
+  function apagarDoAparelho(manter) {
+    [['localStorage'], ['sessionStorage']].forEach(function (a) {
+      try {
+        var g = window[a[0]];
+        Object.keys(g).forEach(function (k) {
+          if ((k.indexOf('engelix_') === 0 && manter.indexOf(k) < 0) || k === 'ct_sessao_v1') g.removeItem(k);
+        });
+      } catch (e) {}
+    });
+  }
+  /* limpeza única na primeira abertura desta versão: mantém a sessão e a empresa */
+  try {
+    if (!localStorage.getItem('engelix_limpeza053')) {
+      apagarDoAparelho(['engelix_sessao', 'engelix_empresa']);
+      localStorage.setItem('engelix_limpeza053', '1');
+    }
+  } catch (e) {}
 
   function avisar(msg) {
     var el = $('aviso');
@@ -1366,11 +1390,6 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   function carregarNotifs() {
     if (!TOKEN || EH_CLIENTE) return;
-    if (!notifTimer) {
-      notifTimer = setInterval(function () {
-        if (!document.hidden && TOKEN && !$('tela-app').hidden) carregarNotifs();
-      }, 90000);
-    }
     api({ acao: 'notificacoes', token: TOKEN }).then(function (d) {
       NOTIFS = d.itens || []; NAO_LIDAS = d.naoLidas || 0; desenharNotifs();
     }).catch(function (e) { if (e && e.message === 'SESSAO_INVALIDA') tratarErro(e); });
@@ -3114,19 +3133,52 @@ nav.abas button.on::before{background:var(--az-claro)}
     desenharLista();
   }
 
+  /* MOD-05: atualiza a cada 60 s só com usuário conectado, janela visível e em uso (para depois de
+     5 min parado), nunca durante uma edição. Ao voltar, atualiza na hora. */
+  var ULTIMO_USO = Date.now(), ULTIMA_ATUALIZACAO = Date.now(), PARADO_APOS = 5 * 60 * 1000;
+  function editando() {
+    var a = document.activeElement;
+    if (EDITANDO || PINTANDO || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
+    return ['folha-senha', 'folha-tarefa', 'folha-cad', 'aviso-sujo'].some(function (id) { var e = $(id); return e && !e.hidden; }) ||
+      !!document.querySelector('.ms-lista:not([hidden])');
+  }
+  function atualizarDados() {
+    ULTIMA_ATUALIZACAO = Date.now();
+    carregarNotifs();
+    if (ABA_ATUAL === 'todas') carregarTodas();
+    else if (ABA_ATUAL === 'resumo') carregarResumo();
+    else carregarTarefas();
+  }
+  function podeAtualizar() {
+    return !!TOKEN && !document.hidden && !sisAberto && !$('tela-app').hidden && !editando();
+  }
+  setInterval(function () {
+    if (Date.now() - ULTIMO_USO < PARADO_APOS && Date.now() - ULTIMA_ATUALIZACAO >= 60000 && podeAtualizar()) atualizarDados();
+  }, 5000);
+  function usou() {
+    var parado = Date.now() - ULTIMO_USO >= PARADO_APOS;
+    ULTIMO_USO = Date.now();
+    if (parado && podeAtualizar()) atualizarDados();
+  }
+  ['pointerdown', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(function (t) {
+    document.addEventListener(t, usou, { capture: true, passive: true });
+  });
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && TOKEN && !$('tela-app').hidden) { carregarTarefas(); carregarNotifs(); }
+    if (document.hidden) return;
+    ULTIMO_USO = Date.now();
+    if (podeAtualizar()) atualizarDados();
   });
 
 
   /* ---------- PUXAR PARA ATUALIZAR (iPhone não tem nativo) ---------- */
   function atualizarTela() {
     if (!TOKEN) return;
-    carregarNotifs();
-    if (ABA_ATUAL === 'todas') carregarTodas();
-    else if (ABA_ATUAL === 'resumo') carregarResumo();
-    else carregarTarefas();
+    atualizarDados();
     avisar('Atualizando…');
+  }
+  function horaAtualizacao() {
+    var d = new Date(ULTIMA_ATUALIZACAO), dois = function (n) { return (n < 10 ? '0' : '') + n; };
+    return 'atualizado às ' + dois(d.getHours()) + ':' + dois(d.getMinutes());
   }
   (function () {
     var c = $('corpo'), ind = $('puxar'), y0 = null, dy = 0;
@@ -3136,7 +3188,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     c.addEventListener('touchmove', function (e) {
       if (y0 === null) return;
       dy = e.touches[0].clientY - y0;
-      if (dy > 12 && c.scrollTop <= 0) mostrar(Math.min(dy * 0.5, 70), dy > 110 ? '↑ Solte para atualizar' : '↓ Puxe para atualizar');
+      if (dy > 12 && c.scrollTop <= 0) mostrar(Math.min(dy * 0.5, 70), (dy > 110 ? '↑ Solte para atualizar' : '↓ Puxe para atualizar') + ' · ' + horaAtualizacao());
     }, { passive: true });
     c.addEventListener('touchend', function () {
       var vai = y0 !== null && dy > 110 && c.scrollTop <= 0;
@@ -3150,11 +3202,11 @@ nav.abas button.on::before{background:var(--az-claro)}
   var CHAVE_ABA = 'engelix_aba';
   function hojeStr() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function guardarAba(aba) {
-    try { localStorage.setItem(CHAVE_ABA, JSON.stringify({ aba: aba, dia: hojeStr() })); } catch (e) {}
+    try { sessionStorage.setItem(CHAVE_ABA, JSON.stringify({ aba: aba, dia: hojeStr() })); } catch (e) {}
   }
   function abaSalva() {
     try {
-      var o = JSON.parse(localStorage.getItem(CHAVE_ABA) || 'null');
+      var o = JSON.parse(sessionStorage.getItem(CHAVE_ABA) || 'null');
       if (!o || o.dia !== hojeStr()) return '';
       if (['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'imoveis'].indexOf(o.aba) < 0 && !(o.aba === 'todas' && ehGestor()) &&
           !(o.aba === 'admin' && temAdmin()) && !(o.aba === 'assoc' && temAdmin())) return '';
@@ -3560,6 +3612,12 @@ nav.abas button.on::before{background:var(--az-claro)}
     ev.preventDefault();
     var campos = { nomeCompleto: $('pf-nc').value, funcao: $('pf-fn').value, titulo: $('pf-ti').value,
                    telefone: $('pf-tel').value, email: $('pf-email').value };
+    if (!PERFIL) { avisar('Aguarde, carregando os seus dados…'); return; }
+    if (PERFIL.email && !String(campos.email).trim()) {
+      $('pf-email').value = PERFIL.email;
+      avisar('O e-mail não pode ser apagado depois de cadastrado.');
+      return;
+    }
     var anterior = PERFIL;
     var prov = {}; for (var k in (PERFIL || {})) prov[k] = PERFIL[k];
     for (var c in campos) prov[c] = campos[c];
@@ -3634,8 +3692,9 @@ nav.abas button.on::before{background:var(--az-claro)}
   function sairLocal(msg) {
     TOKEN = '';
     limparPerfilTela();
-    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('engelix_tela_') === 0) localStorage.removeItem(k); }); } catch (e) {}
     limparFrames();
+    MEMORIA = {};
+    apagarDoAparelho(['engelix_empresa']);
     apagar(CHAVE);
     apagar(CHAVE_CACHE);
     apagar(CHAVE_TAREFAS);
@@ -3737,17 +3796,31 @@ nav.abas button.on::before{background:var(--az-claro)}
   });
 
   /* ---------- INICIO ---------- */
+  /* F5 mantém a tela, os filtros e o app que estava aberto (só nesta aba do navegador) */
+  var CHAVE_F5 = 'engelix_f5';
+  window.addEventListener('pagehide', function () {
+    if (!TOKEN) return;
+    try { sessionStorage.setItem(CHAVE_F5, JSON.stringify({ o: fObra, d: fDisc, s: fSit, app: sisAberto && sisAtual ? sisAtual.id : '' })); } catch (e) {}
+  });
+  var voltarDoF5 = null;
+  try { voltarDoF5 = JSON.parse(sessionStorage.getItem(CHAVE_F5) || 'null'); sessionStorage.removeItem(CHAVE_F5); } catch (e) {}
+
   var sessao = lerJson(CHAVE);
   if (sessao && sessao.token) {
     TOKEN = sessao.token;
-    var cache = lerJson(CHAVE_CACHE);
-    if (cache && cache.usuario) mostrarApp(cache, false);   // abre na hora com o que já sabe
+    if (voltarDoF5) { fObra = voltarDoF5.o || []; fDisc = voltarDoF5.d || []; fSit = voltarDoF5.s || []; }
+    var folha = window.GAS && GAS.folha('o portal');
+    var tirarFolha = function () { if (folha) folha.parar(); var el = document.getElementById('eng-folha'); if (el) el.remove(); };
     api({ acao: 'sessao', token: TOKEN }).then(function (d) {
       gravarJson(CHAVE_CACHE, d);
-      mostrarApp(d, true);
+      mostrarApp(d, false);
+      if (folha) folha.pronto();
+      var s = voltarDoF5 && voltarDoF5.app && sistemaPorId(voltarDoF5.app);
+      if (s) abrirSistema(s);
     }).catch(function (e) {
-      if (e && e.message === 'SESSAO_INVALIDA') { sairLocal('Sua sessão terminou. Entre novamente.'); }
-      else if (!(cache && cache.usuario)) { mostrarLogin(e.message); }
+      if (e && e.message === 'SESSAO_INVALIDA') { tirarFolha(); sairLocal('Sua sessão terminou. Entre novamente.'); }
+      else if (folha) folha.falha();
+      else mostrarLogin(e.message);
     });
   } else {
     mostrarLogin();
