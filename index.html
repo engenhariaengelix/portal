@@ -3023,18 +3023,32 @@ nav.abas button.on::before{background:var(--az-claro)}
     var b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.style.background = '#b03a2e'; b.textContent = 'Excluir tarefa';
     b.addEventListener('click', function () {
       w.innerHTML = '';
-      var t = document.createElement('span'); t.textContent = 'Excluir esta tarefa da planilha? Não dá para desfazer.'; t.style.width = '100%';
+      var t = document.createElement('span'); t.textContent = 'Excluir esta tarefa? Ela sairá da lista e irá para a Lixeira.'; t.style.width = '100%';
       var s = document.createElement('button'); s.type = 'button'; s.className = 'mini'; s.style.background = '#b03a2e'; s.textContent = 'Sim, excluir';
       var n = document.createElement('button'); n.type = 'button'; n.className = 'mini'; n.style.background = '#6c7a89'; n.textContent = 'Cancelar';
       n.addEventListener('click', function () { detMontar(detListas); });
       s.addEventListener('click', function () {
-        s.disabled = true;
-        var x = DET;
+        if (DET_GRAVANDO) return;
+        /* Pedido 058: aviso e barra até o servidor confirmar; sem cancelamento por tempo. */
+        var x = DET, box = $('det-campos');
+        function travar(sim) {
+          DET_GRAVANDO = sim; box.classList.toggle('salvando', sim);
+          s.disabled = sim; n.disabled = sim;
+          $('fechar-tarefa').disabled = sim;
+          $('salvar-tarefa').disabled = sim || !detTemPend();
+        }
+        travar(true);
+        var barra = barraPintura('Aguarde, excluindo tarefa…', ' Toque para fechar.');
         api({ acao: 'excluirTarefa', token: TOKEN, linha: x.linha, codigo: x.codigo, obra: x.obra, tarefa: x.tarefa }).then(function () {
+          travar(false); barra.fim(); PEND = {};
           $('folha-tarefa').hidden = true; avisar('Tarefa excluída.');
           ultimoResumo = 0; carregarTarefas();
           if (ABA_ATUAL === 'todas') { ultimaTodas = 0; carregarTodas(); }
-        }).catch(function (e) { s.disabled = false; tratarErro(e); });
+        }, function (e) {
+          travar(false);
+          if (e && e.message === 'SESSAO_INVALIDA') { barra.fim(); PEND = {}; $('folha-tarefa').hidden = true; tratarErro(e); return; }
+          barra.erro(e && e.message ? e.message : 'Não foi possível excluir.');
+        });
       });
       w.appendChild(t); w.appendChild(s); w.appendChild(n);
     });
@@ -3050,7 +3064,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     $('folha-tarefa').hidden = false;
     api({ acao: 'listas', token: TOKEN }).then(function (d) {
       gravarJson(CHAVE_LISTAS, { nome: nome, dados: d });
-      if (DET !== x || $('folha-tarefa').hidden) return;
+      if (DET !== x || $('folha-tarefa').hidden || DET_GRAVANDO) return;
       if (JSON.stringify(d) === JSON.stringify(detListas)) return;
       if (detListas && $('det-campos').contains(document.activeElement)) return;
       detMontar(d);
@@ -3276,11 +3290,11 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   /* Pedido 048 (MOD-01 F): a cor só muda depois da confirmação do servidor. */
   var PINTANDO = false;
-  function barraPintura() {
+  function barraPintura(titulo, sufixo) {
     var v = $('pintura'); if (v) v.remove();
     v = document.createElement('div'); v.id = 'pintura'; v.setAttribute('role', 'status');
     v.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;width:280px;max-width:90vw;box-sizing:border-box;padding:12px;background:#fff;border:1px solid #c4ccd6;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.18);font:14px "Arial Narrow","Archivo Narrow",Arial,sans-serif;color:#1f3a5f;text-align:center';
-    var t = document.createElement('div'); t.textContent = 'Aguarde, pintando…';
+    var t = document.createElement('div'); t.textContent = titulo || 'Aguarde, pintando…';
     var f = document.createElement('div'); f.style.cssText = 'margin-top:8px;height:8px;background:#f4f5f7;border-radius:8px;overflow:hidden';
     var b = document.createElement('div'); b.style.cssText = 'height:100%;width:8%;background:#1f3a5f;transition:width .2s';
     f.appendChild(b); v.appendChild(t); v.appendChild(f); document.body.appendChild(v);
@@ -3293,7 +3307,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       erro: function (msg) {
         parar(); f.remove();
         v.style.borderColor = '#b03a2e'; v.style.color = '#b03a2e';
-        t.textContent = msg + ' A cor não mudou. Toque para fechar.';
+        t.textContent = msg + (sufixo || ' A cor não mudou. Toque para fechar.');
         v.addEventListener('click', function () { v.remove(); });
       }
     };
