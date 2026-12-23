@@ -3648,7 +3648,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       $('esqueci').disabled = false;
       $('erro').hidden = true;
       nomeRec = nome;
-      abrirSenha('recuperar', 'Enviamos um código de 6 números para ' + d.email + '. Ele vale por 10 minutos.');
+      abrirSenha('recuperar', 'Se este usuário tiver e-mail cadastrado, enviamos um código de 6 números. Ele vale por 10 minutos. Não chegou? Procure a gerência.');
     }).catch(function (err) {
       $('esqueci').disabled = false;
       mostrarErroLogin(err && err.message ? err.message : 'Erro inesperado.');
