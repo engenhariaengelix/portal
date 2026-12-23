@@ -87,6 +87,7 @@ h3{font-size:16px;color:#1f3a5f;margin:6px 0}
  #folha .timbre{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1f3a5f;padding-bottom:6px;margin-bottom:8px;font-size:9px;text-align:right}
  #folha .timbre img{max-height:50px;max-width:220px}
 }
+ body.no-portal>header{display:none}
 </style>
 </head>
 <body>
@@ -714,6 +715,11 @@ function excel() {
 /* ---------- eventos ---------- */
 function portal() { if (window.parent !== window) window.parent.postMessage({ engelixCT: 'portal' }, location.origin); else location.href = '../'; }
 $('casa').onclick = portal;
+window.engelixVoltar = function () {
+  if (!(document.body.classList.contains('aberto') && window.innerWidth < 900)) return false;
+  $('voltar').onclick(); return true;
+};
+window.engelixInicio = function () { if (document.body.classList.contains('aberto')) { document.body.classList.remove('aberto'); atual = ''; pedido++; lista(); } };
 $('voltar').onclick = function () {
   if (document.body.classList.contains('aberto') && window.innerWidth < 900) { document.body.classList.remove('aberto'); atual = ''; pedido++; lista(); } else portal();
 };
