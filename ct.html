@@ -387,7 +387,7 @@ function busy(on){ nBusy += on ? 1 : -1; if (nBusy < 0) nBusy = 0; $('busy').hid
 function toast(msg, er){ var t = $('toast'); t.textContent = msg; t.className = er ? 'er' : ''; t.hidden = false; clearTimeout(tmrToast); tmrToast = setTimeout(function(){ t.hidden = true; }, er ? 6000 : 2800); }
 function srv(fn){
   var args = [].slice.call(arguments, 1);
-  return GAS.ligar(CT_API, { fn: fn, args: args }, fn)
+  return GAS.ligar(CT_API, { fn: fn, args: args }, fn).catch(function(e){ e.incerto = true; throw e; })
     .then(function(x){ if (x && x.ok === false) { var e = new Error(x.erro || 'Erro'); e.auth = x.auth; throw e; } return x; });
 }
 function api(fn){ var a = [].slice.call(arguments, 1); return srv.apply(null, [fn, S.sessao.nome, S.sessao.senha].concat(a)); }
@@ -635,7 +635,16 @@ function todosPav(fechar){
   document.querySelectorAll('#tamb tr.pav').forEach(function(tr){ S.fechados[(S.obra ? S.obra.id : '') + '|' + tr.getAttribute('data-gp')] = fechar; });
   aplicaPav();
 }
-async function dupAmb(id){ var r = await chamar('duplicarAmbiente', id); toast('Ambiente duplicado.'); await abrirObra(S.obra.id); editaAmb(r.id); }
+// Pedido 053 (MOD-20): o mesmo código vai no envio repetido, e o servidor não cria o ambiente duas vezes.
+function novoEnvio(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+var FRASE_NAO_SALVO = 'Tente novamente, seu registro não foi salvo.', FRASE_JA_GRAVADO = 'Pronto, o seu registro já havia sido gravado.', ENVIO_DUP = {};
+async function dupAmb(id){
+  var r;
+  try { r = await chamar('duplicarAmbiente', id, ENVIO_DUP[id] || (ENVIO_DUP[id] = novoEnvio())); }
+  catch (e) { if (e.incerto) toast(FRASE_NAO_SALVO, true); return; }
+  delete ENVIO_DUP[id];
+  toast(r.jaGravado ? FRASE_JA_GRAVADO : 'Ambiente duplicado.'); await abrirObra(S.obra.id); editaAmb(r.id);
+}
 async function delAmb(id){
   var it = S.itens.filter(function(x){ return x.a.id === id; })[0];
   if (!confirm('Excluir o ambiente "' + it.a.nome + '"? Uma cópia fica guardada na Lixeira.')) return;
@@ -1016,7 +1025,11 @@ async function salvaAmb(){
   S.amb.aparelhos = S.amb.aparelhos.filter(function(x){ return x.nome || pn(x.w) > 0; });
   S.amb.ilum = S.amb.ilum.filter(function(x){ return pn(x.l) > 0 || pn(x.n) > 0 || pn(x.w) > 0; });
   if (S.baseAmb === '__outro__') { try { await chamar('cadastrarAmbienteNovo', $('amb_outro').value); } catch (e) { return; } }
-  await chamar('salvarAmbiente', S.obra.id, S.amb); toast('Ambiente salvo.'); abrirObra(S.obra.id, 'ambientes');
+  if (!S.amb.id && !S.amb.envio) S.amb.envio = novoEnvio();
+  var r;
+  try { r = await chamar('salvarAmbiente', S.obra.id, S.amb); }
+  catch (e) { if (e.incerto) toast(FRASE_NAO_SALVO, true); return; }
+  toast(r.jaGravado ? FRASE_JA_GRAVADO : 'Ambiente salvo.'); abrirObra(S.obra.id, 'ambientes');
 }
 
 /* ---------- PARÂMETROS ---------- */

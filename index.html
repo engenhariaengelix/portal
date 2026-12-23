@@ -866,7 +866,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   /* ---------- COMUNICAÇÃO COM O SERVIDOR (Apps Script) ---------- */
   function api(corpo) {
-    return GAS.ligar(API, corpo, corpo.acao).then(function (j) {
+    return GAS.ligar(API, corpo, corpo.acao).catch(function (e) { e.incerto = true; throw e; }).then(function (j) {
       if (!j.ok) throw new Error(j.erro || 'Erro inesperado.');
       return j.dados;
     });
@@ -1734,6 +1734,14 @@ nav.abas button.on::before{background:var(--az-claro)}
     return cadCampo(rot, s);
   }
   /* Pedido 048 (MOD-06): um código por envio; o mesmo conteúdo reenviado mantém o código e não duplica. */
+  /* Pedido 053 (MOD-20): o registro de ponto repetido leva o mesmo código, e o servidor não grava duas vezes. */
+  var envioPonto = {}, FRASE_NAO_SALVO = 'Tente novamente, seu registro não foi salvo.';
+  function corpoPonto(d, semAlmoco) {
+    var c = { acao: 'pontoRegistrar', token: TOKEN };
+    if (semAlmoco) c.semAlmoco = true;
+    c.envio = codigoEnvio(envioPonto, { dia: new Date().toDateString(), proximo: d.proximo, semAlmoco: !!semAlmoco, quem: TOKEN });
+    return c;
+  }
   function codigoEnvio(guarda, corpo) {
     var conteudo = JSON.stringify(corpo);
     if (guarda.conteudo !== conteudo) {
@@ -1892,14 +1900,16 @@ nav.abas button.on::before{background:var(--az-claro)}
     var bt = pontoBotao(box, enc ? 'Jornada de hoje encerrada' : 'Registrar ponto — ' + PONTO_ROT[d.proximo], false, function (b) {
       b.disabled = true; cadErro('');
       var tk = TOKEN;
-      api({ acao: 'pontoRegistrar', token: TOKEN }).then(function (r) {
+      api(corpoPonto(d, false)).then(function (r) {
         if (tk !== TOKEN) return;
+        envioPonto = {};
         PONTO_D = r;
         desenharPonto();
         if (r.aviso) pontoJanela(r.aviso);
       }).catch(function (e) {
         if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return; }
-        cadErro('Não registrou. ' + (e && e.message && !/fetch|network|failed/i.test(e.message) ? e.message : 'Verifique a internet e tente de novo.'));
+        cadErro(e && e.incerto ? FRASE_NAO_SALVO : 'Não registrou. ' + (e && e.message || ''));
+        if (e && e.incerto) b.textContent = 'Tentar de novo';
         b.disabled = false;
       });
     });
@@ -1918,14 +1928,16 @@ nav.abas button.on::before{background:var(--az-claro)}
         bs.addEventListener('click', function () {
           bs.disabled = true; bv.disabled = true; cadErro('');
           var tk = TOKEN;
-          api({ acao: 'pontoRegistrar', token: TOKEN, semAlmoco: true }).then(function (r) {
+          api(corpoPonto(d, true)).then(function (r) {
             if (tk !== TOKEN) return;
+            envioPonto = {};
             PONTO_D = r;
             desenharPonto();
             if (r.aviso) pontoJanela(r.aviso);
           }).catch(function (e) {
             if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return; }
-            cadErro('Não registrou. ' + (e && e.message && !/fetch|network|failed/i.test(e.message) ? e.message : 'Verifique a internet e tente de novo.'));
+            cadErro(e && e.incerto ? FRASE_NAO_SALVO : 'Não registrou. ' + (e && e.message || ''));
+            if (e && e.incerto) bs.textContent = 'Tentar de novo';
             bs.disabled = false; bv.disabled = false;
           });
         });
