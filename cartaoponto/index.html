@@ -7,35 +7,35 @@
 <link rel="icon" href="../icon-192.png">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f4f5f7;color:#17202b;font-family:'Arial Narrow','Archivo Narrow',Arial,sans-serif;font-size:15px}
+body{margin:0;background:#f4f5f7;color:#17202b;font-family:'Arial Narrow','Archivo Narrow',Arial,sans-serif;font-size:16px}
 a{color:#1f3a5f}
 header{background:#1f3a5f;color:#fff;padding:14px 24px;display:flex;gap:20px;align-items:center;font-size:20px}
 header strong{flex:1}
 main{padding:20px 24px;display:flex;flex-direction:column;gap:14px}
-h1{margin:0;font-size:25px;color:#1f3a5f}
-h2{margin:0;font-size:18px;color:#1f3a5f}
+h1{margin:0;font-size:28px;color:#1f3a5f}
+h2{margin:0;font-size:16px;color:#1f3a5f}
 p{margin:0}
-.nota{color:#55636f;font-size:15px}
+.nota{color:#55636f;font-size:16px}
 .passos{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .passos .sep{color:#55636f}
-.passo{padding:8px 18px;border-radius:6px;border:1px solid #1f3a5f;font:700 15px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;background:#fff;color:#1f3a5f;cursor:pointer}
+.passo{padding:8px 18px;border-radius:8px;border:1px solid #1f3a5f;font:700 16px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;background:#fff;color:#1f3a5f;cursor:pointer}
 .passo.on{background:#1f3a5f;color:#fff}
 .passo.dir{margin-left:auto}
 .linha{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-button.bt{min-height:44px;padding:0 20px;border-radius:6px;border:1px solid #1f3a5f;background:#fff;color:#1f3a5f;font:700 16px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;cursor:pointer}
+button.bt{min-height:44px;padding:0 20px;border-radius:8px;border:1px solid #1f3a5f;background:#fff;color:#1f3a5f;font:700 16px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;cursor:pointer}
 button.bt.cheio{background:#1f3a5f;color:#fff}
 button.bt[disabled]{opacity:.45;cursor:default}
-select,input.tx{min-height:40px;border:1px solid #c4ccd6;border-radius:6px;background:#fff;font:15px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;padding:0 10px}
+select,input.tx{min-height:40px;border:1px solid #c4ccd6;border-radius:8px;background:#fff;font:16px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;padding:0 10px}
 details.multi{position:relative}
-details.multi summary{min-height:40px;display:flex;align-items:center;gap:6px;border:1px solid #c4ccd6;border-radius:6px;background:#fff;padding:0 12px;cursor:pointer;list-style:none}
-details.multi .lista{position:absolute;z-index:20;top:44px;left:0;background:#fff;border:1px solid #c4ccd6;border-radius:6px;padding:8px;min-width:240px;max-height:320px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+details.multi summary{min-height:40px;display:flex;align-items:center;gap:6px;border:1px solid #c4ccd6;border-radius:8px;background:#fff;padding:0 12px;cursor:pointer;list-style:none}
+details.multi .lista{position:absolute;z-index:20;top:44px;left:0;background:#fff;border:1px solid #c4ccd6;border-radius:8px;padding:8px;min-width:240px;max-height:320px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,.12)}
 details.multi label{display:flex;gap:8px;align-items:center;padding:5px 4px;cursor:pointer;white-space:nowrap}
-.faixa{background:#fff;border:1px solid #c4ccd6;border-radius:6px;padding:12px 16px;display:flex;gap:26px;flex-wrap:wrap;align-items:center}
+.faixa{background:#fff;border:1px solid #c4ccd6;border-radius:8px;padding:12px 16px;display:flex;gap:26px;flex-wrap:wrap;align-items:center}
 .faixa b{color:#1f3a5f}
-.aviso{background:#fdebd3;border:1px solid #e5c08a;border-radius:6px;padding:12px 16px}
-.pontilhado{border:2px dashed #c4ccd6;border-radius:6px;padding:14px 16px;background:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.rolagem{overflow:auto;border:1px solid #c4ccd6;border-radius:6px;background:#fff;max-height:70vh}
-table{width:100%;border-collapse:collapse;background:#fff;font-size:15px}
+.aviso{background:#fdebd3;border:1px solid #e5c08a;border-radius:8px;padding:12px 16px}
+.pontilhado{border:2px dashed #c4ccd6;border-radius:8px;padding:14px 16px;background:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.rolagem{overflow:auto;border:1px solid #c4ccd6;border-radius:8px;background:#fff;max-height:70vh}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:16px}
 th,td{padding:6px 8px;text-align:left;vertical-align:middle;border-bottom:1px solid #e3e8ee;white-space:nowrap}
 thead th{position:sticky;top:0;z-index:2;background:#e8edf3;color:#1f3a5f}
 thead tr.g2 th{top:34px}
@@ -48,15 +48,24 @@ tr.ini td{border-top:6px solid #cfe0f5}
 tbody tr:hover td{box-shadow:inset 0 0 0 999px rgba(31,58,95,.06)}
 tr.tot td{background:#f1f2f4;font-weight:700}
 .quem{color:#55636f;font-size:12px}
-input.aj{width:50px;min-height:28px;border:1px solid #bcd3ee;border-radius:4px;text-align:center;font:13px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;background:#fff;padding:0}
+input.aj{width:50px;min-height:28px;border:1px solid #bcd3ee;border-radius:8px;text-align:center;font:14px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;background:#fff;padding:0}
 input.aj.ed{background:#e8edf3;border-color:#7da3d4}
-input.obs{width:100%;min-width:200px;min-height:30px;border:1px solid #bcd3ee;border-radius:4px;font:13px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;padding:0 6px}
-.chip{display:inline-block;padding:3px 10px;border-radius:12px;font-weight:700;font-size:13px}
+input.obs{width:100%;min-width:200px;min-height:30px;border:1px solid #bcd3ee;border-radius:8px;font:14px 'Arial Narrow','Archivo Narrow',Arial,sans-serif;padding:0 6px}
+.chip{display:inline-block;padding:3px 10px;border-radius:12px;font-weight:700;font-size:14px}
 .chip.ok{background:#dcefdc;color:#235a23}
 .chip.dif{background:#fdebd3;color:#8a4b00}
 #carreg{position:fixed;inset:0;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:20px;color:#1f3a5f;z-index:50}
 #carreg[hidden]{display:none}
 #impressao{display:none}
+#salvarbarra{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid #c4ccd6;padding:12px 16px;box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+#salvarbarra[hidden],#confirma[hidden],#progresso[hidden],#errosalvar[hidden]{display:none}
+#salvarbarra .sl{display:flex;gap:16px;align-items:center;justify-content:flex-end;font-size:16px;font-weight:700;color:#1f3a5f}
+#errosalvar{color:#b00020;font-size:16px;margin-bottom:8px}
+#progresso{height:8px;background:#e8edf3;border-radius:8px;margin-top:8px;overflow:hidden}
+#progresso i{display:block;height:100%;width:0;background:#1f3a5f}
+#confirma{position:fixed;inset:0;z-index:45;background:rgba(23,32,43,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+#confirma .caixa{background:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;max-width:420px;width:100%;font-size:16px}
+main{padding-bottom:120px}
 .folha{position:relative;width:210mm;height:296.5mm;background:#fff;color:#222;font-family:Arial,Helvetica,sans-serif;font-size:11px;overflow:hidden;page-break-after:always}
 .folha .tb-logo{position:absolute;right:15mm;top:7.5mm;width:49mm}
 .folha .tb-tit{position:absolute;left:15mm;top:7.5mm;width:126mm;min-height:25.4mm}
@@ -74,17 +83,20 @@ input.obs{width:100%;min-width:200px;min-height:30px;border:1px solid #bcd3ee;bo
 .folha td.c{text-align:center}
 @page{size:A4 portrait;margin:0}
 @media print{
+  body.imprimindo #salvarbarra,body.imprimindo #confirma{display:none!important}
   body.imprimindo{background:#fff}
   body.imprimindo header,body.imprimindo main,body.imprimindo #carreg{display:none!important}
   body.imprimindo #impressao{display:block}
   .folha{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-@media (max-width:820px){main{padding:14px}.linha{gap:8px}}
+@media (max-width:820px){main{padding:14px 14px 120px}.linha{gap:8px}}
 </style>
 </head>
 <body>
 <header><strong>Cartão ponto</strong><span id="quem" class="quem" style="color:#cfe0f5"></span></header>
 <main id="raiz"><p>Carregando…</p></main>
+<div id="salvarbarra" hidden><div id="errosalvar" hidden></div><div class="sl"><span id="contador"></span><button type="button" class="bt cheio" id="bsalvar">Salvar</button></div><div id="progresso" hidden><i></i></div></div>
+<div id="confirma" hidden><div class="caixa"><h2>Encerrar a conferência?</h2><p>Mês: <b id="cfmes"></b></p><p>Funcionários: <b id="cfnum"></b></p><p>Total do mês: <b id="cftot"></b></p><p>Horas extras: <b id="cfext"></b></p><p class="aviso">Depois de encerrar o app não permite alterar este mês.</p><p class="nota" id="cfaviso">Há ajustes não salvos. Os ajustes de trabalho são apagados ao encerrar.</p><div class="linha"><button type="button" class="bt cheio" id="cfsim">Encerrar conferência</button><button type="button" class="bt" id="cfnao">Cancelar</button></div></div></div>
 <div id="carreg" hidden><span id="carregmsg">Carregando…</span></div>
 <div id="impressao"></div>
 <script src="vendor/pdf.min.js"></script>
@@ -138,7 +150,7 @@ function livre() { $('carreg').hidden = true; }
 var S = {
   aba: 1, mes: '', pdf: null, pdfNome: '', sec: null, fonteInfo: null,
   diario: {}, rast: {},                         // por nome normalizado -> data -> {fichas:[...], sh, ch}
-  aj: {}, obs: {}, base: {},                    // chave "func|data"
+  aj: {}, obs: {}, base: {}, salvo: {}, carimbo: '', salvando: false, erroSalvar: '',                    // chave "func|data"
   fechados: [], erro: '', filtroFunc: '', filtroMostrar: [],
   reenvio: null,                                 // {sit:{chave:'ok'|'dif'}, pdfNome}
   hist: { ano: '', mes: '', dados: null, meta: null }
@@ -254,6 +266,7 @@ function desenhar() {
   else if (S.aba === 3) h += tela3();
   else h += tela4();
   $('raiz').innerHTML = h;
+  barraSalvar();
   if (S.aba === 4 && !S.hist.carregado) carregarMeses();
 }
 function mesBr(m) { return MESES[+m.slice(5, 7) - 1] + ' de ' + m.slice(0, 4); }
@@ -393,16 +406,50 @@ function carregarMesHist() {
   api('cartaoPontoMes', { mes: mes }).then(function (d) { S.hist.dados = d; if (S.aba === 4) desenhar(); }).catch(function (e) { alert(e.message); });
 }
 
-/* ---------- ajustes: gravar no servidor ---------- */
-var tAj = null;
-function gravarAjustes() {
-  clearTimeout(tAj);
-  tAj = setTimeout(function () {
-    if (!S.mes || !S.sec) return;
-    var itens = pendentes().map(function (x) { return { f: x.fu.nome, d: x.d, p: ajDe(x.fu.nome, x.d, x.dia), o: S.obs[chave(x.fu.nome, x.d)] || '' }; });
-    api('cartaoPontoAjustesSalvar', { mes: S.mes, itens: itens }).catch(function (e) { S.erro = 'Não foi possível guardar os ajustes: ' + e.message; });
-  }, 900);
+/* ---------- ajustes: gravar no servidor (só no botão Salvar) ---------- */
+function retrato() {
+  var o = {}, k;
+  for (k in S.aj) o[k] = JSON.stringify([S.aj[k], S.obs[k] || '']);
+  for (k in S.obs) if (S.obs[k] && !o[k]) o[k] = JSON.stringify([null, S.obs[k]]);
+  return o;
 }
+function naoSalvas() {
+  if (!S.sec) return 0;
+  var a = retrato(), b = S.salvo, n = 0, k;
+  for (k in a) if (a[k] !== b[k]) n++;
+  for (k in b) if (!(k in a)) n++;
+  return n;
+}
+function barraSalvar() {
+  var el = $('salvarbarra'), n = naoSalvas();
+  el.hidden = !(S.sec && (S.aba === 1 || S.aba === 2) && (n || S.salvando || S.erroSalvar));
+  $('contador').textContent = S.salvando ? 'Aguarde, salvando…' : n + (n === 1 ? ' alteração não salva' : ' alterações não salvas');
+  $('bsalvar').disabled = S.salvando || !n;
+  $('errosalvar').hidden = !S.erroSalvar; $('errosalvar').textContent = S.erroSalvar;
+  $('progresso').hidden = !S.salvando;
+}
+var tBarra = null;
+function progresso(liga) {
+  clearInterval(tBarra); var p = 0, i = $('progresso').firstChild; i.style.width = '0';
+  if (liga) tBarra = setInterval(function () { p += (90 - p) * 0.08; i.style.width = p + '%'; }, 200);
+}
+function salvar() {
+  if (S.salvando || !S.sec) return;
+  var itens = pendentes().map(function (x) { return { f: x.fu.nome, d: x.d, p: ajDe(x.fu.nome, x.d, x.dia), o: S.obs[chave(x.fu.nome, x.d)] || '' }; });
+  var vazio = false;
+  if (!itens.length && Object.keys(S.salvo).length) {
+    if (!confirm('Apagar todos os ajustes salvos de ' + mesBr(S.mes) + '?')) return;
+    vazio = true;
+  }
+  var enviado = retrato();
+  S.salvando = true; S.erroSalvar = ''; travarCampos(true); barraSalvar(); progresso(true);
+  api('cartaoPontoAjustesSalvar', { mes: S.mes, itens: itens, carimbo: S.carimbo, vazioConfirmado: vazio }).then(function (r) {
+    S.carimbo = r.carimbo || ''; S.salvo = enviado;
+  }).catch(function (e) { S.erroSalvar = 'Não foi possível salvar: ' + e.message + ' O que você digitou foi mantido.'; })
+    .then(function () { S.salvando = false; progresso(false); travarCampos(false); barraSalvar(); });
+}
+function travarCampos(t) { [].forEach.call(document.querySelectorAll('input.aj,input.obs,[data-imp],#encerrar'), function (i) { if (t) { i.dataset.antes = i.disabled ? '1' : ''; i.disabled = true; } else if (i.dataset.antes !== undefined) i.disabled = i.dataset.antes === '1'; }); }
+window.addEventListener('beforeunload', function (e) { if (naoSalvas()) { e.preventDefault(); e.returnValue = ''; } });
 function formatarHora(v) {
   v = String(v || '').replace(/[^\d:]/g, '');
   if (/^\d{3,4}$/.test(v)) { v = v.length === 3 ? '0' + v : v; v = v.slice(0, 2) + ':' + v.slice(2); }
@@ -412,11 +459,14 @@ function formatarHora(v) {
 
 /* ---------- ações ---------- */
 document.addEventListener('click', function (e) {
-  var t = e.target.closest ? e.target.closest('[data-aba],[data-imp],#gerarpdf,#encerrar,#abrirpdf') : null; if (!t) return;
+  var t = e.target.closest ? e.target.closest('[data-aba],[data-imp],#gerarpdf,#encerrar,#abrirpdf,#bsalvar,#cfsim,#cfnao') : null; if (!t) return;
   if (t.dataset.aba) { S.aba = +t.dataset.aba; S.erro = ''; desenhar(); return; }
   if (t.dataset.imp) { $(t.dataset.imp).click(); return; }
   if (t.id === 'gerarpdf') return gerarPdf();
   if (t.id === 'encerrar') return encerrar();
+  if (t.id === 'bsalvar') return salvar();
+  if (t.id === 'cfsim') return encerrarConfirmado();
+  if (t.id === 'cfnao') { $('confirma').hidden = true; return; }
   if (t.id === 'abrirpdf') return abrirPdfHist();
 });
 document.addEventListener('change', function (e) {
@@ -432,23 +482,28 @@ document.addEventListener('change', function (e) {
     var v = formatarHora(t.value); if (v && !ehHora(v)) { t.value = ajDe(f, d, dia)[i]; alert('Digite o horário assim: 05:00'); return; }
     var a = ajDe(f, d, dia).slice(); a[i] = v; S.aj[chave(f, d)] = a;
     if (!editado(f, d, dia)) delete S.aj[chave(f, d)];
-    gravarAjustes(); var rol = document.querySelector('.rolagem'), top = rol ? rol.scrollTop : 0; desenhar(); rol = document.querySelector('.rolagem'); if (rol) rol.scrollTop = top; return;
+    var rol = document.querySelector('.rolagem'), top = rol ? rol.scrollTop : 0; desenhar(); rol = document.querySelector('.rolagem'); if (rol) rol.scrollTop = top; return;
   }
-  if (t.classList && t.classList.contains('obs')) { S.obs[t.dataset.obs] = t.value; gravarAjustes(); }
+  if (t.classList && t.classList.contains('obs')) { S.obs[t.dataset.obs] = t.value; barraSalvar(); }
 });
 
 function importar1(arq) {
-  S.erro = ''; ocupado('Lendo o PDF…');
+  $('raiz').querySelectorAll('input[type=file]').forEach(function (i) { i.value = ''; });
+  if (naoSalvas() && !confirm('Há alterações não salvas. Importar outro PDF vai descartá-las. Continuar?')) return;
+  S.erro = ''; S.erroSalvar = ''; ocupado('Lendo o PDF…');
   lerArquivoPdf(arq).then(function (r) {
     var mes = r.dados.periodo.ini.slice(0, 7);
     if (r.dados.periodo.ini.slice(0, 7) !== r.dados.periodo.fim.slice(0, 7)) throw new Error('O PDF precisa ser de um mês inteiro.');
     return api('cartaoPonto').then(function (m) {
       S.fechados = m.meses.map(function (x) { return x.mes; });
       if (S.fechados.indexOf(mes) >= 0) throw new Error('O mês de ' + mesBr(mes) + ' já foi encerrado. Consulte em "Histórico dos meses".');
-      S.sec = r.dados; S.mes = mes; S.pdf = r.bytes; S.pdfNome = arq.name; S.reenvio = null; S.aj = {}; S.obs = {};
-      return api('cartaoPontoAjustes', { mes: mes });
-    }).then(function (a) {
-      a.itens.forEach(function (x) { S.aj[chave(x.f, x.d)] = x.p; if (x.o) S.obs[chave(x.f, x.d)] = x.o; });
+      return api('cartaoPontoAjustes', { mes: mes }).then(function (a) {
+        // só troca o que está na tela depois de ler os ajustes salvos
+        S.sec = r.dados; S.mes = mes; S.pdf = r.bytes; S.pdfNome = arq.name; S.reenvio = null; S.aj = {}; S.obs = {};
+        a.itens.forEach(function (x) { S.aj[chave(x.f, x.d)] = x.p; if (x.o) S.obs[chave(x.f, x.d)] = x.o; });
+        S.carimbo = a.carimbo || ''; S.salvo = retrato();
+      });
+    }).then(function () {
       ocupado('Lendo o Diário de Bordo e o rastreador…');
       return carregarFontes().catch(function (e) { S.fonteInfo = 'Não foi possível ler o Diário de Bordo e o rastreador: ' + e.message; });
     });
@@ -472,15 +527,25 @@ function importar3(arq) {
   }).then(function () { livre(); desenhar(); }).catch(function (e) { livre(); S.erro = e.message; desenhar(); });
 }
 
-function encerrar() {
-  if (!S.pdf || !S.sec) return;
-  if (!confirm('Encerrar a conferência de ' + mesBr(S.mes) + '? O PDF será salvo no Drive e os dados finais do mês irão para o histórico.')) return;
+function diasDoMes() {
   var dias = [];
   funcionarios().forEach(function (fu) { Object.keys(fu.dias).sort().forEach(function (d) { var x = fu.dias[d]; dias.push({ f: fu.nome, fn: fu.funcao, d: d, p: x.p, m: x.marca }); }); });
-  ocupado('Salvando no Drive e no histórico…');
-  api('cartaoPontoEncerrar', { mes: S.mes, dias: dias, pdf: paraBase64(S.pdf) }).then(function (r) {
+  return dias;
+}
+function encerrar() {
+  if (!S.pdf || !S.sec) return;
+  var total = 0, extras = 0;
+  diasDoMes().forEach(function (x) { var c = calc(x.d, x.p); total += c.total; extras += c.extras; });
+  $('cfmes').textContent = mesBr(S.mes); $('cfnum').textContent = funcionarios().length; $('cftot').textContent = fm(total); $('cfext').textContent = fm(extras);
+  $('cfaviso').hidden = !naoSalvas();
+  $('confirma').hidden = false;
+}
+function encerrarConfirmado() {
+  $('confirma').hidden = true;
+  ocupado('Aguarde, salvando no Drive e no histórico…');
+  api('cartaoPontoEncerrar', { mes: S.mes, dias: diasDoMes(), pdf: paraBase64(S.pdf), carimbo: S.carimbo }).then(function (r) {
     livre();
-    var mes = S.mes; S.sec = null; S.pdf = null; S.pdfNome = ''; S.aj = {}; S.obs = {}; S.reenvio = null; S.diario = {}; S.hist = { ano: '', mes: mes, dados: null, carregado: false }; S.aba = 4; desenhar();
+    var mes = S.mes; S.sec = null; S.pdf = null; S.pdfNome = ''; S.aj = {}; S.obs = {}; S.salvo = {}; S.erroSalvar = ''; S.reenvio = null; S.diario = {}; S.hist = { ano: '', mes: mes, dados: null, carregado: false }; S.aba = 4; desenhar();
     alert('Conferência encerrada. Arquivo no Drive: ' + r.arquivo);
   }).catch(function (e) { livre(); S.erro = e.message; desenhar(); });
 }
