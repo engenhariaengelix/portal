@@ -191,6 +191,10 @@ body { background: #f4f5f7; }
 .acoes-lin > button { flex: 0 0 auto; white-space: nowrap; }
 .barra.fim button.acao { flex: 1 1 0; padding: 10px 12px; font-size: 14px; }
 .no-portal #btn-voltar,.no-portal #btn-casa{display:none!important}
+
+.eng-carga{text-align:center}
+.eng-carga::before{content:"";display:block;width:min(280px,80%);height:8px;margin:0 auto 8px;border-radius:8px;background:linear-gradient(#1f3a5f,#1f3a5f) 0 0/8% 100% no-repeat #e3e8ef;animation:engcarga 9s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes engcarga{to{background-size:90% 100%}}
 </style>
 </head>
 <body>
@@ -199,7 +203,7 @@ body { background: #f4f5f7; }
   <img class="logo-login" alt="ENGELIX">
   <div class="caixa-login">
     <h1>Carga Térmica</h1>
-    <div id="area-nomes"><div class="carregando">Carregando...</div></div>
+    <div id="area-nomes"><div class="carregando eng-carga">Preparando tudo para você…</div></div>
     <div id="area-senha" style="display:none;">
       <p id="nome-selecionado" style="font-weight:bold;"></p>
       <div class="campo-senha-wrap">
@@ -452,7 +456,7 @@ function entrarComCredenciais(nome, senha, silencioso) {
 function sair(silencioso){
   try { localStorage.removeItem(CHAVE_SESSAO); } catch (e) {}
   S.sessao = null; $('app').style.display = 'none'; $('tela-login').style.display = 'flex';
-  $('area-nomes').innerHTML = '<div class="carregando">Carregando...</div>'; $('erro-login').textContent = '';
+  $('area-nomes').innerHTML = '<div class="carregando eng-carga">Preparando tudo para você…</div>'; $('erro-login').textContent = '';
   porChave_();
 }
 async function abrirApp(c){

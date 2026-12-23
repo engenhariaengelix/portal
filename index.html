@@ -547,6 +547,10 @@ nav.abas button.on::before{background:var(--az-claro)}
   #folha-cad[data-tela=lista] #cad-corpo>.det:has(>div[style*=bold]),#folha-cad[data-tela=lista] #cad-corpo>div[style*=border-bottom]{grid-column:auto}
   #folha-cad[data-tela=lista] #cad-corpo>div>.det{display:inline-flex;vertical-align:top;width:calc(50% - 16px);margin-right:16px;box-sizing:border-box}
 }
+
+.eng-carga{text-align:center}
+.eng-carga::before{content:"";display:block;width:min(280px,80%);height:8px;margin:0 auto 8px;border-radius:8px;background:linear-gradient(#1f3a5f,#1f3a5f) 0 0/8% 100% no-repeat #e3e8ef;animation:engcarga 9s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes engcarga{to{background-size:90% 100%}}
 </style>
 </head>
 <body>
@@ -715,7 +719,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   </div>
   <div class="sis-nome" id="sis-nome"></div>
   <div class="sis-quadro" id="sis-quadro">
-    <div class="sis-carregando">Carregando…</div>
+    <div class="sis-carregando"></div>
   </div>
 </div>
   
@@ -1122,8 +1126,22 @@ nav.abas button.on::before{background:var(--az-claro)}
     try { history.pushState({ sis: 1 }, ''); } catch (e) {}
   }
 
+  var folhaApp = null;
+  function tirarFolhaApp() { if (!folhaApp) return; folhaApp.api.parar(); folhaApp.el.remove(); folhaApp = null; }
+  function porFolhaApp(s) {
+    tirarFolhaApp();
+    var alvo = document.querySelector('.sis-carregando');
+    if (!window.GAS || !GAS.folha || !alvo) return;
+    var NOMES = { controle: 'o Controle de Projetos', memoriais: 'os Memoriais', elevadores: 'o Elevadores', diario: 'o Diário de Bordo', rastreio: 'o Rastreio e Abastecimento', conferencias: 'as Conferências', cartaoponto: 'o Cartão ponto', cargatermica: 'a Carga Térmica' };
+    var api = GAS.folha(NOMES[s.id] || s.nome), el = document.body.lastElementChild;
+    el.style.position = 'absolute'; el.style.zIndex = '0';
+    alvo.appendChild(el);
+    folhaApp = { api: api, el: el };
+  }
+
   function fecharSistema(daHistoria) {
     if (!sisAberto) return;
+    tirarFolhaApp();
     sisAberto = false;
     sisAtual = null;
     $('tela-sistema').classList.add('fora');
@@ -1186,9 +1204,10 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (s.externo) { window.open(s.link, '_blank'); return; }
     abrirNoApp(s);
     var o = FR[s.id];
-    if (frameValido(o) || (o && o.url && protegido(o))) { mostrarFrame(o); return; }
+    if (frameValido(o) || (o && o.url && protegido(o))) { tirarFolhaApp(); mostrarFrame(o); return; }
+    porFolhaApp(s);
     prepararFrame(s).then(function (o2) {
-      if (sisAberto && sisAtual === s) mostrarFrame(o2);
+      if (sisAberto && sisAtual === s) { tirarFolhaApp(); mostrarFrame(o2); }
     }).catch(function (e) {
       fecharSistema(false);
       tratarErro(e);
@@ -1651,7 +1670,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function desenharTodas() {
     var box = $('todas-lista');
-    if (!TODAS) { box.innerHTML = '<div class="vazio">Carregando…</div>'; return; }
+    if (!TODAS) { box.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>'; return; }
     atualizarOpcoesTodas();
     $('btn-filtros-todas').classList.toggle('ativo', !!(FT.obra.length || FT.disc.length || FT.resp.length || FT.sit.length || !FT.enc));
     var lista = TODAS.filter(function (x) {
@@ -1812,7 +1831,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function abrirPonto() {
     $('cad-titulo').textContent = 'Ponto'; cadTela('estreita');
-    $('cad-corpo').innerHTML = '<div class="vazio">Carregando…</div>';
+    $('cad-corpo').innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     $('folha-cad').hidden = false;
     PONTO_ABA = 'hoje'; PONTO_MES = ''; PONTO_ALVO = '';
     var tk = TOKEN;
@@ -2035,7 +2054,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     box.innerHTML = '';
     pontoSeletorMes(box, function () { pontoHoras(box, alvo); });
     var res = pel('div', ''); box.appendChild(res);
-    res.appendChild(pel('div', 'text-align:center;padding:14px;color:#4f5d6b', 'Carregando…'));
+    res.appendChild(pel('div', 'text-align:center;padding:14px;color:#4f5d6b', 'Preparando tudo para você…')).className = 'eng-carga';
     var tk = TOKEN, mes = PONTO_MES;
     api({ acao: 'pontoHoras', token: TOKEN, mes: PONTO_MES, alvo: alvo || '' }).then(function (r) {
       if (tk !== TOKEN || mes !== PONTO_MES) return;
@@ -2076,7 +2095,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     }
     pontoSeletorMes(box, function () { pontoEquipe(box); });
     var res = pel('div', ''); box.appendChild(res);
-    res.appendChild(pel('div', 'text-align:center;padding:14px;color:#4f5d6b', 'Carregando…'));
+    res.appendChild(pel('div', 'text-align:center;padding:14px;color:#4f5d6b', 'Preparando tudo para você…')).className = 'eng-carga';
     var tk = TOKEN, mes = PONTO_MES;
     api({ acao: 'pontoEquipe', token: TOKEN, mes: PONTO_MES }).then(function (r) {
       if (tk !== TOKEN || mes !== PONTO_MES) return;
@@ -2105,7 +2124,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   /* ---------- Autorizações de coleta (plenos da Limpeza Urbana) ---------- */
   function cadColeta() {
     $('cad-titulo').textContent = 'Autorizações de coleta'; cadTela('estreita');
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     var tk = TOKEN;
     api({ acao: 'coleta', token: TOKEN }).then(function (d) {
       if (tk !== TOKEN) return;
@@ -2200,7 +2219,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function cadCalendario(ano) {
     $('cad-titulo').textContent = 'Calendário'; cadTela('lista');
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     var tk = TOKEN;
     api({ acao: 'feriados', token: TOKEN, ano: ano || FER_ANO || '' }).then(function (d) {
       if (tk !== TOKEN) return;
@@ -2247,7 +2266,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function feriasPeriodo(f) { return ddmm(f.ini) + ' a ' + ddmm(f.fim) + '/' + f.fim.slice(0, 4) + ' · volta ' + ddmm(f.volta); }
   function cadFerias() {
     $('cad-titulo').textContent = 'Férias'; cadTela('lista');
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     var tk = TOKEN;
     api({ acao: 'ferias', token: TOKEN }).then(function (d) {
       if (tk !== TOKEN) return;
@@ -2326,7 +2345,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function cadFeriados(ano) {
     $('cad-titulo').textContent = 'Folgas'; cadTela('lista');
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     var tk = TOKEN;
     api({ acao: 'feriados', token: TOKEN, ano: ano || FER_ANO || '' }).then(function (d) {
       if (tk !== TOKEN) return;
@@ -2432,7 +2451,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   /* Tarefas entregues e Obras finalizadas (telas do Controle completo, agora no app) */
   function cadEntregues() {
     $('cad-titulo').textContent = 'Tarefas entregues'; cadTela('lista');
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     var tk = TOKEN;
     api({ acao: 'entregues', token: TOKEN }).then(function (d) {
       if (tk !== TOKEN) return;
@@ -2463,7 +2482,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function cadFinalizadas() {
     $('cad-titulo').textContent = 'Obras finalizadas'; cadTela('lista');
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     var tk = TOKEN;
     api({ acao: 'imoveis', token: TOKEN }).then(function (d) {
       if (tk !== TOKEN) return;
@@ -2508,7 +2527,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   /* Ambientes novos: revisão única dos nomes que os Memoriais e a Carga Térmica não reconheceram (somente pleno) */
   function cadAmbientes() {
     $('cad-titulo').textContent = 'Ambientes novos'; cadTela('lista');
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     var tk = TOKEN;
     api({ acao: 'ambientesNovos', token: TOKEN }).then(function (d) {
       if (tk !== TOKEN) return;
@@ -2653,7 +2672,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function cadSessoes() {
     var emp = empresaAdm();
     $('cad-titulo').textContent = 'Sessões e aparelhos'; cadTela('lista');
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     var tk = TOKEN;
     api({ acao: 'sessoesAdmin', token: TOKEN, empresa: emp }).then(function (d) {
       if (tk !== TOKEN) return;
@@ -2717,7 +2736,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       $('imoveis-busca').appendChild(IMOVEIS_BUSCA);
     }
     IMOVEIS_BUSCA.value = '';
-    corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     api({ acao: 'imoveis', token: TOKEN }).then(function (d) {
       corpo.innerHTML = '';
       var busca = IMOVEIS_BUSCA;
@@ -2885,7 +2904,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function cadNovaTarefa() {
     cadTela('form');
     $('cad-titulo').textContent = 'Cadastrar tarefa';
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio">Carregando…</div>';
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     api({ acao: 'listas', token: TOKEN }).then(function (L) {
       corpo.innerHTML = '';
       var f = {};
@@ -3313,7 +3332,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function desenharResumo() {
     var box = $('res-corpo'), R = RESUMO;
-    if (!R) { box.innerHTML = '<div class="vazio">Carregando resumo…</div>'; $('res-hora').textContent = ''; return; }
+    if (!R) { box.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>'; $('res-hora').textContent = ''; return; }
     if (!R.habilitado) { box.innerHTML = '<div class="vazio">Você não tem acesso ao resumo.</div>'; return; }
     if (!R.obras.length) { box.innerHTML = '<div class="vazio">Nenhuma obra ativa.</div>'; return; }
     var dt = new Date(R.geradoEm || Date.now());
