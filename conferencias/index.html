@@ -98,7 +98,7 @@ h3{font-size:16px;color:#1f3a5f;margin:6px 0}
 <header><button id="voltar" type="button">&#8592; Voltar</button><b id="titulo">Conferências e relatórios</b><button id="casa" type="button" aria-label="Voltar ao portal">&#8962;</button></header>
 <div id="corpo"><nav id="lista"></nav><main id="rel"><p class="nota">Escolha um relatório na lista.</p></main></div>
 <div id="folha"></div>
-<script src="../gas-shim.js?v=7"></script>
+<script src="../gas-shim.js?v=8"></script>
 <script>
 (function () {
 'use strict';
@@ -263,7 +263,7 @@ var REL = {
   } }
 };
 /* ---------- relatórios das etapas 2 e 3 ---------- */
-function sessao(app) { if (!SES[app]) throw new Error('Sessão encerrada. Abra o app novamente pelo portal.'); return SES[app]; }
+function sessao(app) { if (!SES[app]) throw new Error('Por segurança, sua sessão terminou. Entre novamente.'); return SES[app]; }
 function diario(fn, args) { return chamar('diario', fn, [sessao('diario')].concat(args || [])); }
 function rastreio(fn, ini, fim) { return chamar('rastreio', fn, [sessao('rastreio'), ini || P.ini, fim || P.fim]); }
 function doPeriodo(ini, fim) { return diario('obterDadosPeriodo', [ini || P.ini, fim || P.fim]); }
@@ -609,7 +609,7 @@ function carregar() {
   pronto.then(function () {
     if (r.load) return r.load();
     var app = r.fonte ? 'rastreio' : 'diario';
-    if (!SES[app]) throw new Error('Sessão encerrada. Abra o app novamente pelo portal.');
+    if (!SES[app]) throw new Error('Por segurança, sua sessão terminou. Entre novamente.');
     if (r.fonte === 'lista') return chamar(app, 'apiListar', [SES[app], P.ini, P.fim]).then(function (x) {
       return x.fichas.map(function (f) { f.veiculo = f.placa; return f; });
     });
