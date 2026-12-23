@@ -357,6 +357,7 @@ var LeitorPBA = (function () {
   return { lerPDF: lerPDF, classificar: classificar, norm: norm };
 })();
 </script>
+<script src="gas-shim.js?v=7"></script>
 <script>
 var CHAVE_PORTAL_TPL = '';
 var PORTAL_API = 'https://script.google.com/macros/s/AKfycbxF-7TOyL8YyNmawN-MW3crYqy5YALc3vVWW8mGkWTSOPGgigx4rhgdCM8IvOc_RqMT/exec';
@@ -386,9 +387,7 @@ function busy(on){ nBusy += on ? 1 : -1; if (nBusy < 0) nBusy = 0; $('busy').hid
 function toast(msg, er){ var t = $('toast'); t.textContent = msg; t.className = er ? 'er' : ''; t.hidden = false; clearTimeout(tmrToast); tmrToast = setTimeout(function(){ t.hidden = true; }, er ? 6000 : 2800); }
 function srv(fn){
   var args = [].slice.call(arguments, 1);
-  return fetch(CT_API, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }) })
-    .then(function(r){ return r.json(); })
-    .catch(function(){ throw new Error('Sem conexão com o servidor. Tente de novo.'); })
+  return GAS.ligar(CT_API, { fn: fn, args: args }, fn)
     .then(function(x){ if (x && x.ok === false) { var e = new Error(x.erro || 'Erro'); e.auth = x.auth; throw e; } return x; });
 }
 function api(fn){ var a = [].slice.call(arguments, 1); return srv.apply(null, [fn, S.sessao.nome, S.sessao.senha].concat(a)); }
@@ -415,10 +414,14 @@ window.onload = function () {
 };
 function lerPortal_(){ try { var s = JSON.parse(localStorage.getItem('engelix_sessao')); return (s && s.token) ? s : null; } catch (e) { return null; } }
 function erroInicial(msg){
+  tirarFolha();
   $('app').style.display = 'none'; $('tela-login').style.display = 'flex';
   $('area-nomes').innerHTML = ''; $('erro-login').textContent = msg || 'Não foi possível entrar.';
 }
+var FOLHA = null;
+function tirarFolha(){ if (FOLHA) FOLHA.parar(); FOLHA = null; var el = document.getElementById('eng-folha'); if (el) el.remove(); }
 function iniciar(){
+  if (!FOLHA) FOLHA = GAS.folha('a Carga Térmica');
   var salva = lerSessaoSalva(), p = lerPortal_();
   if (salva && p && norm1_(salva.nome) === norm1_(p.nome)) { entrarComCredenciais(salva.nome, salva.senha, true); return; }
   porChave_();
@@ -457,7 +460,8 @@ async function abrirApp(c){
   $('nome-usuario-topo').textContent = c.nome + ' · ' + VERSAO_APP;
   $('nb-params').hidden = !c.podeParametros;
   try { var e = await api('listarEquipamentos'); S.equip = e.equip; } catch (x) {}
-  if (c.podeParametros && /[?&]tela=parametros\b/.test(location.search)) irParams(); else irObras();
+  var primeira = (c.podeParametros && /[?&]tela=parametros\b/.test(location.search)) ? irParams() : irObras();
+  Promise.resolve(primeira).then(function(){ if (FOLHA) FOLHA.pronto(); FOLHA = null; }, function(){ if (FOLHA) FOLHA.falha(); });
 }
 /* ---------- navegação (Voltar e Casinha) ---------- */
 function irPortal(){ try { window.parent.postMessage({ engelixCT: 'portal' }, '*'); } catch (e) {} }

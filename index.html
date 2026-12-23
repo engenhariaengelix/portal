@@ -866,14 +866,10 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   /* ---------- COMUNICAÇÃO COM O SERVIDOR (Apps Script) ---------- */
   function api(corpo) {
-    return fetch(API, { method: 'POST', body: JSON.stringify(corpo) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (!j.ok) throw new Error(j.erro || 'Erro inesperado.');
-        return j.dados;
-      }, function () {
-        throw new Error('Sem conexão com o servidor. Tente de novo.');
-      });
+    return GAS.ligar(API, corpo, corpo.acao).then(function (j) {
+      if (!j.ok) throw new Error(j.erro || 'Erro inesperado.');
+      return j.dados;
+    });
   }
 
   function aparelho() {
@@ -3716,7 +3712,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
 
   function tratarErro(e) {
-    if (e && e.message === 'SESSAO_INVALIDA') { sairLocal('Sua sessão terminou. Entre novamente.'); return; }
+    if (e && e.message === 'SESSAO_INVALIDA') { sairLocal('Sua sessão terminou por segurança. Por favor, entre novamente para continuar.'); return; }
     avisar(e && e.message ? e.message : 'Erro inesperado.');
   }
 
@@ -3818,7 +3814,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       var s = voltarDoF5 && voltarDoF5.app && sistemaPorId(voltarDoF5.app);
       if (s) abrirSistema(s);
     }).catch(function (e) {
-      if (e && e.message === 'SESSAO_INVALIDA') { tirarFolha(); sairLocal('Sua sessão terminou. Entre novamente.'); }
+      if (e && e.message === 'SESSAO_INVALIDA') { tirarFolha(); sairLocal('Sua sessão terminou por segurança. Por favor, entre novamente para continuar.'); }
       else if (folha) folha.falha();
       else mostrarLogin(e.message);
     });

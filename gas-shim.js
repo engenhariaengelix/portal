@@ -17,16 +17,82 @@
   var API = window.GAS_API;
   // Guarda os parametros (ex.: chave) e tira da barra de enderecos, para nao ficar no historico.
   var BUSCA_INICIAL = location.search;
-  try { if (location.search) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  try { if (API && location.search) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+
+  /* ---------- MOD-20 e MOD-33: rede, avisos e barra de "salvando" ---------- */
+  var SEM_REDE = 'Parece que o seu aparelho está sem conexão com a internet. Por favor, verifique a conexão e tente novamente.';
+  var SERVIDOR = 'Tivemos um problema em nosso servidor e não conseguimos concluir agora. Pedimos desculpas pelo transtorno. Por favor, tente novamente em instantes. Se o problema continuar, avise a gerência.';
+  var DEMORA = 'O servidor está demorando mais do que o habitual para responder. Pedimos um pouco de paciência. Por favor, aguarde mais alguns instantes.';
+  var LEITURA = /^(__pagina|sessao|abrir$|tarefas|notificacoes|resumo|perfil$|listar|obter|buscar|consultar)/;
+  var ESCRITA = /^(salvar|salva[A-Z]|gravar|excluir|registrar|criar|adicionar|alterar|finalizar|importar)/;
+  var ULTIMO_BOTAO = null, ULTIMO_TOQUE = 0;
+  function ouvirBotoes() {
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest && e.target.closest('button, input[type=button], input[type=submit]');
+      if (b) { ULTIMO_BOTAO = b; ULTIMO_TOQUE = Date.now(); }
+    }, true);
+  }
+  ouvirBotoes();
+  var CAIXA = "box-sizing:border-box;position:fixed;left:50%;transform:translateX(-50%);z-index:2147483646;width:min(360px,92vw);background:#fff;color:#1f3a5f;border-radius:12px;font:16px 'Arial Narrow',Arial,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);";
+  function caixaErro(msg) {
+    var v = document.getElementById('eng-erro'); if (v) v.remove();
+    v = document.createElement('div'); v.id = 'eng-erro'; v.setAttribute('role', 'alert');
+    v.style.cssText = CAIXA + 'top:20%;border:2px solid #b03a2e;padding:16px';
+    var t = document.createElement('div'); t.textContent = msg; t.style.marginBottom = '12px';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Fechar';
+    b.style.cssText = 'width:100%;min-height:44px;border:0;border-radius:8px;background:#1f3a5f;color:#fff;font:700 16px \'Arial Narrow\',Arial,sans-serif';
+    b.onclick = function () { v.remove(); };
+    v.appendChild(t); v.appendChild(b); document.body.appendChild(v);
+  }
+  function avisoDemora() {
+    var el = null, t = setTimeout(function () {
+      if (document.getElementById('eng-folha') || !document.body) return;
+      el = document.createElement('div'); el.setAttribute('role', 'status'); el.textContent = DEMORA;
+      el.style.cssText = CAIXA + 'bottom:80px;border:1px solid #c4ccd6;padding:12px';
+      document.body.appendChild(el);
+    }, 10000);
+    return function () { clearTimeout(t); if (el) el.remove(); };
+  }
+  /* barra fina embaixo do botão tocado, sem mexer no desenho da tela */
+  function salvando() {
+    var b = ULTIMO_BOTAO;
+    if (!b || Date.now() - ULTIMO_TOQUE > 1500 || !b.isConnected || b.disabled || !b.getClientRects().length) return function () {};
+    ULTIMO_BOTAO = null;
+    var r = b.getBoundingClientRect(), largura = Math.max(r.width, 150);
+    var v = document.createElement('div'); v.className = 'eng-salvando'; v.setAttribute('role', 'status');
+    v.style.cssText = "position:fixed;z-index:2147483646;pointer-events:none;box-sizing:border-box;padding:4px;background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.2);font:12px 'Arial Narrow',Arial,sans-serif;color:#1f3a5f;text-align:center;" +
+      'width:' + largura + 'px;left:' + Math.max(4, Math.min(r.left + (r.width - largura) / 2, window.innerWidth - largura - 4)) + 'px;top:' + Math.min(r.bottom + 4, window.innerHeight - 36) + 'px';
+    v.innerHTML = '<div style="height:4px;background:#e3e8ef;border-radius:8px;overflow:hidden"><div style="height:4px;width:8%;background:#1f3a5f;transition:width .2s"></div></div><div>Aguarde, salvando…</div>';
+    document.body.appendChild(v);
+    var barra = v.firstChild.firstChild, w = 8, passo = setInterval(function () { w += (90 - w) * 0.08; barra.style.width = w + '%'; }, 200);
+    b.disabled = true;
+    return function () { clearInterval(passo); v.remove(); b.disabled = false; };
+  }
+  /* Leitura: 30 s e uma repetição automática. Gravação: nunca é cancelada por tempo nem repetida. */
+  function ligar(url, corpo, nome) {
+    var leitura = LEITURA.test(nome), escrita = ESCRITA.test(nome);
+    function tentar() {
+      var c = leitura && window.AbortController ? new AbortController() : null;
+      var t = c && setTimeout(function () { c.abort(); }, 30000);
+      var op = { method: 'POST', body: JSON.stringify(corpo) };
+      if (c) op.signal = c.signal;
+      function fim() { clearTimeout(t); }
+      return fetch(url, op).then(function (r) {
+        return r.json().then(function (x) { fim(); return x; }, function () { fim(); throw new Error(SERVIDOR); });
+      }, function () { fim(); throw new Error(c && c.signal.aborted ? SERVIDOR : SEM_REDE); });
+    }
+    var tirarDemora = avisoDemora(), tirarBarra = escrita ? salvando() : function () {};
+    function acabar() { tirarDemora(); tirarBarra(); }
+    var p = tentar();
+    if (leitura) p = p.catch(tentar);
+    return p.then(function (x) { acabar(); return x; }, function (e) { acabar(); if (escrita) caixaErro(e.message); throw e; });
+  }
 
   function chamar(fn, args) {
-    return fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, args: args || [] }) })
-      .then(function (r) { return r.json(); })
-      .catch(function () { throw new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.'); })
-      .then(function (x) {
-        if (!x || x.ok !== true) throw new Error((x && x.erro) || 'Erro no servidor.');
-        return x.r;
-      });
+    return ligar(API, { fn: fn, args: args || [] }, fn).then(function (x) {
+      if (!x || x.ok !== true) throw new Error((x && x.erro) || SERVIDOR);
+      return x.r;
+    });
   }
 
   // Mesmo comportamento do google.script.run: withSuccessHandler / withFailureHandler / withUserObject.
@@ -167,6 +233,7 @@
   }
 
   function marcarDigitacao() {
+    ouvirBotoes();
     var campos = [];
     document.addEventListener('input', function (e) {
       var c = e.target;
@@ -220,7 +287,7 @@
     });
   }
 
-  window.GAS = { carregar: carregar, chamar: chamar,
+  window.GAS = { carregar: carregar, chamar: chamar, ligar: ligar,
     /* a mesma folha, usada pelo portal */
     folha: function (nome) { return folha({ p: 0, etapa: 2, d: DESENHO, nome: nome, t0: Date.now() }); } };
 })();
