@@ -69,22 +69,21 @@ input.obs{width:100%;min-width:200px;min-height:30px;border:1px solid #bcd3ee;bo
 #confirma p{margin:0}
 #confirma .bt{min-height:44px;border-radius:8px}
 main{padding-bottom:120px}
-.folha{position:relative;width:210mm;height:296.5mm;background:#fff;color:#222;font-family:Arial,Helvetica,sans-serif;font-size:11px;overflow:hidden;page-break-after:always}
-.folha .tb-logo{position:absolute;right:15mm;top:7.5mm;width:49mm}
-.folha .tb-tit{position:absolute;left:15mm;top:7.5mm;width:126mm;min-height:25.4mm}
-.folha .tb-tit .t1{font-weight:700}
-.folha .tb-tit .t2{font-size:16px;font-weight:700;margin:3px 0}
-.folha .tb-tit .t3{font-size:11px}
-.folha .tb-corpo{position:absolute;left:15mm;top:36mm;width:180mm}
-.folha .tb-rod{position:absolute;right:15mm;top:266mm;text-align:right;font-size:8pt;color:#1f5799;line-height:1.35}
-.folha .tb-pag{position:absolute;left:15mm;top:279mm;font-size:8pt;color:#1f5799}
-.folha table{width:180mm;table-layout:fixed;font-size:8.5px;border:1px solid #c9ced6}
-.folha th,.folha td{padding:0 2px;height:4.6mm;line-height:4.6mm;border:1px solid #c9ced6;overflow:hidden;text-overflow:clip;white-space:nowrap;font-size:8.5px}
-.folha th{background:#fff;font-weight:700;text-align:center}
-.folha td.fn{font-weight:700;background:#f1f2f4;text-align:left}
+.folha{position:relative;width:297mm;height:209.5mm;background:#fff;color:#222;font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.25;overflow:hidden;page-break-after:always;text-align:left}
+.folha .tb-logo{position:absolute;right:32pt;top:21.7pt;width:118.5pt;height:61.1pt}
+.folha .tb-tit{position:absolute;left:20mm;top:12mm;width:200mm}
+.folha .tb-corpo{position:absolute;left:20mm;width:257mm;top:32mm;height:152mm;overflow:hidden;display:flow-root}
+.folha .tb-rod{position:absolute;right:32pt;bottom:32pt;text-align:right;font-size:9pt;line-height:11.2pt;color:#1f497d}
+.folha .tb-pag{position:absolute;left:20mm;bottom:32pt;font-size:9pt;color:#1f497d}
+.folha h4{margin:0 0 2mm;font-size:11pt}
+.folha .blocof{margin-bottom:5mm}
+.folha table{width:257mm;table-layout:fixed;border-collapse:collapse;font-size:11pt}
+.folha th,.folha td{position:static;padding:.6mm .5mm;border:1px solid #c9ced6;text-align:center;white-space:nowrap;font-size:11pt;background:#fff;color:#222}
 .folha td.bl{background:#e8edf3}
-.folha td.c{text-align:center}
-@page{size:A4 portrait;margin:0}
+.folha td.lj{background:#fbd3a0}
+.folha td.ob{white-space:normal;text-align:left;overflow-wrap:anywhere}
+.folha .avisos{margin-top:2mm;border:1px solid #d98e2b;border-radius:2mm;padding:2mm 3mm;background:#fdf0dc}
+@page{size:A4 landscape;margin:0}
 @media print{
   body.imprimindo #salvarbarra,body.imprimindo #confirma{display:none!important}
   body.imprimindo{background:#fff}
@@ -92,6 +91,22 @@ main{padding-bottom:120px}
   body.imprimindo #impressao{display:block}
   .folha{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.cd{background:#fff;border:1px solid #c4ccd6;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.cd h3{margin:0;font-size:16px;color:#1f3a5f}
+.cd .quem{font-size:14px}
+table.fontes{table-layout:fixed;width:100%;font-size:14px}
+table.fontes th,table.fontes td{position:static;padding:4px 1px;text-align:center;white-space:normal;background:#fff}
+table.fontes th{font-size:12px;color:#1f3a5f}
+table.fontes th:first-child,table.fontes td:first-child{text-align:left;width:27%}
+table.fontes td.al{background:#fbd3a0}
+table.fontes input{width:100%;box-sizing:border-box;min-height:36px;padding:0 2px;text-align:center;font-size:14px}
+.cd .msg{font-size:14px}
+.cd .msg.al{background:#fdebd3;border-radius:8px;padding:8px}
+.cd .somas{font-size:14px}
+.cd input.obs{width:100%;box-sizing:border-box;min-height:44px}
+.cd .par{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.cd button.bt{width:100%}
+button.bt.sodif{width:100%}
 @media (max-width:820px){main{padding:14px 14px 120px}.linha{gap:8px}}
   .no-portal header{display:none}
 
@@ -119,7 +134,7 @@ var APIS = {
   diario: 'https://script.google.com/macros/s/AKfycbx5oHuT4nLMg86096G30nAGHaWAPaZ3O9t-EmGRA64M5S2xkRge7yxLsf96F89NthOu/exec',
   rastreio: 'https://script.google.com/macros/s/AKfycbwcWaHNEDZ-2PuB-Ja0ZUjvneXBzdSchGTdbR04jCsGNeJQUPEMBcKBOQ-7LfRqq1zP/exec'
 };
-var RODAPE = 'Rua Crispim Mira, 184 – Sala 501<br>Golden Office Exclusive<br>Centro – CEP 88020-540 - Florianópolis – SC<br>engelix@engelix.com.br<br>Fone (048) 3304 2700';
+var RODAPE_LU = 'Rua Crispim Mira, 184 - sala 501<br>Edifício Golden Office - Centro<br>Florianópolis - SC - CEP 88020-540 - Fone |48| 3304 2700';
 var SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 var MOSTRAR = ['Atestado', 'Falta com ficha', 'Horário diferente', 'Ponto sem ficha', 'Sem divergência', 'Com ajuste', 'Com horas extras'];
@@ -158,12 +173,13 @@ function livre() { $('carreg').hidden = true; }
 
 /* ---------- estado ---------- */
 var S = {
-  aba: 1, mes: '', pdf: null, pdfNome: '', sec: null, fonteInfo: null,
+  soDif: false,
+  aba: 4, mes: '', pdf: null, pdfNome: '', sec: null, fonteInfo: null,
   diario: {}, rast: {},                         // por nome normalizado -> data -> {fichas:[...], sh, ch}
   aj: {}, obs: {}, base: {}, salvo: {}, carimbo: '', salvando: false, erroSalvar: '',                    // chave "func|data"
   fechados: [], erro: '', filtroFunc: '', filtroMostrar: [],
   reenvio: null,                                 // {sit:{chave:'ok'|'dif'}, pdfNome}
-  hist: { ano: '', mes: '', dados: null, meta: null }
+  hist: { mes: '', dados: null, resumo: {} }
 };
 function chave(f, d) { return f + '|' + d; }
 function foraDoEscopo(fu) { return /gerente|administrativ/i.test(fu.funcao || ''); }
@@ -265,8 +281,7 @@ function analisar(fu, d, dia) {
 /* ---------- desenho ---------- */
 function passos() {
   function t(n, l) { return '<button type="button" class="passo' + (S.aba === n ? ' on' : '') + '" data-aba="' + n + '">' + (n < 4 ? n + '. ' : '') + l + '</button>'; }
-  return '<div class="passos">' + t(1, 'Conferência') + '<span class="sep">&#8250;</span>' + t(2, 'Relatório de ajuste') + '<span class="sep">&#8250;</span>' + t(3, 'Reenvio') +
-    '<button type="button" class="passo dir' + (S.aba === 4 ? ' on' : '') + '" data-aba="4">Histórico dos meses</button></div>';
+  return '<div class="passos">' + t(4, 'Meses encerrados') + t(1, 'Conferência') + '<span class="sep">&#8250;</span>' + t(2, 'Relatório de ajuste') + '<span class="sep">&#8250;</span>' + t(3, 'Reenvio') + '</div>';
 }
 function desenhar() {
   var h = passos();
@@ -279,6 +294,16 @@ function desenhar() {
   barraSalvar();
   if (S.aba === 4 && !S.hist.carregado) carregarMeses();
 }
+var CEL = window.matchMedia('(max-width:820px)');
+var NOMES_H = ['Entrada', 'Almoço', 'Volta', 'Saída'];
+function txtH(x) { return ehHora(x) ? x : (ROT[x] || ''); }
+/* MOD-27: no celular, um bloco por funcionário e dia, com as fontes em linhas. */
+function blocoCel(nome, sub_, linhas, rodape) {
+  return '<div class="cd"><h3>' + esc(nome) + '</h3><div class="quem">' + esc(sub_) + '</div><table class="fontes"><thead><tr><th>Fonte</th>' + NOMES_H.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    linhas.map(function (l) { return '<tr><td>' + l[0] + '</td>' + l[1].map(function (v, i) { return '<td' + (l[2] && l[2][i] ? ' class="al"' : '') + '>' + v + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>' + (rodape || '') + '</div>';
+}
+function campoAj(fu, d, dia, i) { var aj = ajDe(fu.nome, d, dia); return '<input class="aj' + (aj[i] !== padrao(dia)[i] ? ' ed' : '') + '" data-f="' + esc(fu.nome) + '" data-d="' + d + '" data-i="' + i + '" value="' + esc(aj[i]) + '" inputmode="numeric" maxlength="5" aria-label="' + NOMES_H[i] + '">'; }
+
 function mesBr(m) { return MESES[+m.slice(5, 7) - 1] + ' de ' + m.slice(0, 4); }
 function importar(rot, id) { return '<input type="file" id="' + id + '" accept="application/pdf" hidden><button type="button" class="bt cheio" data-imp="' + id + '">' + rot + '</button>'; }
 
@@ -292,7 +317,8 @@ function tela1() {
   var mult = '<details class="multi"><summary>Mostrar: ' + (S.filtroMostrar.length ? S.filtroMostrar.length + ' selecionado(s)' : 'tudo') + ' &#9662;</summary><div class="lista">' +
     MOSTRAR.map(function (m) { return '<label><input type="checkbox" data-mostrar="' + esc(m) + '"' + (S.filtroMostrar.indexOf(m) >= 0 ? ' checked' : '') + '> ' + esc(m) + '</label>'; }).join('') + '</div></details>';
   h += '<div class="linha"><select id="ffunc">' + opt + '</select>' + mult + '</div>';
-  var totAj = 0, totEx = 0, linhas = '';
+  if (CEL.matches) h += '<button type="button" class="bt sodif' + (S.soDif ? ' cheio' : '') + '" id="sodif" aria-pressed="' + S.soDif + '">Só com diferença</button>';
+  var totAj = 0, totEx = 0, linhas = '', cartoes = '';
   fus.forEach(function (fu) {
     if (S.filtroFunc && S.filtroFunc !== fu.nome) return;
     var dias = Object.keys(fu.dias).sort(), sAj = 0, sEx = 0, sDi = 0, sRa = 0, ini = true, mostrou = false;
@@ -300,7 +326,17 @@ function tela1() {
       var dia = fu.dias[d], a = analisar(fu, d, dia);
       sAj += a.c.total; sEx += a.c.extras; if (a.f && a.f.tot) sDi += a.f.tot; if (a.f && a.f.rtot) sRa += a.f.rtot;
       if (S.filtroMostrar.length && !S.filtroMostrar.some(function (m) { return a.tags.indexOf(m) >= 0; })) return;
+      if (CEL.matches && S.soDif && !a.alerta) return;
       mostrou = true;
+      if (CEL.matches) {
+        var g = a.f || {}, tr = '—';
+        cartoes += blocoCel(fu.nome, curta(d) + (g.ficha ? ' · Ficha ' + g.ficha : ''), [
+          ['Ponto', [0, 1, 2, 3].map(function (i) { return esc(txtH(dia.p[i]) || tr); }), [a.cel.e1, 0, 0, a.cel.s2]],
+          ['Diário', [esc(g.sh || tr), tr, tr, esc(g.ch || tr)]],
+          ['Rastreador', [esc(g.rsh || tr), tr, tr, esc(g.rch || tr)]],
+          ['Ajuste', [0, 1, 2, 3].map(function (i) { return campoAj(fu, d, dia, i); })]
+        ], '<div class="msg' + (a.alerta ? ' al' : '') + '">' + esc(a.msg) + '</div><div class="somas">Total do dia: <b>' + (a.c.total ? fm(a.c.total) : '—') + '</b>' + (a.c.extras ? ' · Horas extras: <b>' + fm(a.c.extras) + '</b>' : '') + '</div>');
+      }
       var aj = ajDe(fu.nome, d, dia), pt = dia.p;
       var cP = function (i) { return '<td class="c' + (i === 0 ? ' g' : '') + (a.cel[i === 0 ? 'e1' : i === 3 ? 's2' : ''] ? ' al' : '') + '">' + esc(ehHora(pt[i]) ? pt[i] : (ROT[pt[i]] || '')) + '</td>'; };
       var f = a.f;
@@ -314,12 +350,14 @@ function tela1() {
       ini = false;
     });
     totAj += sAj; totEx += sEx;
+    if (mostrou && CEL.matches) cartoes += '<div class="faixa"><span><b>Total de ' + esc(fu.nome) + ':</b> ' + fm(sAj) + '</span><span>Horas extras: ' + fm(sEx) + '</span></div>';
     if (mostrou) linhas += '<tr class="tot"><td colspan="2">Total de ' + esc(fu.nome) + '</td><td colspan="4"></td><td colspan="3" class="c g">Diário ' + fm(sDi) + '</td><td colspan="3" class="c g">Rastreador ' + fm(sRa) + '</td><td class="g"></td><td colspan="4" class="c g">Ajustes</td><td class="c g">' + fm(sAj) + '</td><td class="c">' + fm(sEx) + '</td></tr>';
   });
   h += '<div class="faixa"><span><b>Mês:</b> ' + esc(mesBr(S.mes)) + '</span><span><b>Total do mês (ajustes):</b> ' + fm(totAj) + '</span><span><b>Horas extras do mês:</b> ' + fm(totEx) + '</span><span class="nota">Extras = total do dia (da entrada 1 à saída 2, sem descontar o intervalo) acima de 8h20 (9h24 a partir de 16/12/2026).</span></div>';
   if (S.fonteInfo) h += '<p class="nota">' + esc(S.fonteInfo) + '</p>';
+  if (CEL.matches) return h + (cartoes || '<p class="nota">Nada com este filtro.</p>');
   h += '<div class="rolagem"><table><thead><tr><th rowspan="2">Funcionário</th><th rowspan="2">Dia</th><th colspan="4" class="c g">Ponto (Secullum)</th><th colspan="4" class="c g">Diário de Bordo</th><th colspan="3" class="c g">Rastreador</th><th rowspan="2" class="g">O que foi identificado</th><th colspan="4" class="c g">Ajustes</th><th rowspan="2" class="g c">Total do dia</th><th rowspan="2" class="c">Horas extras</th></tr>' +
-    '<tr class="g2"><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th><th class="c g">Ficha</th><th class="c">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th></tr></thead><tbody>' + (linhas || '<tr><td colspan="20" class="nota">Nada com este filtro.</td></tr>') + '</tbody></table></div>';
+    '<tr class="g2"><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th><th class="c g">Ficha</th><th class="c">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th></tr></thead><tbody>' + (linhas || '<tr><td colspan="20" class="nota">Nada com este filtro.</td></tr>') + '</tbody></table></div>';
   return h;
 }
 
@@ -334,6 +372,11 @@ function tela2() {
   if (!S.sec) return h + '<p class="nota">Importe o PDF na aba 1 para começar.</p>';
   h += '<div class="linha"><button type="button" class="bt cheio" id="gerarpdf"' + (l.length ? '' : ' disabled') + '>Gerar PDF para o Adriano</button><span class="nota">' + (l.length ? l.length + ' dia(s) com ajuste' : 'Nenhum ajuste digitado ainda.') + '</span></div>';
   if (!l.length) return h;
+  if (CEL.matches) return h + l.map(function (x) {
+    var a = ajDe(x.fu.nome, x.d, x.dia), c = calc(x.d, a), s = x.dia.p;
+    return blocoCel(x.fu.nome, curta(x.d), [['Secullum', [0, 1, 2, 3].map(function (i) { return esc(txtH(s[i]) || '—'); })], ['Deve ficar', a.map(function (v) { return esc(v || '—'); }), a.map(function (v, i) { return v !== padrao(x.dia)[i]; })]],
+      '<div class="somas">Total: <b>' + (c.total ? fm(c.total) : '—') + '</b>' + (c.extras ? ' · Extras: <b>' + fm(c.extras) + '</b>' : '') + '</div><input class="obs" data-obs="' + esc(chave(x.fu.nome, x.d)) + '" value="' + esc(S.obs[chave(x.fu.nome, x.d)] || '') + '" placeholder="Observação">');
+  }).join('');
   var linhas = '', ult = '';
   l.forEach(function (x) {
     var a = ajDe(x.fu.nome, x.d, x.dia), c = calc(x.d, a), s = x.dia.p, cs = calc(x.d, s.filter(ehHora));
@@ -344,7 +387,7 @@ function tela2() {
       '<td class="g"><input class="obs" data-obs="' + esc(chave(x.fu.nome, x.d)) + '" value="' + esc(S.obs[chave(x.fu.nome, x.d)] || '') + '" placeholder="Observação"></td></tr>';
   });
   h += '<div class="rolagem"><table><thead><tr><th rowspan="2">Funcionário</th><th rowspan="2">Dia</th><th colspan="5" class="c g">Como está no Secullum</th><th colspan="6" class="c g">Como deve ficar</th><th rowspan="2" class="g">Observação</th></tr>' +
-    '<tr class="g2"><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th><th class="c">Total</th><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th><th class="c">Total</th><th class="c">Extras</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+    '<tr class="g2"><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th><th class="c">Total</th><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th><th class="c">Total</th><th class="c">Extras</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
   return h;
 }
 
@@ -354,10 +397,12 @@ function tela3() {
   h += '<div class="linha">' + importar('Importar PDF corrigido pelo Adriano', 'arq3') + (S.reenvio ? '<span class="nota">PDF corrigido: ' + esc(S.reenvio.nome) + '</span>' : '') + '</div>';
   if (S.erro) h += '<div class="aviso">' + esc(S.erro) + '</div>';
   var l = pendentes();
-  var corr = 0, dif = 0, linhas = '', ult = '';
+  var corr = 0, dif = 0, linhas = '', ult = '', cartoes = '';
   l.forEach(function (x) {
     var a = ajDe(x.fu.nome, x.d, x.dia), r = S.reenvio ? S.reenvio.sit[chave(x.fu.nome, x.d)] : null, vindo = S.reenvio ? S.reenvio.vindo[chave(x.fu.nome, x.d)] : null;
     if (r === 'ok') corr++; else if (r === 'dif') dif++;
+    cartoes += blocoCel(x.fu.nome, curta(x.d), [['Pedido', a.map(function (v) { return esc(v || '—'); })], ['Veio', [0, 1, 2, 3].map(function (i) { return esc(vindo && vindo[i] || '—'); }), [0, 1, 2, 3].map(function (i) { return r === 'dif' && vindo && vindo[i] !== a[i]; })]],
+      '<div class="somas">' + (r === 'ok' ? '<span class="chip ok">Corrigido</span>' : r === 'dif' ? '<span class="chip dif">Diferente do solicitado</span>' : '<span class="nota">Aguardando PDF</span>') + '</div>');
     var novo = ult !== x.fu.nome; ult = x.fu.nome;
     linhas += '<tr' + (novo ? ' class="ini"' : '') + '><td>' + (novo ? '<strong>' + esc(x.fu.nome) + '</strong>' : '') + '</td><td>' + esc(curta(x.d)) + '</td>' +
       [0, 1, 2, 3].map(function (i) { return '<td class="c az' + (i === 0 ? ' g' : '') + '">' + esc(a[i]) + '</td>'; }).join('') +
@@ -366,31 +411,44 @@ function tela3() {
   });
   if (S.reenvio) h += '<div class="faixa"><span><b>' + l.length + '</b> ajuste(s) pedido(s)</span><span><b>' + corr + '</b> corrigido(s)</span><span><b>' + dif + '</b> diferente(s) do solicitado</span></div>';
   if (S.reenvio && dif) h += '<div class="aviso">Ainda falta ' + dif + ' ajuste(s). Volte à aba 2: o relatório sai só com o que falta. Depois importe o novo PDF aqui.<div style="margin-top:8px"><button type="button" class="bt" data-aba="2">Ir para 2. Relatório de ajuste</button></div></div>';
-  if (l.length) h += '<div class="rolagem"><table><thead><tr><th rowspan="2">Funcionário</th><th rowspan="2">Dia</th><th colspan="4" class="c g">Ajuste solicitado</th><th colspan="4" class="c g">Como veio no PDF corrigido</th><th rowspan="2" class="c g">Situação do ajuste</th></tr><tr class="g2"><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+  if (l.length && CEL.matches) h += cartoes;
+  else if (l.length) h += '<div class="rolagem"><table><thead><tr><th rowspan="2">Funcionário</th><th rowspan="2">Dia</th><th colspan="4" class="c g">Ajuste solicitado</th><th colspan="4" class="c g">Como veio no PDF corrigido</th><th rowspan="2" class="c g">Situação do ajuste</th></tr><tr class="g2"><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
   else h += '<p class="nota">Nenhum ajuste foi pedido neste mês. Se o ponto já está certo, pode encerrar a conferência com o PDF importado na aba 1.</p>';
   var pode = (l.length === 0 || (S.reenvio && dif === 0 && corr === l.length)) && !!S.pdf;
   h += '<div class="pontilhado"><span>Quando não houver mais divergência: ao encerrar, o app salva no Drive o PDF do cartão ponto usado na conferência e grava no histórico os dados finais do mês. Os ajustes de trabalho são apagados.</span><button type="button" class="bt cheio" id="encerrar"' + (pode ? '' : ' disabled') + '>Encerrar conferência</button></div>';
   return h;
 }
 
+function resumoMes(d) {
+  var x = d.meta;
+  return { func: d.funcionarios.length, reg: x.total - x.extras, ext: x.extras, por: x.por, em: x.em };
+}
 function tela4() {
-  var H = S.hist, anos = {}, h = '<h1>Histórico dos meses</h1><p class="nota">Só aparecem meses já encerrados.</p>';
-  if (!H.carregado) return h + '<p class="nota eng-carga">Preparando tudo para você…</p>';
-  (H.meses || []).forEach(function (m) { anos[m.mes.slice(0, 4)] = 1; });
-  var listaAnos = Object.keys(anos).sort().reverse();
-  if (!listaAnos.length) return h + '<p class="nota">Nenhum mês encerrado ainda.</p>';
-  if (!H.ano) H.ano = listaAnos[0];
-  var mesesDoAno = (H.meses || []).filter(function (m) { return m.mes.slice(0, 4) === H.ano; });
-  if (!H.mes || H.mes.slice(0, 4) !== H.ano) H.mes = mesesDoAno[0] ? mesesDoAno[0].mes : '';
-  h += '<div class="linha"><label>Ano <select id="hano">' + listaAnos.map(function (a) { return '<option' + (a === H.ano ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></label>' +
-    '<label>Mês <select id="hmes">' + mesesDoAno.map(function (m) { return '<option value="' + m.mes + '"' + (m.mes === H.mes ? ' selected' : '') + '>' + MESES[+m.mes.slice(5, 7) - 1] + '</option>'; }).join('') + '</select></label></div>';
-  if (H.dados && H.dados.mes === H.mes) h += blocoHistorico(H.dados, 'hist');
-  else h += '<p class="nota eng-carga">Preparando o mês para você…</p>';
+  var H = S.hist, h = '<h1>Meses encerrados</h1>';
+  if (!H.carregado || H.carregado === 'carregando') return h + '<p class="nota eng-carga">Preparando tudo para você…</p>';
+  var todos = (H.meses || []).map(function (m) { return m.mes; }).sort().reverse();
+  if (H.aberto) {
+    h = '<h1>' + esc(mesBr(H.aberto)) + '</h1><div class="linha"><button type="button" class="bt" id="hvoltar">&#8249; Voltar aos meses</button></div>';
+    return h + (H.dados && H.dados.mes === H.aberto ? blocoHistorico(H.dados) : '<p class="nota eng-carga">Preparando o mês para você…</p>');
+  }
+  if (!todos.length) return h + '<p class="nota">Nenhum mês encerrado ainda.</p>';
+  var cols = ['Funcionários', 'Horas regulares', 'Horas extras', 'Encerrado por', 'Encerrado em'];
+  function vals(mes) { var r = H.resumo[mes]; return r ? [r.func, fm(r.reg), fm(r.ext), r.por, fmtEm(r.em)] : ['…', '…', '…', '…', '…']; }
+  function abrir(mes) { return '<button type="button" class="bt" data-abrir="' + mes + '">Abrir</button>'; }
+  var doze = todos.slice(0, 12), antigos = todos.slice(12);
+  if (CEL.matches) h += doze.map(function (mes) { var v = vals(mes); return '<div class="cd"><h3>' + esc(mesBr(mes)) + '</h3>' + cols.map(function (c, i) { return '<div class="par"><span>' + c + '</span><b>' + esc(v[i]) + '</b></div>'; }).join('') + abrir(mes) + '</div>'; }).join('');
+  else h += '<div class="rolagem"><table><thead><tr><th>Mês</th>' + cols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
+    doze.map(function (mes) { return '<tr><td>' + esc(mesBr(mes)) + '</td>' + vals(mes).map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '<td>' + abrir(mes) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  if (antigos.length) h += '<div class="linha"><label>Meses anteriores <select id="hmes"><option value="">Escolha</option>' + antigos.map(function (mes) { return '<option value="' + mes + '">' + esc(mesBr(mes)) + '</option>'; }).join('') + '</select></label></div>';
   return h;
 }
 function fmtEm(s) { var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' às ' + m[4] : String(s || ''); }
-function blocoHistorico(d, pre) {
+function blocoHistorico(d) {
   var m = d.meta, h = '<div class="faixa"><span>Encerrado em <b>' + esc(fmtEm(m.em)) + '</b> por <b>' + esc(m.por) + '</b></span><span><b>Total do mês:</b> ' + fm(m.total) + '</span><span><b>Horas extras:</b> ' + fm(m.extras) + '</span><button type="button" class="bt" id="abrirpdf">Abrir PDF do cartão ponto (Drive)</button></div>';
+  if (CEL.matches) return h + d.funcionarios.map(function (fu) {
+    var st = 0, se = 0, c = fu.dias.map(function (x) { st += x.t; se += x.e; return blocoCel(fu.nome, curta(x.d), [['Ponto', [0, 1, 2, 3].map(function (k) { return esc(txtH(x.p[k]) || '—'); })]], '<div class="somas">Total do dia: <b>' + (x.t ? fm(x.t) : '—') + '</b>' + (x.e ? ' · Horas extras: <b>' + fm(x.e) + '</b>' : '') + '</div>'); }).join('');
+    return c + '<div class="faixa"><span><b>Total de ' + esc(fu.nome) + ':</b> ' + fm(st) + '</span><span>Horas extras: ' + fm(se) + '</span></div>';
+  }).join('');
   var linhas = '';
   d.funcionarios.forEach(function (fu) {
     var st = 0, se = 0;
@@ -401,18 +459,24 @@ function blocoHistorico(d, pre) {
     });
     linhas += '<tr class="tot"><td colspan="6">Total de ' + esc(fu.nome) + '</td><td class="c g">' + fm(st) + '</td><td class="c">' + fm(se) + '</td></tr>';
   });
-  return h + '<div class="rolagem"><table><thead><tr><th>Funcionário</th><th>Dia</th><th class="c g">E1</th><th class="c">S1</th><th class="c">E2</th><th class="c">S2</th><th class="c g">Total do dia</th><th class="c">Horas extras</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+  return h + '<div class="rolagem"><table><thead><tr><th>Funcionário</th><th>Dia</th><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th><th class="c g">Total do dia</th><th class="c">Horas extras</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
 }
 
 /* ---------- histórico ---------- */
 function carregarMeses() {
   S.hist.carregado = 'carregando';
-  api('cartaoPonto').then(function (r) { S.hist.meses = r.meses; S.fechados = r.meses.map(function (m) { return m.mes; }); S.hist.carregado = true; desenhar(); carregarMesHist(); })
-    .catch(function (e) { S.hist.carregado = true; S.hist.meses = []; desenhar(); alert(e.message); });
+  api('cartaoPonto').then(function (r) { S.hist.meses = r.meses; S.fechados = r.meses.map(function (m) { return m.mes; }); S.hist.carregado = true; desenhar(); if (S.hist.aberto) return carregarMesHist(); return resumos(); })
+    .catch(function (e) { S.hist.carregado = true; S.hist.meses = S.hist.meses || []; desenhar(); alert(e.message); });
+}
+/* Os totais de cada mês vêm dos dados finais dele, um mês de cada vez. */
+function resumos() {
+  var fila = S.hist.meses.map(function (m) { return m.mes; }).sort().reverse().slice(0, 12).filter(function (m) { return !S.hist.resumo[m]; });
+  return fila.reduce(function (p, mes) {
+    return p.then(function () { return api('cartaoPontoMes', { mes: mes }).then(function (d) { S.hist.resumo[mes] = resumoMes(d); if (S.aba === 4 && !S.hist.aberto) desenhar(); }); });
+  }, Promise.resolve()).catch(function (e) { if (S.aba === 4) alert(e.message); });
 }
 function carregarMesHist() {
-  if (!S.hist.mes) return;
-  var mes = S.hist.mes;
+  var mes = S.hist.aberto; if (!mes) return;
   api('cartaoPontoMes', { mes: mes }).then(function (d) { S.hist.dados = d; if (S.aba === 4) desenhar(); }).catch(function (e) { alert(e.message); });
 }
 
@@ -470,7 +534,10 @@ function formatarHora(v) {
 
 /* ---------- ações ---------- */
 document.addEventListener('click', function (e) {
-  var t = e.target.closest ? e.target.closest('[data-aba],[data-imp],#gerarpdf,#encerrar,#abrirpdf,#bsalvar,#cfsim,#cfnao') : null; if (!t) return;
+  var t = e.target.closest ? e.target.closest('[data-aba],[data-imp],#gerarpdf,#encerrar,#abrirpdf,#bsalvar,#cfsim,#cfnao,#sodif,#hvoltar,[data-abrir]') : null; if (!t) return;
+  if (t.id === 'sodif') { S.soDif = !S.soDif; desenhar(); return; }
+  if (t.dataset.abrir) { S.hist.aberto = S.hist.mes = t.dataset.abrir; S.hist.dados = null; desenhar(); window.scrollTo(0, 0); carregarMesHist(); return; }
+  if (t.id === 'hvoltar') { S.hist.aberto = ''; desenhar(); resumos(); return; }
   if (t.dataset.aba) { S.aba = +t.dataset.aba; S.erro = ''; desenhar(); return; }
   if (t.dataset.imp) { $(t.dataset.imp).click(); return; }
   if (t.id === 'gerarpdf') return gerarPdf();
@@ -486,8 +553,7 @@ document.addEventListener('change', function (e) {
   if (t.id === 'arq3' && t.files[0]) return importar3(t.files[0]);
   if (t.id === 'ffunc') { S.filtroFunc = t.value; desenhar(); return; }
   if (t.dataset && t.dataset.mostrar) { var m = t.dataset.mostrar, i = S.filtroMostrar.indexOf(m); if (t.checked && i < 0) S.filtroMostrar.push(m); if (!t.checked && i >= 0) S.filtroMostrar.splice(i, 1); var ab = document.querySelector('details.multi'); desenhar(); var ab2 = document.querySelector('details.multi'); if (ab2) ab2.open = true; return; }
-  if (t.id === 'hano') { S.hist.ano = t.value; S.hist.mes = ''; S.hist.dados = null; desenhar(); carregarMesHist(); return; }
-  if (t.id === 'hmes') { S.hist.mes = t.value; S.hist.dados = null; desenhar(); carregarMesHist(); return; }
+  if (t.id === 'hmes') { if (!t.value) return; S.hist.aberto = S.hist.mes = t.value; S.hist.dados = null; desenhar(); carregarMesHist(); return; }
   if (t.classList && t.classList.contains('aj')) {
     var f = t.dataset.f, d = t.dataset.d, i = +t.dataset.i, fu = funcionarios().filter(function (x) { return x.nome === f; })[0], dia = fu.dias[d];
     var v = formatarHora(t.value); if (v && !ehHora(v)) { t.value = ajDe(f, d, dia)[i]; alert('Digite o horário assim: 05:00'); return; }
@@ -507,7 +573,7 @@ function importar1(arq) {
     if (r.dados.periodo.ini.slice(0, 7) !== r.dados.periodo.fim.slice(0, 7)) throw new Error('O PDF precisa ser de um mês inteiro.');
     return api('cartaoPonto').then(function (m) {
       S.fechados = m.meses.map(function (x) { return x.mes; });
-      if (S.fechados.indexOf(mes) >= 0) throw new Error('O mês de ' + mesBr(mes) + ' já foi encerrado. Consulte em "Histórico dos meses".');
+      if (S.fechados.indexOf(mes) >= 0) throw new Error('O mês de ' + mesBr(mes) + ' já foi encerrado. Consulte em "Meses encerrados".');
       return api('cartaoPontoAjustes', { mes: mes }).then(function (a) {
         // só troca o que está na tela depois de ler os ajustes salvos
         S.sec = r.dados; S.mes = mes; S.pdf = r.bytes; S.pdfNome = arq.name; S.reenvio = null; S.aj = {}; S.obs = {};
@@ -556,7 +622,7 @@ function encerrarConfirmado() {
   ocupado('Aguarde, salvando no Drive e no histórico…');
   api('cartaoPontoEncerrar', { mes: S.mes, dias: diasDoMes(), pdf: paraBase64(S.pdf), carimbo: S.carimbo }).then(function (r) {
     livre();
-    var mes = S.mes; S.sec = null; S.pdf = null; S.pdfNome = ''; S.aj = {}; S.obs = {}; S.salvo = {}; S.erroSalvar = ''; S.reenvio = null; S.diario = {}; S.hist = { ano: '', mes: mes, dados: null, carregado: false }; S.aba = 4; desenhar();
+    var mes = S.mes; S.sec = null; S.pdf = null; S.pdfNome = ''; S.aj = {}; S.obs = {}; S.salvo = {}; S.erroSalvar = ''; S.reenvio = null; S.diario = {}; S.hist = { aberto: mes, mes: mes, dados: null, resumo: {}, carregado: false }; S.aba = 4; desenhar();
     alert('Conferência encerrada. Arquivo no Drive: ' + r.arquivo);
   }).catch(function (e) { livre(); S.erro = e.message; desenhar(); });
 }
@@ -568,30 +634,66 @@ function abrirPdfHist() {
   }).catch(function (e) { livre(); alert(e.message); });
 }
 
-/* ---------- PDF do relatório de ajuste (papel timbrado ENGELIX) ---------- */
+/* ---------- PDF do relatório de ajuste (MOD-27: A4 paisagem, timbrado ENGELIX Limpeza Urbana) ---------- */
 function gerarPdf() {
   var l = pendentes(); if (!l.length) return;
   var emitido = new Date(), usuario = ''; try { usuario = JSON.parse(localStorage.getItem('engelix_sessao') || '{}').nome || ''; } catch (e) {}
-  var itens = [], ult = '';
-  l.forEach(function (x) { if (x.fu.nome !== ult) { itens.push({ t: 'f', nome: x.fu.nome }); ult = x.fu.nome; } itens.push({ t: 'd', x: x }); });
-  var POR = 30, paginas = [], atual = [];
-  itens.forEach(function (it) { if (atual.length >= POR) { paginas.push(atual); atual = []; } atual.push(it); });
-  if (atual.length) paginas.push(atual);
   var ini = S.sec.periodo.ini, fim = S.sec.periodo.fim;
-  var cab = '<colgroup><col style="width:19mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:7.5mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:5.6mm"><col style="width:7.5mm"><col style="width:7.5mm"><col></colgroup>';
-  var html = paginas.map(function (pg, n) {
-    var rows = pg.map(function (it) {
-      if (it.t === 'f') return '<tr><td class="fn" colspan="13">' + esc(it.nome) + '</td></tr>';
-      var x = it.x, a = ajDe(x.fu.nome, x.d, x.dia), s = x.dia.p, c = calc(x.d, a), cs = calc(x.d, s.filter(ehHora));
-      return '<tr><td>' + esc(curta(x.d)) + '</td>' + [0, 1, 2, 3].map(function (i) { return '<td class="c">' + esc(ehHora(s[i]) ? s[i] : (ROT[s[i]] || '')) + '</td>'; }).join('') + '<td class="c">' + (cs.total ? fm(cs.total) : '') + '</td>' +
-        [0, 1, 2, 3].map(function (i) { return '<td class="c bl">' + esc(a[i]) + '</td>'; }).join('') + '<td class="c bl">' + (c.total ? fm(c.total) : '') + '</td><td class="c bl">' + (c.extras ? fm(c.extras) : '') + '</td><td>' + esc(S.obs[chave(x.fu.nome, x.d)] || '') + '</td></tr>';
-    }).join('');
-    return '<div class="folha"><img class="tb-logo" src="logo-timbre.jpg" alt="ENGELIX">' +
-      '<div class="tb-tit"><div class="t1">ENGELIX Limpeza Urbana – Cartão ponto</div><div class="t2">Relatório de ajuste do cartão ponto</div><div class="t3">Período: ' + brData(ini) + ' a ' + brData(fim) + ' · Emitido em ' + p2(emitido.getDate()) + '/' + p2(emitido.getMonth() + 1) + '/' + emitido.getFullYear() + (usuario ? ' por ' + esc(usuario) : '') + '</div></div>' +
-      '<div class="tb-corpo"><table>' + cab + '<thead><tr><th rowspan="2">Dia</th><th colspan="5">Como está no Secullum</th><th colspan="6">Como deve ficar</th><th rowspan="2">Observação</th></tr><tr><th>E1</th><th>S1</th><th>E2</th><th>S2</th><th>Total</th><th>E1</th><th>S1</th><th>E2</th><th>S2</th><th>Total</th><th>Extras</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="tb-rod">' + RODAPE + '</div><div class="tb-pag">Página ' + (n + 1) + ' de ' + paginas.length + '</div></div>';
-  }).join('');
-  $('impressao').innerHTML = html;
+  var cab = '<colgroup><col style="width:21mm">' + new Array(12).join('<col style="width:16.4mm">') + '<col></colgroup>';
+  var thead = '<thead><tr><th rowspan="2">Dia</th><th colspan="5">Como está no Secullum</th><th colspan="6">Como deve ficar</th><th rowspan="2">Observação</th></tr><tr>' +
+    NOMES_H.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '<th>Total</th>' + NOMES_H.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '<th>Total</th><th>Extras</th></tr></thead>';
+  var porFunc = [], ult = null;
+  l.forEach(function (x) { if (!ult || ult.fu.nome !== x.fu.nome) porFunc.push(ult = { fu: x.fu, dias: [] }); ult.dias.push(x); });
+  function linha(x) {
+    var a = ajDe(x.fu.nome, x.d, x.dia), s = x.dia.p, p = padrao(x.dia), c = calc(x.d, a), cs = calc(x.d, s.filter(ehHora));
+    return '<tr><td>' + esc(curta(x.d)) + '</td>' + [0, 1, 2, 3].map(function (i) { return '<td>' + esc(txtH(s[i])) + '</td>'; }).join('') + '<td>' + (cs.total ? fm(cs.total) : '') + '</td>' +
+      [0, 1, 2, 3].map(function (i) { return '<td class="' + (a[i] !== p[i] ? 'lj' : 'bl') + '">' + esc(a[i]) + '</td>'; }).join('') + '<td class="bl">' + (c.total ? fm(c.total) : '') + '</td><td class="bl">' + (c.extras ? fm(c.extras) : '') + '</td><td class="ob">' + esc(S.obs[chave(x.fu.nome, x.d)] || '') + '</td></tr>';
+  }
+  var caixa = document.createElement('div');
+  caixa.style.cssText = 'position:absolute;left:-10000px;top:0';
+  document.body.appendChild(caixa);
+  var paginas = [], corpo = null, LIMITE = 0;
+  function novaPagina() {
+    var f = document.createElement('div'); f.className = 'folha';
+    f.innerHTML = '<img class="tb-logo" src="logo-timbre.jpg" alt="ENGELIX">' +
+      (paginas.length ? '' : '<div class="tb-tit"><b>ENGELIX Limpeza Urbana – Relatório de ajuste do cartão ponto</b><br>Período: ' + brData(ini) + ' a ' + brData(fim) + ' · Emitido em ' + p2(emitido.getDate()) + '/' + p2(emitido.getMonth() + 1) + '/' + emitido.getFullYear() + (usuario ? ' por ' + esc(usuario) : '') + '</div>') +
+      '<div class="tb-corpo"></div><div class="tb-rod">' + RODAPE_LU + '</div><div class="tb-pag"></div>';
+    caixa.appendChild(f); paginas.push(f); corpo = f.querySelector('.tb-corpo');
+    LIMITE = corpo.clientHeight;
+  }
+  function cabe() { return corpo.scrollHeight <= LIMITE; }
+  function novoBloco(nome, cont) {
+    var b = document.createElement('div'); b.className = 'blocof';
+    b.innerHTML = '<h4>' + esc(nome) + (cont ? ' (continuação)' : '') + '</h4><table>' + cab + thead + '<tbody></tbody></table>';
+    corpo.appendChild(b); return b;
+  }
+  novaPagina();
+  porFunc.forEach(function (g) {
+    var b = novoBloco(g.fu.nome), tb = b.querySelector('tbody');
+    g.dias.forEach(function (x) {
+      tb.insertAdjacentHTML('beforeend', linha(x));
+      if (cabe()) return;
+      tb.removeChild(tb.lastChild);
+      var vazio = !tb.children.length; if (vazio) corpo.removeChild(b);
+      novaPagina(); b = novoBloco(g.fu.nome, !vazio); tb = b.querySelector('tbody'); tb.insertAdjacentHTML('beforeend', linha(x));
+    });
+    var avisos = g.dias.map(function (x) { var a = analisar(x.fu, x.d, x.dia); return a.alerta ? '<div>' + esc(curta(x.d)) + ': ' + esc(a.msg) + '.</div>' : ''; }).filter(Boolean);
+    var q = null;
+    function quadro(bloco) { var d = document.createElement('div'); d.className = 'avisos'; d.innerHTML = '<b>Avisos</b>'; bloco.appendChild(d); return d; }
+    avisos.forEach(function (linhaAviso) {
+      if (!q) q = quadro(b);
+      q.insertAdjacentHTML('beforeend', linhaAviso);
+      if (cabe()) return;
+      q.removeChild(q.lastChild);
+      if (q.children.length === 1) q.remove();
+      novaPagina(); b = document.createElement('div'); b.className = 'blocof'; b.innerHTML = '<h4>' + esc(g.fu.nome) + ' (continuação)</h4>'; corpo.appendChild(b);
+      q = quadro(b); q.insertAdjacentHTML('beforeend', linhaAviso);
+    });
+  });
+  paginas.forEach(function (f, n) { f.querySelector('.tb-pag').textContent = 'Página ' + (n + 1) + ' de ' + paginas.length; });
+  $('impressao').innerHTML = '';
+  paginas.forEach(function (f) { $('impressao').appendChild(f); });
+  document.body.removeChild(caixa);
   var imgs = Array.prototype.slice.call($('impressao').querySelectorAll('img')), esperando = imgs.map(function (im) { return im.complete ? Promise.resolve() : new Promise(function (ok) { im.onload = im.onerror = ok; }); });
   Promise.all(esperando).then(function () {
     document.body.classList.add('imprimindo');
@@ -604,8 +706,9 @@ function gerarPdf() {
 if (TOKEN) {
   var folha = GAS.folha('o Cartão ponto');
   api('sessao').then(function (s) { $('quem').textContent = s && s.usuario ? s.usuario.nome : ''; folha.pronto(); })
-    .catch(function (e) { if (/conex|servidor/i.test(e && e.message || '')) folha.falha(); else { folha.parar(); var el = document.getElementById('eng-folha'); if (el) el.remove(); } });
+    .catch(function (e) { if (/conex|servidor|concluir/i.test(e && e.message || '')) folha.falha(); else { folha.parar(); var el = document.getElementById('eng-folha'); if (el) el.remove(); } });
 }
+CEL.addEventListener('change', function () { desenhar(); });
 desenhar();
 })();
 </script>
