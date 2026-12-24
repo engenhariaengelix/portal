@@ -126,6 +126,7 @@ button.bt.sodif{width:100%}
 <script src="vendor/pdf.min.js"></script>
 <script src="secullum.js"></script>
 <script src="../gas-shim.js?v=9"></script>
+<script src="../janela.js?v=1"></script>
 <script>
 (function () {
 'use strict';
@@ -466,18 +467,18 @@ function blocoHistorico(d) {
 function carregarMeses() {
   S.hist.carregado = 'carregando';
   api('cartaoPonto').then(function (r) { S.hist.meses = r.meses; S.fechados = r.meses.map(function (m) { return m.mes; }); S.hist.carregado = true; desenhar(); if (S.hist.aberto) return carregarMesHist(); return resumos(); })
-    .catch(function (e) { S.hist.carregado = true; S.hist.meses = S.hist.meses || []; desenhar(); alert(e.message); });
+    .catch(function (e) { S.hist.carregado = true; S.hist.meses = S.hist.meses || []; desenhar(); GAS.aviso(e.message); });
 }
 /* Os totais de cada mês vêm dos dados finais dele, um mês de cada vez. */
 function resumos() {
   var fila = S.hist.meses.map(function (m) { return m.mes; }).sort().reverse().slice(0, 12).filter(function (m) { return !S.hist.resumo[m]; });
   return fila.reduce(function (p, mes) {
     return p.then(function () { return api('cartaoPontoMes', { mes: mes }).then(function (d) { S.hist.resumo[mes] = resumoMes(d); if (S.aba === 4 && !S.hist.aberto) desenhar(); }); });
-  }, Promise.resolve()).catch(function (e) { if (S.aba === 4) alert(e.message); });
+  }, Promise.resolve()).catch(function (e) { if (S.aba === 4) GAS.aviso(e.message); });
 }
 function carregarMesHist() {
   var mes = S.hist.aberto; if (!mes) return;
-  api('cartaoPontoMes', { mes: mes }).then(function (d) { S.hist.dados = d; if (S.aba === 4) desenhar(); }).catch(function (e) { alert(e.message); });
+  api('cartaoPontoMes', { mes: mes }).then(function (d) { S.hist.dados = d; if (S.aba === 4) desenhar(); }).catch(function (e) { GAS.aviso(e.message); });
 }
 
 /* ---------- ajustes: gravar no servidor (só no botão Salvar) ---------- */
@@ -510,11 +511,14 @@ function progresso(liga) {
 function salvar() {
   if (S.salvando || !S.sec) return;
   var itens = pendentes().map(function (x) { return { f: x.fu.nome, d: x.d, p: ajDe(x.fu.nome, x.d, x.dia), o: S.obs[chave(x.fu.nome, x.d)] || '' }; });
-  var vazio = false;
   if (!itens.length && Object.keys(S.salvo).length) {
-    if (!confirm('Apagar todos os ajustes salvos de ' + mesBr(S.mes) + '?')) return;
-    vazio = true;
+    janela({ titulo: 'Apagar ajustes?', texto: 'Apagar todos os ajustes salvos de ' + mesBr(S.mes) + '?', excluir: true, sim: 'Apagar' })
+      .then(function (sim) { if (sim && !S.salvando) enviarAjustes(itens, true); });
+    return;
   }
+  enviarAjustes(itens, false);
+}
+function enviarAjustes(itens, vazio) {
   var enviado = retrato();
   S.salvando = true; S.erroSalvar = ''; travarCampos(true); barraSalvar(); progresso(true);
   api('cartaoPontoAjustesSalvar', { mes: S.mes, itens: itens, carimbo: S.carimbo, vazioConfirmado: vazio }).then(function (r) {
@@ -556,7 +560,7 @@ document.addEventListener('change', function (e) {
   if (t.id === 'hmes') { if (!t.value) return; S.hist.aberto = S.hist.mes = t.value; S.hist.dados = null; desenhar(); carregarMesHist(); return; }
   if (t.classList && t.classList.contains('aj')) {
     var f = t.dataset.f, d = t.dataset.d, i = +t.dataset.i, fu = funcionarios().filter(function (x) { return x.nome === f; })[0], dia = fu.dias[d];
-    var v = formatarHora(t.value); if (v && !ehHora(v)) { t.value = ajDe(f, d, dia)[i]; alert('Digite o horário assim: 05:00'); return; }
+    var v = formatarHora(t.value); if (v && !ehHora(v)) { t.value = ajDe(f, d, dia)[i]; GAS.aviso('Digite o horário assim: 05:00'); return; }
     var a = ajDe(f, d, dia).slice(); a[i] = v; S.aj[chave(f, d)] = a;
     if (!editado(f, d, dia)) delete S.aj[chave(f, d)];
     var rol = document.querySelector('.rolagem'), top = rol ? rol.scrollTop : 0; desenhar(); rol = document.querySelector('.rolagem'); if (rol) rol.scrollTop = top; return;
@@ -566,7 +570,14 @@ document.addEventListener('change', function (e) {
 
 function importar1(arq) {
   $('raiz').querySelectorAll('input[type=file]').forEach(function (i) { i.value = ''; });
-  if (naoSalvas() && !confirm('Há alterações não salvas. Importar outro PDF vai descartá-las. Continuar?')) return;
+  if (naoSalvas()) {
+    janela({ titulo: 'Há alterações não salvas', texto: 'Importar outro PDF vai descartá-las. Continuar?', sim: 'Continuar' })
+      .then(function (sim) { if (sim) lerImportado(arq); });
+    return;
+  }
+  lerImportado(arq);
+}
+function lerImportado(arq) {
   S.erro = ''; S.erroSalvar = ''; ocupado('Lendo o PDF…');
   lerArquivoPdf(arq).then(function (r) {
     var mes = r.dados.periodo.ini.slice(0, 7);
@@ -623,7 +634,7 @@ function encerrarConfirmado() {
   api('cartaoPontoEncerrar', { mes: S.mes, dias: diasDoMes(), pdf: paraBase64(S.pdf), carimbo: S.carimbo }).then(function (r) {
     livre();
     var mes = S.mes; S.sec = null; S.pdf = null; S.pdfNome = ''; S.aj = {}; S.obs = {}; S.salvo = {}; S.erroSalvar = ''; S.reenvio = null; S.diario = {}; S.hist = { aberto: mes, mes: mes, dados: null, resumo: {}, carregado: false }; S.aba = 4; desenhar();
-    alert('Conferência encerrada. Arquivo no Drive: ' + r.arquivo);
+    GAS.aviso('Conferência encerrada. Arquivo no Drive: ' + r.arquivo);
   }).catch(function (e) { livre(); S.erro = e.message; desenhar(); });
 }
 function abrirPdfHist() {
@@ -631,7 +642,7 @@ function abrirPdfHist() {
   api('cartaoPontoPdf', { mes: S.hist.mes }).then(function (r) {
     livre(); var b = atob(r.base64), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     var url = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); window.open(url, '_blank');
-  }).catch(function (e) { livre(); alert(e.message); });
+  }).catch(function (e) { livre(); GAS.aviso(e.message); });
 }
 
 /* ---------- PDF do relatório de ajuste (MOD-27: A4 paisagem, timbrado ENGELIX Limpeza Urbana) ---------- */
