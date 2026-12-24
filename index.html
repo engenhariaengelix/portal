@@ -180,8 +180,6 @@ button.tarefa{width:100%;background:none;border:0;border-top:1px solid #e1e6ec;p
 @media (min-width:700px){.sis-topo{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-left:24px;padding-right:24px}
 .sis-bt{width:150px}.sis-e{justify-self:start}.sis-c{justify-self:center}.sis-d{justify-self:end}}
 .sis-nome{flex:0 0 auto;background:#fff;border-bottom:1px solid #cdd5e0;color:#1f3a5f;font-family:'Arial Narrow',Arial,sans-serif;font-size:20px;font-weight:700;padding:8px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#aviso-confirma{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:rgba(0,0,0,.45);font-family:'Arial Narrow',Arial,sans-serif;color:#1f3a5f}
-#aviso-confirma .ac-sim{background:#1f3a5f;color:#fff}
 #aviso-sujo{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:rgba(0,0,0,.45);font-family:'Arial Narrow',Arial,sans-serif;color:#1f3a5f}
 #aviso-sujo[hidden]{display:none}
 .as-caixa{box-sizing:border-box;position:fixed;left:50%;top:20%;transform:translateX(-50%);width:min(360px,92vw);max-height:75vh;overflow:auto;background:#fff;color:#1f3a5f;border:0;border-radius:12px;padding:16px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:16px}
@@ -792,6 +790,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 <div id="aviso" role="status" hidden></div>
 
 <script src="gas-shim.js?v=9"></script>
+<script src="janela.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -1097,19 +1096,9 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (doApp(o, 'engelixNaoSalvo')) return naoSalvo(o);
     var r = doApp(o, 'engelixDigitou'); return !!(r && r.v);
   }
-  /* MOD-25: janela de confirmação do próprio app (no lugar da do navegador). */
-  function confirmarApp(titulo, texto) {
-    return new Promise(function (resolver) {
-      var f = document.createElement('div'); f.id = 'aviso-confirma'; f.setAttribute('role', 'alertdialog'); f.setAttribute('aria-modal', 'true');
-      f.innerHTML = '<div class="as-caixa"><div class="as-titulo"></div><div class="as-texto"></div><div class="as-botoes"><button type="button" class="ac-nao">Cancelar</button><button type="button" class="ac-sim">Confirmar</button></div></div>';
-      f.querySelector('.as-titulo').textContent = titulo;
-      f.querySelector('.as-texto').textContent = texto;
-      function fim(v) { f.remove(); resolver(v); }
-      f.querySelector('.ac-nao').onclick = function () { fim(false); };
-      f.querySelector('.ac-sim').onclick = function () { fim(true); };
-      document.body.appendChild(f);
-      f.querySelector('.ac-nao').focus();
-    });
+  /* MOD-25: janela de confirmação do próprio app (janela.js; exclusão com botão vermelho). */
+  function confirmarApp(titulo, texto, opc) {
+    return janela({ titulo: titulo, texto: texto, sim: opc && opc.sim, excluir: !!(opc && opc.excluir) });
   }
   var avisoAcao = null;
   function avisarSujo(sair) { avisoAcao = sair; $('aviso-sujo').hidden = false; $('as-ficar').focus(); }
@@ -2257,7 +2246,7 @@ nav.abas button.on::before{background:var(--az-claro)}
         t.appendChild(pel('small', 'display:block;color:#4f5d6b', onde + (x.por ? ' · por ' + x.por : '')));
         var r = pel('button', 'min-height:44px;padding:0 16px;border-radius:16px;border:1.5px solid #b03a2e;background:#fff;color:#b03a2e;font-size:16px;font-weight:700;cursor:pointer', 'Remover');
         r.type = 'button';
-        r.addEventListener('click', function () { if (window.confirm(pergunta + ' ' + coletaDataTxt(x.data) + '?')) coletaSalvar({ op: op, data: x.data }, r, erro); });
+        r.addEventListener('click', function () { confirmarApp(op === 'remover' ? 'Remover liberação?' : 'Remover volta?', pergunta + ' ' + coletaDataTxt(x.data) + '?', { excluir: true, sim: 'Remover' }).then(function (sim) { if (sim) coletaSalvar({ op: op, data: x.data }, r, erro); }); });
         l.appendChild(t); l.appendChild(r); c.appendChild(l);
       });
       c.appendChild(erro);
@@ -2279,8 +2268,9 @@ nav.abas button.on::before{background:var(--az-claro)}
     var b3 = botao(c3, 'Registrar volta', false), e3 = pel('div', 'font-size:14px;color:#b03a2e');
     c3.appendChild(e3);
     b3.addEventListener('click', function () {
-      if (desde.value && (cv[0].checked || cv[1].checked) && !window.confirm('Registrar a volta da coleta aos sábados a partir de ' + coletaDataTxt(desde.value) + '?')) return;
-      coletaSalvar({ op: 'volta', data: desde.value, fra: cv[0].checked, leb: cv[1].checked }, b3, e3);
+      var pode = desde.value && (cv[0].checked || cv[1].checked)
+        ? confirmarApp('Registrar volta?', 'Registrar a volta da coleta aos sábados a partir de ' + coletaDataTxt(desde.value) + '?') : Promise.resolve(true);
+      pode.then(function (sim) { if (sim) coletaSalvar({ op: 'volta', data: desde.value, fra: cv[0].checked, leb: cv[1].checked }, b3, e3); });
     });
     if (d.voltas.length) lista(c3, d.voltas, '', 'Desde ', 'removerVolta', 'Remover a volta registrada a partir de');
     corpo.appendChild(tudo);
@@ -2391,8 +2381,9 @@ nav.abas button.on::before{background:var(--az-claro)}
       ed.type = ex.type = 'button'; ed.className = ex.className = 'mini';
       ed.addEventListener('click', function () { desenharFerias(d, f); $('cad-corpo').scrollTop = 0; });
       ex.addEventListener('click', function () {
-        if (ex.dataset.ok !== '1') { ex.dataset.ok = '1'; ex.textContent = 'Confirmar exclusão'; return; }
-        feriasEnviar({ op: 'excluir', id: f.id }, ex);
+        confirmarApp('Excluir férias?', 'Excluir as férias de ' + f.nome + ' (' + feriasPeriodo(f) + ')?', { excluir: true }).then(function (sim) {
+          if (sim) feriasEnviar({ op: 'excluir', id: f.id }, ex);
+        });
       });
       acoes.appendChild(ed); acoes.appendChild(ex); c.appendChild(acoes);
       corpo.appendChild(c);
@@ -2483,7 +2474,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       if (x.tipo === 'extra' && editor) {
         var r = pel('button', 'display:block;padding:4px 0;border:0;background:none;color:#c62828;font-size:14px;text-decoration:underline;cursor:pointer', 'Remover');
         r.type = 'button';
-        r.addEventListener('click', function () { confirmarApp('Remover folga?', 'Remover a folga de ' + p[2] + '/' + p[1] + '?').then(function (sim) { if (sim) feriadoSalvar({ op: 'remover', data: x.data }, r); }); });
+        r.addEventListener('click', function () { confirmarApp('Remover folga?', 'Remover a folga de ' + p[2] + '/' + p[1] + '?', { excluir: true, sim: 'Remover' }).then(function (sim) { if (sim) feriadoSalvar({ op: 'remover', data: x.data }, r); }); });
         info.appendChild(r);
       }
       tab.appendChild(l);
@@ -2509,8 +2500,8 @@ nav.abas button.on::before{background:var(--az-claro)}
         if (!de.value) { cadErro('Escolha a data.'); return; }
         if (ate.value && ate.value < de.value) { cadErro('A data final é anterior à inicial.'); return; }
         if (!gs.length) { cadErro('Escolha para quem vale a folga.'); return; }
-        if (!window.confirm('Adicionar a folga? O pessoal será avisado.')) return;
-        feriadoSalvar({ op: 'novo', data: de.value, ate: ate.value, nome: nm.value, grupos: gs });
+        var dados = { op: 'novo', data: de.value, ate: ate.value, nome: nm.value, grupos: gs };
+        confirmarApp('Adicionar a folga?', 'O pessoal será avisado.').then(function (sim) { if (sim) feriadoSalvar(dados); });
       });
     }
     var er = pel('div', ''); er.className = 'cad-erro'; er.id = 'cad-erro'; corpo.appendChild(er);
@@ -3166,18 +3157,13 @@ nav.abas button.on::before{background:var(--az-claro)}
     var w = document.createElement('div'); w.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
     var b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.style.background = '#b03a2e'; b.textContent = 'Excluir tarefa';
     b.addEventListener('click', function () {
-      w.innerHTML = '';
-      var t = document.createElement('span'); t.textContent = 'Excluir esta tarefa? Ela sairá da lista e irá para a Lixeira.'; t.style.width = '100%';
-      var s = document.createElement('button'); s.type = 'button'; s.className = 'mini'; s.style.background = '#b03a2e'; s.textContent = 'Sim, excluir';
-      var n = document.createElement('button'); n.type = 'button'; n.className = 'mini'; n.style.background = '#6c7a89'; n.textContent = 'Cancelar';
-      n.addEventListener('click', function () { detMontar(detListas); });
-      s.addEventListener('click', function () {
-        if (DET_GRAVANDO) return;
+      confirmarApp('Excluir esta tarefa?', 'Ela sairá da lista e irá para a Lixeira.', { excluir: true }).then(function (sim) {
+        if (!sim || DET_GRAVANDO) return;
         /* Pedido 058: aviso e barra até o servidor confirmar; sem cancelamento por tempo. */
         var x = DET, box = $('det-campos');
         function travar(sim) {
           DET_GRAVANDO = sim; box.classList.toggle('salvando', sim);
-          s.disabled = sim; n.disabled = sim;
+          b.disabled = sim;
           $('fechar-tarefa').disabled = sim;
           $('salvar-tarefa').disabled = sim || !detTemPend();
         }
@@ -3194,7 +3180,6 @@ nav.abas button.on::before{background:var(--az-claro)}
           barra.erro(e && e.message ? e.message : 'Não foi possível excluir.');
         });
       });
-      w.appendChild(t); w.appendChild(s); w.appendChild(n);
     });
     w.appendChild(b);
     detLinha('', w);

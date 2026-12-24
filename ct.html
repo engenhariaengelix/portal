@@ -362,13 +362,14 @@ var LeitorPBA = (function () {
 })();
 </script>
 <script src="gas-shim.js?v=9"></script>
+<script src="janela.js?v=1"></script>
 <script>
 var CHAVE_PORTAL_TPL = '';
 var PORTAL_API = 'https://script.google.com/macros/s/AKfycbxF-7TOyL8YyNmawN-MW3crYqy5YALc3vVWW8mGkWTSOPGgigx4rhgdCM8IvOc_RqMT/exec';
 var CT_API = 'https://script.google.com/macros/s/AKfycbwhvIaX2rnR0hOfiIRG4JRE29uKjcjNxYI3gzY0PTrt9WvWZecmyHZqCHfobf05vZGS/exec';
 var CHAVE_SESSAO = 'ct_sessao_v1';
 var SISTEMA_PORTAL = 'cargatermica';
-var VERSAO_APP = 'versão 23/12-1';   // aumente este número a cada alteração: aparece no topo e mostra qual versão está no ar
+var VERSAO_APP = 'versão 24/12-1';   // aumente este número a cada alteração: aparece no topo e mostra qual versão está no ar
 var ICONE_OLHO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 var ICONE_OLHO_RISCADO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 var ORIENT = [['N','Norte'],['NE','Nordeste'],['L','Leste'],['SE','Sudeste'],['S','Sul'],['SO','Sudoeste'],['O','Oeste'],['NO','Noroeste']];
@@ -501,6 +502,7 @@ window.engelixNaoSalvo = function () {
   return CAMPOS_DIGITADOS.some(function (c) { return c.isConnected && c.getClientRects().length > 0; });
 };
 window.engelixVoltar = function () {
+  if (fecharJanela()) return true;
   if (!S.ctx) return false;
   if (!$('modal').hidden) { fechaModal(); return true; }
   if (S.tela === 'obras') return false;
@@ -516,10 +518,11 @@ function voltar(){
   if (S.tela === 'params') return irObras();
   irPortal();
 }
-function irInicio(){
-  if (S.tela === 'ambiente' && !confirm('Sair sem salvar as alterações deste ambiente?')) return;
-  if (S.tela === 'obra' && S.tab === 'resumo' && Object.keys(S.edits).length && !confirm('Há alterações não salvas no Resumo. Sair sem salvar?')) return;
-  if (S.tela === 'importar' && !confirm('Sair sem importar os ambientes?')) return;
+function perguntaSair(texto){ return janela({ titulo: 'Sair sem salvar?', texto: texto, sim: 'Sair' }); }
+async function irInicio(){
+  if (S.tela === 'ambiente' && !await perguntaSair('Sair sem salvar as alterações deste ambiente?')) return;
+  if (S.tela === 'obra' && S.tab === 'resumo' && Object.keys(S.edits).length && !await perguntaSair('Há alterações não salvas no Resumo. Sair sem salvar?')) return;
+  if (S.tela === 'importar' && !await janela({ titulo: 'Sair sem importar?', texto: 'Sair sem importar os ambientes?', sim: 'Sair' })) return;
   irObras();
 }
 
@@ -566,7 +569,7 @@ async function salvaObra(id){
 async function excluiObra(id){
   var o = S.obras.filter(function(x){ return x.id === id; })[0] || S.obra;
   var qtd = (S.obra && S.obra.id === id) ? S.itens.length : (o.qtd || 0);
-  if (!confirm('Excluir a obra "' + o.nome + '" e ' + qtd + ' ambiente(s) cadastrado(s)? Uma cópia fica guardada na Lixeira.')) return;
+  if (!await janela({ titulo: 'Excluir obra?', texto: 'Excluir a obra "' + o.nome + '" e ' + qtd + ' ambiente(s) cadastrado(s)? Uma cópia fica guardada na Lixeira.', excluir: true })) return;
   toast('Aguarde, salvando…'); await chamar('excluirObra', id); toast('Obra excluída.'); irObras();
 }
 /* ---------- OBRA ---------- */
@@ -587,7 +590,7 @@ function renderObra(){
   $('main').innerHTML = h;
 }
 async function trocaAba(t){
-  if (S.tab === 'resumo' && Object.keys(S.edits).length && !confirm('Há alterações não salvas no Resumo. Sair sem salvar?')) return;
+  if (S.tab === 'resumo' && Object.keys(S.edits).length && !await perguntaSair('Há alterações não salvas no Resumo. Sair sem salvar?')) return;
   abrirObra(S.obra.id, t);
 }
 function statusAmb(c){ return c.pend && c.pend.length ? '<span class="tag" title="Pendente: ' + esc(c.pend.join(', ')) + '">pendente (' + c.pend.length + ')</span>' : '<span class="tag ok">completo</span>'; }
@@ -652,7 +655,7 @@ async function dupAmb(id){
 }
 async function delAmb(id){
   var it = S.itens.filter(function(x){ return x.a.id === id; })[0];
-  if (!confirm('Excluir o ambiente "' + it.a.nome + '"? Uma cópia fica guardada na Lixeira.')) return;
+  if (!await janela({ titulo: 'Excluir ambiente?', texto: 'Excluir o ambiente "' + it.a.nome + '"? Uma cópia fica guardada na Lixeira.', excluir: true })) return;
   toast('Aguarde, salvando…'); await chamar('excluirAmbiente', id); toast('Ambiente excluído.'); abrirObra(S.obra.id, 'ambientes');
 }
 
@@ -693,11 +696,11 @@ async function salvaResumo(){
   await salvaResumoSilencioso(); toast('Alterações salvas.'); abrirObra(S.obra.id, 'resumo');
 }
 async function renumera(){
-  if (!confirm('Renumerar o campo "Renomeado" em sequência (1, 2, 3...), seguindo a ordem crescente do AC analisado e mantendo as letras (ex.: 4a e 4b ficam juntos)? Os números atuais serão substituídos.')) return;
+  if (!await janela({ titulo: 'Renumerar ambientes?', texto: 'Renumerar o campo "Renomeado" em sequência (1, 2, 3...), seguindo a ordem crescente do AC analisado e mantendo as letras (ex.: 4a e 4b ficam juntos)? Os números atuais serão substituídos.', sim: 'Renumerar' })) return;
   await salvaResumoSilencioso(); await chamar('renumerarObra', S.obra.id); toast('Renumeração concluída.'); abrirObra(S.obra.id, 'resumo');
 }
 async function exporta(f){
-  if (Object.keys(S.edits).length && confirm('Há alterações não salvas. Salvar antes de exportar?')) await salvaResumoSilencioso();
+  if (Object.keys(S.edits).length && await janela({ titulo: 'Há alterações não salvas', texto: 'Salvar antes de exportar?', nao: 'Não salvar', sim: 'Salvar' })) await salvaResumoSilencioso();
   var r = await chamar('exportarResumo', S.obra.id, f);
   var bin = atob(r.base64), arr = new Uint8Array(bin.length);
   for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -735,7 +738,7 @@ function montaZip(arqs){
 }
 // Botão "Todos os formatos": gera PDF, Excel e DXF e entrega tudo num ZIP.
 async function exportaTodos(){
-  if (Object.keys(S.edits).length && confirm('Há alterações não salvas. Salvar antes de exportar?')) await salvaResumoSilencioso();
+  if (Object.keys(S.edits).length && await janela({ titulo: 'Há alterações não salvas', texto: 'Salvar antes de exportar?', nao: 'Não salvar', sim: 'Salvar' })) await salvaResumoSilencioso();
   var arqs = [], base = '';
   var fmts = [['pdf', 'PDF'], ['xlsx', 'Excel'], ['dxf', 'DXF']];
   for (var i = 0; i < fmts.length; i++) {
@@ -835,7 +838,7 @@ async function confirmaImp(){
   var l = S.imp.itens.filter(function(x){ return x.marca && !x.dup; });
   if (!l.length) return toast('Marque pelo menos um ambiente.', true);
   if (l.some(function(x){ return !x.nome; })) return toast('Há ambiente sem nome.', true);
-  if (!confirm('Importar ' + l.length + ' ambiente(s) para ' + S.obra.nome + '?')) return;
+  if (!await janela({ titulo: 'Importar ambientes?', texto: 'Importar ' + l.length + ' ambiente(s) para ' + S.obra.nome + '?', sim: 'Importar' })) return;
   var r = await chamar('importarAmbientes', S.obra.id, l.map(function(x){ return { pav: x.pav, nome: x.nome, area: x.area, ac: x.ac === true }; }));
   S.imp = null;
   toast(r.criados + ' ambiente(s) importado(s)' + (r.ignorados ? ' · ' + r.ignorados + ' já existiam e foram ignorados' : '') + '.');
@@ -955,7 +958,7 @@ function atualizaTotais(){
   if (a) a.innerHTML = '<b>Total dos aparelhos: ' + fmt(ta, 2) + ' W</b>';
   if (b) b.innerHTML = '<b>Total da iluminação: ' + fmt(ti, 2) + ' W</b>';
 }
-function cancelaAmb(){ if (confirm('Sair sem salvar as alterações deste ambiente?')) abrirObra(S.obra.id, 'ambientes'); }
+async function cancelaAmb(){ if (await perguntaSair('Sair sem salvar as alterações deste ambiente?')) abrirObra(S.obra.id, 'ambientes'); }
 function setPath(obj, path, val){ var p = path.split('.'), o = obj; for (var i = 0; i < p.length - 1; i++) o = o[p[i]]; o[p[p.length - 1]] = val; }
 function nomeFinal(){
   var base = S.baseAmb === '__outro__' ? ($('amb_outro') ? $('amb_outro').value.trim() : '') : S.baseAmb;
@@ -1065,7 +1068,7 @@ async function salvaParams(){
     var r = await chamar('salvarParametros', dados);
     if (r.confirmar) {
       var p = r.confirmar === 'vazia' ? 'A lista de aparelhos ficou vazia. Salvar assim mesmo?' : 'A lista nova tem menos da metade dos aparelhos da anterior. Salvar assim mesmo?';
-      if (!confirm(p)) return;
+      if (!await janela({ titulo: 'Salvar assim mesmo?', texto: p.replace(' Salvar assim mesmo?', ''), sim: 'Salvar' })) return;
       dados.confirmado = true; await chamar('salvarParametros', dados);
     }
   } catch (err) { return; } finally { bt.disabled = false; bt.textContent = 'Salvar parâmetros'; }
