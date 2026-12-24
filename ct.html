@@ -368,7 +368,7 @@ var PORTAL_API = 'https://script.google.com/macros/s/AKfycbxF-7TOyL8YyNmawN-MW3c
 var CT_API = 'https://script.google.com/macros/s/AKfycbwhvIaX2rnR0hOfiIRG4JRE29uKjcjNxYI3gzY0PTrt9WvWZecmyHZqCHfobf05vZGS/exec';
 var CHAVE_SESSAO = 'ct_sessao_v1';
 var SISTEMA_PORTAL = 'cargatermica';
-var VERSAO_APP = 'versão 16/11-4';   // aumente este número a cada alteração: aparece no topo e mostra qual versão está no ar
+var VERSAO_APP = 'versão 23/12-1';   // aumente este número a cada alteração: aparece no topo e mostra qual versão está no ar
 var ICONE_OLHO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 var ICONE_OLHO_RISCADO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 var ORIENT = [['N','Norte'],['NE','Nordeste'],['L','Leste'],['SE','Sudeste'],['S','Sul'],['SO','Sudoeste'],['O','Oeste'],['NO','Noroeste']];
@@ -427,7 +427,7 @@ function tirarFolha(){ if (FOLHA) FOLHA.parar(); FOLHA = null; var el = document
 function iniciar(){
   if (!FOLHA) FOLHA = GAS.folha('a Carga Térmica');
   var salva = lerSessaoSalva(), p = lerPortal_();
-  if (salva && p && norm1_(salva.nome) === norm1_(p.nome)) { entrarComCredenciais(salva.nome, salva.senha, true); return; }
+  if (salva && p && norm1_(salva.nome) === norm1_(p.nome)) { entrarSalvo_(salva); return; }
   porChave_();
 }
 function norm1_(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase(); }
@@ -440,18 +440,16 @@ function porChave_(){
       if (!j.ok) throw new Error(j.erro || 'Não foi possível entrar.');
       var m = String((j.dados && j.dados.url) || '').match(/[?&]chave=([^&#]+)/);
       if (!m) throw new Error('Não foi possível entrar (chave não recebida).');
-      return srv('entrarComChavePortal', decodeURIComponent(m[1]));
+      /* MOD-18: um só pedido entra e já traz o contexto e as obras */
+      return srv('abrirCarga', decodeURIComponent(m[1]));
     })
-    .then(function (c) { entrarComCredenciais(c.nome, c.senha, false); })
+    .then(function (c) { entrar_(c, c.senha); })
     .catch(function (e) { erroInicial(e && e.message ? e.message : 'Não foi possível entrar.'); });
 }
-function entrarComCredenciais(nome, senha, silencioso) {
-  srv('obterContextoUsuario', nome, senha).then(function (c) {
-    gravaSessao(nome, senha); S.sessao = { nome: nome, senha: senha }; abrirApp(c);
-  }).catch(function (e) {
-    if (silencioso) { try { localStorage.removeItem(CHAVE_SESSAO); } catch (x) {} porChave_(); }
-    else erroInicial(e && e.message ? e.message : 'Não foi possível entrar.');
-  });
+function entrar_(c, senha){ gravaSessao(c.nome, senha); S.sessao = { nome: c.nome, senha: senha }; abrirApp(c); }
+function entrarSalvo_(salva){
+  srv('abrirCarga', '', salva.nome, salva.senha).then(function (c) { entrar_(c, salva.senha); })
+    .catch(function () { try { localStorage.removeItem(CHAVE_SESSAO); } catch (x) {} porChave_(); });
 }
 function sair(silencioso){
   try { localStorage.removeItem(CHAVE_SESSAO); } catch (e) {}
@@ -463,8 +461,8 @@ async function abrirApp(c){
   S.ctx = c; $('tela-login').style.display = 'none'; $('app').style.display = 'block';
   $('nome-usuario-topo').textContent = c.nome + ' · ' + VERSAO_APP;
   $('nb-params').hidden = !c.podeParametros;
-  try { var e = await api('listarEquipamentos'); S.equip = e.equip; } catch (x) {}
-  var primeira = (c.podeParametros && /[?&]tela=parametros\b/.test(location.search)) ? irParams() : irObras();
+  S.equip = [];   // MOD-18: os aparelhos só são buscados ao abrir a tela que os usa
+  var primeira = (c.podeParametros && /[?&]tela=parametros\b/.test(location.search)) ? irParams() : irObras(c.obras ? c : null);
   Promise.resolve(primeira).then(function(){ if (FOLHA) FOLHA.pronto(); FOLHA = null; }, function(){ if (FOLHA) FOLHA.falha(); });
 }
 /* ---------- navegação (Voltar e Casinha) ---------- */
@@ -526,9 +524,9 @@ function irInicio(){
 }
 
 /* ---------- OBRAS ---------- */
-async function irObras(){
+async function irObras(pronto){
   S.tela = 'obras'; S.obra = null; $('prevbar').hidden = true;
-  var r = await chamar('listarObras'); S.obras = r.obras; S.disp = r.disponiveis;
+  var r = pronto || await chamar('listarObras'); S.obras = r.obras; S.disp = r.disponiveis;
   var h = '<div class="barra cmp"><div><h2>Obras</h2></div><div class="esp"></div><button class="acao" onclick="formObra()">+ Cadastrar obra</button></div>';
   if (!S.obras.length) h += '<div class="card">Nenhuma obra cadastrada neste app ainda. Clique em <b>Cadastrar obra</b> e escolha uma das obras do Controle de Projetos.</div>';
   else h += '<div class="tw"><table class="tbl resp"><tr><th>Obra</th><th>Endereço</th><th>Revisão</th><th>Ambientes</th><th></th></tr>' +
@@ -574,7 +572,10 @@ async function excluiObra(id){
 /* ---------- OBRA ---------- */
 async function abrirObra(id, tab){
   S.tela = 'obra'; S.tab = tab || 'ambientes'; S.edits = {};
-  var r = await chamar('listarAmbientes', id); S.obra = r.obra; S.itens = r.itens; S.proximoAC = r.proximoAC;
+  var eq = S.equip.length ? null : chamar('listarEquipamentos');   // MOD-18: busca junto com os ambientes, só quando precisa
+  if (eq) eq.catch(function(){});
+  var r = await chamar('listarAmbientes', id);
+  if (eq) S.equip = (await eq).equip; S.obra = r.obra; S.itens = r.itens; S.proximoAC = r.proximoAC;
   if (S.tab === 'resumo') { S.resumo = await chamar('obterResumo', id); }
   renderObra();
 }
