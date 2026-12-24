@@ -23,7 +23,7 @@
   var SEM_REDE = 'Você está sem internet. Confira a conexão e tente de novo.';
   var SERVIDOR = 'Não conseguimos concluir agora. Tente de novo em instantes. Se continuar, avise a gerência.';
   var DEMORA = 'Está demorando um pouco. Aguarde só mais um instante.';
-  var LEITURA = /^(__pagina|sessao|abrir$|tarefas|notificacoes|resumo|perfil$|listar|obter|buscar|consultar)/;
+  var LEITURA = /^(__pagina|sessao|abrir$|tarefas|notificacoes|resumo|perfil$|listar|obter|buscar|consultar|entrarEAbrir$)/;
   var ESCRITA = /^(salvar|salva[A-Z]|gravar|excluir|registrar|criar|adicionar|alterar|finalizar|importar)/;
   var ULTIMO_BOTAO = null, ULTIMO_TOQUE = 0;
   function ouvirBotoes() {
