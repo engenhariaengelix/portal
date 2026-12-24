@@ -64,6 +64,8 @@ nav.abas{flex:none}
 .sis{grid-column:var(--c);display:flex;flex-direction:column;align-items:center;gap:8px;color:#222;font-size:14px;text-align:center;line-height:1.25;background:none;border:0;padding:0}
 .sis .ic{width:80px;height:80px;border-radius:16px;background:#fff;border:2px solid #1f3a5f;display:flex;align-items:center;justify-content:center}
 .sis .desc{display:none}
+.sis .nm-cel{display:none}
+@media (max-width:599px),(pointer:coarse) and (max-height:500px){.sis .nm-pc{display:none}.sis .nm-cel{display:inline}}
 .cartao{background:#fff;border:1px solid #c4ccd6;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
 .cartao-t{font-size:16px;font-weight:bold;color:#1f3a5f}
 .filtro{display:flex;background:#e8edf3;border-radius:12px;padding:3px;gap:3px}
@@ -789,7 +791,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 <div id="pto-janela" role="alert" hidden><div id="pto-janela-txt"></div><button type="button" id="pto-janela-fechar">Fechar</button></div>
 <div id="aviso" role="status" hidden></div>
 
-<script src="gas-shim.js?v=9"></script>
+<script src="gas-shim.js?v=10"></script>
 <script src="janela.js?v=1"></script>
 <script>
 (function () {
@@ -995,7 +997,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
 
    var ABRE_NO_APP = { controle: true, memoriais: true, cargatermica: true, elevadores: true, diario: true, rastreio: true, conferencias: true, cartaoponto: true };
-  var PRE_SISTEMAS = ['controle'];
+  var PRE_SISTEMAS = []; /* 068: sem pré-carregamento, para nunca mostrar tela carregada antes */
   var PRE_VALIDADE = 10 * 60 * 1000;
   var sisAberto = false;
   var sisAtual = null;
@@ -1063,7 +1065,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (!TOKEN || sisAberto || document.hidden || Date.now() - ULTIMO_USO > 5 * 60 * 1000) return;
     var sec = secaoAtual(), ids = {};
     (sec ? sec.sistemas : []).forEach(function (s) {
-      if (s.externo || s.emConstrucao || frameValido(FR[s.id])) return;
+      if (s.externo || s.emConstrucao || (FR[s.id] && protegido(FR[s.id]))) return;
       if (s.id === 'conferencias') { ids.diario = 1; ids.rastreio = 1; }
       else if (TELAS_GITHUB[s.id] && !(s.id === 'controle' && !EH_CLIENTE)) ids[s.id] = 1;
     });
@@ -1250,11 +1252,17 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (s.externo) { window.open(s.link, '_blank'); return; }
     abrirNoApp(s);
     var o = FR[s.id];
-    if (frameValido(o) || (o && o.url && protegido(o))) { tirarFolhaApp(); mostrarFrame(o); return; }
+    /* 068, tempo real: reabrir carrega de novo do servidor. Só fica a tela que tem algo digitado e não salvo. */
+    if (o && o.url && protegido(o)) { tirarFolhaApp(); mostrarFrame(o); return; }
+    descartarFrame(s.id);
     porFolhaApp(s);
-    prepararFrame(s).then(function (o2) {
-      if (sisAberto && sisAtual === s) { tirarFolhaApp(); mostrarFrame(o2); }
+    var pedido = prepararFrame(s), meu = FR[s.id]; /* resposta de um pedido já descartado é ignorada */
+    pedido.then(function (o2) {
+      if (sisAberto && sisAtual === s && FR[s.id] === o2) { tirarFolhaApp(); mostrarFrame(o2); }
     }).catch(function (e) {
+      if (FR[s.id] !== meu) return;
+      descartarFrame(s.id);
+      if (!sisAberto || sisAtual !== s) return;
       fecharSistema(false);
       tratarErro(e);
     });
@@ -1282,6 +1290,12 @@ nav.abas button.on::before{background:var(--az-claro)}
       var rot = document.createElement('span');
       rot.className = 'nm';
       rot.textContent = s.nome;
+      if (s.id === 'elevadores') { /* 068: nome próprio só no celular */
+        rot.textContent = '';
+        [['nm-pc', s.nome], ['nm-cel', 'Tráfego de elevadores']].forEach(function (x) {
+          var t = document.createElement('span'); t.className = x[0]; t.textContent = x[1]; rot.appendChild(t);
+        });
+      }
       b.appendChild(rot);
       var d = document.createElement('span');
       d.className = 'desc';
@@ -3906,7 +3920,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       if (s) abrirSistema(s);
     }).catch(function (e) {
       if (e && e.message === 'SESSAO_INVALIDA') { tirarFolha(); sairLocal('Por segurança, sua sessão terminou. Entre novamente.'); }
-      else if (folha) folha.falha();
+      else if (folha) folha.falha(e);
       else mostrarLogin(e.message);
     });
   } else {

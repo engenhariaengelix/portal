@@ -215,11 +215,13 @@
     d.body.appendChild(el);
     function nivel(v) { p = v; r.querySelector('[data-f="nivel"]').style.height = v + '%'; }
     function legenda(x) { var l = r.querySelector('[data-f="leg"]'); if (l) l.textContent = x; }
-    function falha() {
+    function falha(e) {
       if (fim) return; fim = true; clearInterval(tm);
-      r.querySelector('[data-f="texto"]').outerHTML = '<div role="alert" style="box-sizing:border-box;width:min(326px,90vw);background:#fff;color:#222;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">' +
-        '<div style="font-size:20px;font-weight:700;color:#b03a2e">Não foi possível carregar os seus dados</div><div style="font-size:16px">Confira a internet e tente de novo.</div>' +
-        '<button type="button" style="min-height:48px;border:0;border-radius:8px;background:#1f3a5f;color:#fff;font:700 16px \'Arial Narrow\',Arial,sans-serif">Tentar de novo</button></div>';
+      var semRede = navigator.onLine === false || /sem internet/i.test((e && e.message) || '');
+      r.querySelector('[data-f="texto"]').outerHTML = '<div role="alert" style="box-sizing:border-box;width:min(360px,92vw);background:#fff;color:#1f3a5f;border:0;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:16px;display:flex;flex-direction:column;gap:12px;font:16px \'Arial Narrow\',Arial,sans-serif">' +
+        '<div style="font-size:20px;font-weight:700">Não foi possível carregar os seus dados</div><div>' +
+        (semRede ? 'Você está sem internet. Confira a conexão e tente de novo.' : 'Não conseguimos concluir agora. Tente de novo em instantes. Se continuar, avise a gerência.') + '</div>' +
+        '<button type="button" style="min-height:44px;border:0;border-radius:8px;background:#1f3a5f;color:#fff;font:700 16px \'Arial Narrow\',Arial,sans-serif">Tentar de novo</button></div>';
       r.querySelector('button').onclick = function () { location.reload(); };
     }
     var saiu = false;
@@ -285,7 +287,7 @@
     var o = lerCacheObj();
     iniciarFolha();
     var busca = chamar('__pagina', []);
-    function falhou() { if (TELA) TELA.falha(); }
+    function falhou(e) { if (TELA) TELA.falha(e); }
     if (!o) {
       if (TELA) TELA.etapa(1);
       Promise.all([busca, lerVersao()]).then(function (r) {
