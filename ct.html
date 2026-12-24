@@ -641,11 +641,11 @@ function todosPav(fechar){
 }
 // Pedido 053 (MOD-20): o mesmo código vai no envio repetido, e o servidor não cria o ambiente duas vezes.
 function novoEnvio(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
-var FRASE_NAO_SALVO = 'Tente novamente, seu registro não foi salvo.', FRASE_JA_GRAVADO = 'Pronto, o seu registro já havia sido gravado.', ENVIO_DUP = {};
+var FRASE_JA_GRAVADO = 'Pronto, o seu registro já havia sido gravado.', ENVIO_DUP = {};
 async function dupAmb(id){
   var r;
   try { r = await chamar('duplicarAmbiente', id, ENVIO_DUP[id] || (ENVIO_DUP[id] = novoEnvio())); }
-  catch (e) { if (e.incerto) toast(FRASE_NAO_SALVO, true); return; }
+  catch (e) { if (e.incerto) toast(e.message, true); return; }
   delete ENVIO_DUP[id];
   toast(r.jaGravado ? FRASE_JA_GRAVADO : 'Ambiente duplicado.'); await abrirObra(S.obra.id); editaAmb(r.id);
 }
@@ -1032,7 +1032,7 @@ async function salvaAmb(){
   if (!S.amb.id && !S.amb.envio) S.amb.envio = novoEnvio();
   var r;
   try { r = await chamar('salvarAmbiente', S.obra.id, S.amb); }
-  catch (e) { if (e.incerto && !document.getElementById('eng-erro')) toast(FRASE_NAO_SALVO, true); return; }
+  catch (e) { if (e.incerto && !document.getElementById('eng-erro')) toast(e.message, true); return; }
   toast(r.jaGravado ? FRASE_JA_GRAVADO : 'Ambiente salvo.'); abrirObra(S.obra.id, 'ambientes');
 }
 

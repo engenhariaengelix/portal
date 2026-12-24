@@ -180,12 +180,11 @@ button.tarefa{width:100%;background:none;border:0;border-top:1px solid #e1e6ec;p
 @media (min-width:700px){.sis-topo{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-left:24px;padding-right:24px}
 .sis-bt{width:150px}.sis-e{justify-self:start}.sis-c{justify-self:center}.sis-d{justify-self:end}}
 .sis-nome{flex:0 0 auto;background:#fff;border-bottom:1px solid #cdd5e0;color:#1f3a5f;font-family:'Arial Narrow',Arial,sans-serif;font-size:20px;font-weight:700;padding:8px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#aviso-confirma{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Arial Narrow',Arial,sans-serif;color:#1f3a5f}
-#aviso-confirma .as-caixa{border:0}
+#aviso-confirma{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:rgba(0,0,0,.45);font-family:'Arial Narrow',Arial,sans-serif;color:#1f3a5f}
 #aviso-confirma .ac-sim{background:#1f3a5f;color:#fff}
-#aviso-sujo{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Arial Narrow',Arial,sans-serif;color:#1f3a5f}
+#aviso-sujo{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;background:rgba(0,0,0,.45);font-family:'Arial Narrow',Arial,sans-serif;color:#1f3a5f}
 #aviso-sujo[hidden]{display:none}
-.as-caixa{background:#fff;border:2px solid #1f3a5f;border-radius:16px;padding:20px;width:100%;max-width:420px}
+.as-caixa{box-sizing:border-box;position:fixed;left:50%;top:20%;transform:translateX(-50%);width:min(360px,92vw);max-height:75vh;overflow:auto;background:#fff;color:#1f3a5f;border:0;border-radius:12px;padding:16px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:16px}
 .as-titulo{font-size:20px;font-weight:700;margin-bottom:8px}
 .as-texto{font-size:16px;line-height:1.4;margin-bottom:16px}
 .as-botoes{display:flex;gap:12px}
@@ -1804,7 +1803,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   /* Pedido 048 (MOD-06): um código por envio; o mesmo conteúdo reenviado mantém o código e não duplica. */
   /* Pedido 053 (MOD-20): o registro de ponto repetido leva o mesmo código, e o servidor não grava duas vezes. */
-  var envioPonto = {}, FRASE_NAO_SALVO = 'Tente novamente, seu registro não foi salvo.';
+  var envioPonto = {};
   function corpoPonto(d, semAlmoco) {
     var c = { acao: 'pontoRegistrar', token: TOKEN };
     if (semAlmoco) c.semAlmoco = true;
@@ -1977,7 +1976,7 @@ nav.abas button.on::before{background:var(--az-claro)}
         if (r.aviso) pontoJanela(r.aviso);
       }).catch(function (e) {
         if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return; }
-        cadErro(e && e.incerto ? FRASE_NAO_SALVO : 'Não registrou. ' + (e && e.message || ''));
+        cadErro(e && e.incerto ? e.message : 'Não registrou. ' + (e && e.message || ''));
         if (e && e.incerto) b.textContent = 'Tentar de novo';
         b.disabled = false;
       });
@@ -2005,7 +2004,7 @@ nav.abas button.on::before{background:var(--az-claro)}
             if (r.aviso) pontoJanela(r.aviso);
           }).catch(function (e) {
             if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return; }
-            cadErro(e && e.incerto ? FRASE_NAO_SALVO : 'Não registrou. ' + (e && e.message || ''));
+            cadErro(e && e.incerto ? e.message : 'Não registrou. ' + (e && e.message || ''));
             if (e && e.incerto) bs.textContent = 'Tentar de novo';
             bs.disabled = false; bv.disabled = false;
           });
