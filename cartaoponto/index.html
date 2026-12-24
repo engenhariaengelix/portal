@@ -63,8 +63,11 @@ input.obs{width:100%;min-width:200px;min-height:30px;border:1px solid #bcd3ee;bo
 #errosalvar{color:#b00020;font-size:16px;margin-bottom:8px}
 #progresso{height:8px;background:#e8edf3;border-radius:8px;margin-top:8px;overflow:hidden}
 #progresso i{display:block;height:100%;width:0;background:#1f3a5f}
-#confirma{position:fixed;inset:0;z-index:45;background:rgba(23,32,43,.45);display:flex;align-items:center;justify-content:center;padding:16px}
-#confirma .caixa{background:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;max-width:420px;width:100%;font-size:16px}
+#confirma{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.45)}
+#confirma .caixa{box-sizing:border-box;position:fixed;left:50%;top:20%;transform:translateX(-50%);width:min(360px,92vw);max-height:75vh;overflow:auto;background:#fff;color:#1f3a5f;border:0;border-radius:12px;padding:16px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:16px;font-family:'Arial Narrow',Arial,sans-serif;display:flex;flex-direction:column;gap:12px}
+#confirma h2{margin:0;font-size:20px;font-weight:700;color:#1f3a5f}
+#confirma p{margin:0}
+#confirma .bt{min-height:44px;border-radius:8px}
 main{padding-bottom:120px}
 .folha{position:relative;width:210mm;height:296.5mm;background:#fff;color:#222;font-family:Arial,Helvetica,sans-serif;font-size:11px;overflow:hidden;page-break-after:always}
 .folha .tb-logo{position:absolute;right:15mm;top:7.5mm;width:49mm}
@@ -139,10 +142,10 @@ function post(url, corpo) {
 }
 function api(acao, extra) {
   var o = { acao: acao, token: TOKEN }; for (var k in (extra || {})) o[k] = extra[k];
-  return post(API, o).then(function (j) { if (!j.ok) throw new Error(j.erro || 'Erro no servidor.'); return j.dados; });
+  return post(API, o).then(function (j) { if (!j.ok) throw new Error(j.erro || 'Não conseguimos concluir agora. Tente de novo em instantes. Se continuar, avise a gerência.'); return j.dados; });
 }
 function externo(app, fn, args) {
-  return post(APIS[app], { fn: fn, args: args || [] }).then(function (x) { if (!x || x.ok !== true) throw new Error((x && x.erro) || 'Erro no servidor.'); return x.r; });
+  return post(APIS[app], { fn: fn, args: args || [] }).then(function (x) { if (!x || x.ok !== true) throw new Error((x && x.erro) || 'Não conseguimos concluir agora. Tente de novo em instantes. Se continuar, avise a gerência.'); return x.r; });
 }
 function sessaoExterna(app) {
   return api('abrir', { id: app }).then(function (d) {
