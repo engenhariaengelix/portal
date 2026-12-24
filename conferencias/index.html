@@ -114,8 +114,8 @@ if (window.parent !== window) { document.body.classList.add('no-portal'); $('vol
 /* ---------- servidor (somente leitura nos dois apps) ---------- */
 function chamar(app, fn, args) {
   return fetch(API[app], { method: 'POST', body: JSON.stringify({ fn: fn, args: args || [] }) })
-    .then(function (r) { return r.json(); }, function () { throw new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.'); })
-    .then(function (x) { if (!x || x.ok !== true) throw new Error((x && x.erro) || 'Erro no servidor.'); return x.r; });
+    .then(function (r) { return r.json().catch(function () { throw new Error('Não conseguimos concluir agora. Tente de novo em instantes. Se continuar, avise a gerência.'); }); }, function () { throw new Error('Você está sem internet. Confira a conexão e tente de novo.'); })
+    .then(function (x) { if (!x || x.ok !== true) throw new Error((x && x.erro) || 'Não conseguimos concluir agora. Tente de novo em instantes. Se continuar, avise a gerência.'); return x.r; });
 }
 var CHAVE = 'engelix_conferencias', SES = {};
 try { SES = JSON.parse(sessionStorage.getItem(CHAVE) || '{}'); } catch (e) {}
@@ -529,8 +529,8 @@ var CPS = { meses: null, ano: '', mes: '', func: '', dados: null };
 function cpToken() { try { return (JSON.parse(localStorage.getItem('engelix_sessao') || 'null') || {}).token || ''; } catch (e) { return ''; } }
 function cpApi(acao, extra) {
   var o = { acao: acao, token: cpToken() }; for (var k in (extra || {})) o[k] = extra[k];
-  return fetch(PORTAL_API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }, function () { throw new Error('Sem conexão com o servidor. Verifique a internet e tente de novo.'); })
-    .then(function (j) { if (!j.ok) throw new Error(j.erro || 'Erro no servidor.'); return j.dados; });
+  return fetch(PORTAL_API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json().catch(function () { throw new Error('Não conseguimos concluir agora. Tente de novo em instantes. Se continuar, avise a gerência.'); }); }, function () { throw new Error('Você está sem internet. Confira a conexão e tente de novo.'); })
+    .then(function (j) { if (!j.ok) throw new Error(j.erro || 'Não conseguimos concluir agora. Tente de novo em instantes. Se continuar, avise a gerência.'); return j.dados; });
 }
 var MESES_CP = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 var ROT_CP = { falta: 'Falta', atestado: 'Atestado', feriado: 'Feriado', ferias: 'Férias', dispensa: 'Dispensa', suspensao: 'Suspensão' };
