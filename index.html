@@ -475,6 +475,15 @@ nav.abas button.on::before{background:var(--az-claro)}
   #painel-inicio .caixa-notif .nbtns{display:flex;flex-wrap:wrap;gap:8px 0}
 }
 
+/* MOD-26: no computador o quadro de avisos alinha no topo com os cartões; título em uma linha, descrição embaixo, ícone à esquerda */
+@media (min-width:900px){
+  #painel-inicio .grade{grid-column:1!important;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important;align-self:start}
+  #painel-inicio .caixa-notif{grid-row:2 / span 2!important}
+  #painel-inicio .sis{display:grid!important;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:14px!important;row-gap:0!important}
+  #painel-inicio .sis .ic{grid-column:1;grid-row:1 / span 2}
+  #painel-inicio .sis .nm{grid-column:2;grid-row:1;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #painel-inicio .sis .desc{grid-column:2;grid-row:2;align-self:start}
+}
 /* Administração e Apps associados: cartões em lista */
 #grade-admin,#grade-assoc{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 #grade-admin .sis,#grade-assoc .sis{grid-column:auto;display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;row-gap:2px;align-items:center;justify-items:start;text-align:left;width:100%;height:auto;background:#fff;border:1px solid var(--linha);border-radius:16px;padding:14px 16px;overflow:visible}
@@ -1368,7 +1377,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     ['lista-notif-pc', 'lista-notif-cel'].forEach(function (id) {
       var box = $(id);
       box.innerHTML = '';
-      if (!NOTIFS.length) { box.innerHTML = '<div class="vazio">Nenhuma notificação.</div>'; return; }
+      if (!NOTIFS.length) { box.innerHTML = '<div class="vazio">Nenhum aviso no momento</div>'; return; }
       NOTIFS.forEach(function (n) {
         var d = document.createElement('div');
         d.className = 'ni';
