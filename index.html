@@ -1323,6 +1323,7 @@ nav.abas button.on::before{background:var(--az-claro)}
         montarGrade();
         desenharTarefas();
         montarMenu();
+        desenharNotifs();
         irPara(ABA_ATUAL === 'admin' || ABA_ATUAL === 'assoc' ? ABA_ATUAL : 'inicio');
       });
       box.appendChild(b);
@@ -1373,12 +1374,16 @@ nav.abas button.on::before{background:var(--az-claro)}
     }
     avisar('N\u00e3o encontrei essa tarefa (pode ter sido alterada).');
   }
+  /* MOD-26: quem tem as duas empresas vê só os avisos da empresa escolhida (aviso sem empresa aparece nas duas) */
+  function avisoDaqui(n) { return SECOES.length < 2 || !n.empresa || n.empresa === empresaSel; }
   function desenharNotifs() {
+    var visiveis = NOTIFS.filter(avisoDaqui);
+    var naoLidas = Math.max(0, NAO_LIDAS - NOTIFS.filter(function (n) { return !n.lida && !avisoDaqui(n); }).length);
     ['lista-notif-pc', 'lista-notif-cel'].forEach(function (id) {
       var box = $(id);
       box.innerHTML = '';
-      if (!NOTIFS.length) { box.innerHTML = '<div class="vazio">Nenhum aviso no momento</div>'; return; }
-      NOTIFS.forEach(function (n) {
+      if (!visiveis.length) { box.innerHTML = '<div class="vazio">Nenhum aviso no momento</div>'; return; }
+      visiveis.forEach(function (n) {
         var d = document.createElement('div');
         d.className = 'ni';
         d.style.cursor = (n.lida && !n.sistema) ? 'default' : 'pointer';
@@ -1401,8 +1406,8 @@ nav.abas button.on::before{background:var(--az-claro)}
     });
     ['badge-cel', 'badge-pc'].forEach(function (id) {
       var e = $(id);
-      e.textContent = NAO_LIDAS > 99 ? '99+' : NAO_LIDAS;
-      e.style.display = NAO_LIDAS ? 'flex' : 'none';
+      e.textContent = naoLidas > 99 ? '99+' : naoLidas;
+      e.style.display = naoLidas ? 'flex' : 'none';
     });
   }
   /* ---------- AVISOS NO CELULAR (Firebase Cloud Messaging) ---------- */
@@ -1468,6 +1473,11 @@ nav.abas button.on::before{background:var(--az-claro)}
     }).catch(function (e) { if (e && e.message === 'SESSAO_INVALIDA') tratarErro(e); });
   }
   function marcarLidas(ids) {
+    /* com avisos da outra empresa escondidos, "marcar todas" marca só os que estão na tela */
+    if (!ids && !NOTIFS.every(avisoDaqui)) {
+      ids = NOTIFS.filter(function (n) { return !n.lida && avisoDaqui(n); }).map(function (n) { return n.id; });
+      if (!ids.length) return;
+    }
     var todas = !ids;
     NOTIFS.forEach(function (n) {
       if (todas || ids.indexOf(n.id) >= 0) { if (!n.lida && !todas) NAO_LIDAS = Math.max(0, NAO_LIDAS - 1); n.lida = true; }
