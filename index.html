@@ -1111,11 +1111,38 @@ nav.abas button.on::before{background:var(--az-claro)}
     delete FR[id];
   }
 
+  /* 087 (PAU-59, piloto): reabrir o Elevadores sem carregar a tela de novo, só os dados.
+     Versão do app no versoes.json, sem cache; null se não responder em 2,5 s. */
+  function lerVersaoApp_(id) {
+    return new Promise(function (resolve) {
+      setTimeout(function () { resolve(null); }, 2500);
+      fetch('versoes.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { resolve(j && j[id] ? String(j[id]) : null); })
+        .catch(function () { resolve(null); });
+    });
+  }
+  function podeAtualizar_(s, o) {
+    var w = janelaDo(o);
+    try { return !!(s.id === 'elevadores' && o && o.url && !o.pendente && o.versao && w && typeof w.engelixAtualizar === 'function'); } catch (e) { return false; }
+  }
+  /* resolve só se a versão é a mesma e o app trouxe os dados novos em até 15 s */
+  function atualizarQuadro_(s, o) {
+    return new Promise(function (resolve, reject) {
+      var limite = setTimeout(reject, 15000);
+      Promise.all([o.versao, lerVersaoApp_(s.id)]).then(function (v) {
+        if (!v[0] || v[0] !== v[1] || FR[s.id] !== o) throw new Error('recarregar');
+        return janelaDo(o).engelixAtualizar();
+      }).then(function () { clearTimeout(limite); resolve(); }, function (e) { clearTimeout(limite); reject(e); });
+    });
+  }
+
   function prepararFrame(s) {
     var o = FR[s.id];
     if (frameValido(o) || (o && o.url && protegido(o))) return Promise.resolve(o);
     if (o && o.pendente) return o.pendente;
     if (!o) o = criarFrame(s);
+    if (s.id === 'elevadores') o.versao = lerVersaoApp_(s.id); /* 087: versão de quando o quadro foi aberto */
     o.pendente = (s.id === 'conferencias' ? telaConferencias_() : s.id === 'cartaoponto' ? Promise.resolve({ url: 'cartaoponto/' }) : s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' + (s.__tela ? '?tela=' + s.__tela : '') }) : obterChave(s.id).then(telaNoGithub_(s.id))).then(function (d) {
       o.url = d.url;
       o.t = Date.now();
@@ -1254,8 +1281,22 @@ nav.abas button.on::before{background:var(--az-claro)}
     var o = FR[s.id];
     /* 068, tempo real: reabrir carrega de novo do servidor. Só fica a tela que tem algo digitado e não salvo. */
     if (o && o.url && protegido(o)) { tirarFolhaApp(); mostrarFrame(o); return; }
-    descartarFrame(s.id);
     porFolhaApp(s);
+    /* 087: o quadro fica escondido atrás da folha até os dados novos chegarem; se falhar, carrega do zero */
+    if (podeAtualizar_(s, o)) {
+      var vez = o.vez = (o.vez || 0) + 1, atual = function () { return sisAberto && sisAtual === s && FR[s.id] === o && o.vez === vez; };
+      atualizarQuadro_(s, o).then(function () {
+        if (atual()) { tirarFolhaApp(); mostrarFrame(o); }
+      }, function () {
+        if (atual()) carregarQuadro_(s);
+      });
+      return;
+    }
+    carregarQuadro_(s);
+  }
+
+  function carregarQuadro_(s) {
+    descartarFrame(s.id);
     var pedido = prepararFrame(s), meu = FR[s.id]; /* resposta de um pedido já descartado é ignorada */
     pedido.then(function (o2) {
       if (sisAberto && sisAtual === s && FR[s.id] === o2) { tirarFolhaApp(); mostrarFrame(o2); }
