@@ -828,7 +828,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   var fObra = [], fDisc = [], fSit = [];   // multisseleção: listas vazias = todas
   var carregandoTarefas = false;
 
-  var NOTIFS = [], NAO_LIDAS = 0, notifTimer = 0;
+  var NOTIFS = [], NAO_LIDAS = 0, NAO_EMP = null, notifTimer = 0; /* PAU-56: NAO_EMP = não lidos de cada empresa */
 
   var FILTROS = [['todas', 'Todas'], ['resp', 'Responsável'], ['apoio', 'Apoio']];
   var filtro = 'todas';
@@ -1422,7 +1422,9 @@ nav.abas button.on::before{background:var(--az-claro)}
   function avisoDaqui(n) { return SECOES.length < 2 || !n.empresa || n.empresa === empresaSel; }
   function desenharNotifs() {
     var visiveis = NOTIFS.filter(avisoDaqui);
-    var naoLidas = Math.max(0, NAO_LIDAS - NOTIFS.filter(function (n) { return !n.lida && !avisoDaqui(n); }).length);
+    if (SECOES.length > 1) visiveis = visiveis.slice(0, 60);
+    var naoLidas = SECOES.length < 2 ? NAO_LIDAS : NAO_EMP ? (NAO_EMP[empresaSel] || 0)
+      : Math.max(0, NAO_LIDAS - NOTIFS.filter(function (n) { return !n.lida && !avisoDaqui(n); }).length);
     ['lista-notif-pc', 'lista-notif-cel'].forEach(function (id) {
       var box = $(id);
       box.innerHTML = '';
@@ -1513,7 +1515,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function carregarNotifs() {
     if (!TOKEN || EH_CLIENTE) return;
     api({ acao: 'notificacoes', token: TOKEN }).then(function (d) {
-      NOTIFS = d.itens || []; NAO_LIDAS = d.naoLidas || 0; desenharNotifs();
+      NOTIFS = d.itens || []; NAO_LIDAS = d.naoLidas || 0; NAO_EMP = d.naoLidasEmpresa || null; desenharNotifs();
     }).catch(function (e) { if (e && e.message === 'SESSAO_INVALIDA') tratarErro(e); });
   }
   function marcarLidas(ids) {
@@ -1524,9 +1526,13 @@ nav.abas button.on::before{background:var(--az-claro)}
     }
     var todas = !ids;
     NOTIFS.forEach(function (n) {
-      if (todas || ids.indexOf(n.id) >= 0) { if (!n.lida && !todas) NAO_LIDAS = Math.max(0, NAO_LIDAS - 1); n.lida = true; }
+      if (todas || ids.indexOf(n.id) >= 0) { if (!n.lida && !todas) {
+          NAO_LIDAS = Math.max(0, NAO_LIDAS - 1);
+          if (NAO_EMP) (n.empresa ? [n.empresa] : ['engenharia', 'limpeza']).forEach(function (e) { NAO_EMP[e] = Math.max(0, (NAO_EMP[e] || 0) - 1); });
+        }
+        n.lida = true; }
     });
-    if (todas) NAO_LIDAS = 0;
+    if (todas) { NAO_LIDAS = 0; NAO_EMP = null; }
     desenharNotifs();
     api({ acao: 'marcarLidas', token: TOKEN, ids: ids || [], todas: todas }).catch(function () {});
   }
@@ -2687,7 +2693,7 @@ nav.abas button.on::before{background:var(--az-claro)}
             bts.forEach(function (x) { x.disabled = false; });
             if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return; }
             var m = e && e.message ? e.message : 'Tente de novo.';
-            if (/célula|validação de dados/i.test(m)) m = 'A planilha não aceitou a gravação. Avise o Paulo.';
+            if (/célula|validação de dados/i.test(m)) m = 'A planilha não aceitou a gravação. Avise o administrador do sistema.';
             falhou('Não gravou. ' + m);
           });
       }
@@ -3844,7 +3850,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     apagar(CHAVE_RESUMO); RESUMO = null; ultimoResumo = 0; ABERTAS = {}; EH_CLIENTE = false;
     apagar(CHAVE_ABA);
     apagar(CHAVE_PUSH);
-    NOTIFS = []; NAO_LIDAS = 0; if (notifTimer) { clearInterval(notifTimer); notifTimer = 0; }
+    NOTIFS = []; NAO_LIDAS = 0; NAO_EMP = null; if (notifTimer) { clearInterval(notifTimer); notifTimer = 0; }
     document.body.className = document.body.className.replace(/\baba-\S+/g, '').trim();
     TAREFAS = []; TAREFAS_OK = false; fObra = []; fDisc = []; fSit = [];
     mostrarLogin(msg);
