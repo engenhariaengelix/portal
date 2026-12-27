@@ -572,9 +572,12 @@ nav.abas button.on::before{background:var(--az-claro)}
 .cab-acoes{margin-left:auto;display:flex;align-items:center;gap:8px}
 .cab-acoes button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:#fff;font-family:inherit;font-size:16px;text-decoration:underline}
 .cab-acoes button.pc,.cab-acoes button[hidden]{display:none}
-#tela-sistema.cab .sis-tit{display:flex;align-items:center;gap:12px;background:#fff;border-bottom:1px solid #cdd5e0;padding:0 8px;color:#1f3a5f;font-family:'Arial Narrow',Arial,sans-serif}
+#tela-sistema.cab .sis-tit{display:grid;grid-template-columns:80px minmax(0,1fr) 80px;align-items:center;column-gap:8px;background:#fff;border-bottom:1px solid #cdd5e0;padding:0 8px;color:#1f3a5f;font-family:'Arial Narrow',Arial,sans-serif}
 .sis-tit button{min-height:44px;background:none;border:0;color:#1f3a5f;font-family:inherit;font-size:16px;font-weight:700;white-space:nowrap}
-.sis-tit b{flex:1;min-width:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sis-tit b{grid-column:2;min-width:0;font-size:20px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+#cab-voltar{justify-self:start}
+#cab-info{grid-column:3;justify-self:end;width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#cab-info[hidden]{display:none}
 #tela-sistema.cab nav.sis-abas{display:flex}
 @media (min-width:900px){
   #tela-sistema.cab .sis-cab{min-height:76px;padding:0 32px;justify-content:space-between}
@@ -761,7 +764,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       <button type="button" id="cab-sair">sair</button>
     </div>
   </header>
-  <div class="sis-tit"><button type="button" id="cab-voltar">‹ Voltar</button><b id="cab-nome"></b></div>
+  <div class="sis-tit"><button type="button" id="cab-voltar">‹ Voltar</button><b id="cab-nome"></b><button type="button" id="cab-info" aria-label="Informações" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/></svg></button></div>
   <div class="sis-quadro" id="sis-quadro">
     <div class="sis-carregando"></div>
   </div>
@@ -1213,6 +1216,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function mostrarFrame(o) {
     Object.keys(FR).forEach(function (k) { FR[k].el.classList.remove('ativo'); });
     o.el.classList.add('ativo');
+    mostrarInfo_();
   }
 
   function limparFrames() {
@@ -1293,7 +1297,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function desenharCab_(s) {
     var sec = secaoAtual(), box = $('cab-troca');
     $('cab-nome').textContent = s.nome;
-    $('cab-emp').textContent = sec ? sec.nome : 'ENGELIX';
+    $('cab-emp').textContent = sec ? sec.nome.replace(/^ENGELIX\s+/i, '') : ''; /* 104: o logo já diz ENGELIX */
     box.innerHTML = '';
     box.style.visibility = SECOES.length < 2 ? 'hidden' : '';
     SECOES.forEach(function (x) {
@@ -1306,7 +1310,17 @@ nav.abas button.on::before{background:var(--az-claro)}
     });
     $('cab-inicio').hidden = $('cab-b-inicio').hidden = EH_CLIENTE;
     $('cab-b-email').hidden = $('b-email').hidden;
+    mostrarInfo_();
   }
+  /* 104: botão (i) só para o app aberto que avisou (o aviso fica guardado no quadro de cada app) */
+  function mostrarInfo_() {
+    var o = sisAtual && FR[sisAtual.id];
+    $('cab-info').hidden = !(o && o.info);
+  }
+  $('cab-info').addEventListener('click', function () {
+    var o = sisAtual && FR[sisAtual.id], w = janelaDo(o);
+    if (w && o.info) w.postMessage({ tipo: 'engelix-info-abrir' }, location.origin);
+  });
   function cabInicio_() { sairDoAppPara(function () { irPara('inicio'); }); }
   function cabMenu_(ev) {
     ev.stopPropagation();
@@ -1328,7 +1342,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     var s = sisAtual, o = s && FR[s.id];
     if (!o || !o.url) return;
     if (doApp(o, 'engelixInicio')) return;
-    var recarregar = function () { o.el.src = o.url; };
+    var recarregar = function () { o.info = false; mostrarInfo_(); o.el.src = o.url; };
     if (protegido(o)) avisarSujo(recarregar); else recarregar();
   }
   $('as-ficar').addEventListener('click', fecharAviso);
@@ -1354,6 +1368,11 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (ev.origin !== location.origin) return;
     if (ev.data && ev.data.tipo === 'engelix-pendente') {
       Object.keys(FR).forEach(function (k) { if (FR[k].el.contentWindow === ev.source) FR[k].sujo = ev.data.pendente === true; });
+      return;
+    }
+    if (ev.data && ev.data.tipo === 'engelix-info') {
+      Object.keys(FR).forEach(function (k) { if (FR[k].el.contentWindow === ev.source) FR[k].info = ev.data.disponivel === true; });
+      mostrarInfo_();
       return;
     }
     if (ev.data && ev.data.engelixCT === 'portal' && sisAberto) sairDoApp();
@@ -1390,6 +1409,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function carregarQuadro_(s) {
     descartarFrame(s.id);
     var pedido = prepararFrame(s), meu = FR[s.id]; /* resposta de um pedido já descartado é ignorada */
+    mostrarInfo_();
     pedido.then(function (o2) {
       if (sisAberto && sisAtual === s && FR[s.id] === o2) { tirarFolhaApp(); mostrarFrame(o2); }
     }).catch(function (e) {
