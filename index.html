@@ -1145,7 +1145,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   var avisoAcao = null;
   /* 097: apps com o cabeçalho do Portal (cab=a). Incluir um app só depois de o agente dele publicar. */
-  var CAB_APPS = { cargatermica: true, cartaoponto: true, conferencias: true };
+  var CAB_APPS = { cargatermica: true, cartaoponto: true, conferencias: true, rastreio: true };
   function comCab_(url) {
     var extra = (/[?&]app=1(&|$)/.test(url) ? '' : 'app=1&') + 'cab=a';
     return url + (url.indexOf('?') < 0 ? '?' : '&') + extra;
