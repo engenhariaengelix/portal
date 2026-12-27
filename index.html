@@ -565,14 +565,14 @@ nav.abas button.on::before{background:var(--az-claro)}
 /* ===== 097: cabeçalho do Portal dentro dos apps (cab=a) ===== */
 .sis-cab,.sis-tit,nav.sis-abas{display:none}
 #tela-sistema.cab .sis-topo,#tela-sistema.cab .sis-nome{display:none}
-#tela-sistema.cab .sis-cab{display:flex;align-items:center;gap:12px;background:#1f3a5f;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;font-family:'Arial Narrow',Arial,sans-serif}
+#tela-sistema.cab .sis-cab{display:flex;align-items:center;gap:12px;background:#1f3a5f;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;font-family:'Arial Narrow','Archivo Narrow',Arial,sans-serif}
 .sis-cab img{height:32px;width:auto;display:block}
 .cab-emp{flex:1;min-width:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cab-troca{display:none}
 .cab-acoes{margin-left:auto;display:flex;align-items:center;gap:8px}
 .cab-acoes button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:#fff;font-family:inherit;font-size:16px;text-decoration:underline}
 .cab-acoes button.pc,.cab-acoes button[hidden]{display:none}
-#tela-sistema.cab .sis-tit{display:grid;grid-template-columns:80px minmax(0,1fr) 80px;align-items:center;column-gap:8px;background:#fff;border-bottom:1px solid #cdd5e0;padding:0 8px;color:#1f3a5f;font-family:'Arial Narrow',Arial,sans-serif}
+#tela-sistema.cab .sis-tit{display:grid;grid-template-columns:80px minmax(0,1fr) 80px;align-items:center;column-gap:8px;background:#fff;border-bottom:1px solid #cdd5e0;padding:0 8px;color:#1f3a5f;font-family:'Arial Narrow','Archivo Narrow',Arial,sans-serif}
 .sis-tit button{min-height:44px;background:none;border:0;color:#1f3a5f;font-family:inherit;font-size:16px;font-weight:700;white-space:nowrap}
 .sis-tit b{grid-column:2;min-width:0;font-size:20px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 #cab-voltar{justify-self:start}
@@ -586,6 +586,20 @@ nav.abas button.on::before{background:var(--az-claro)}
   #tela-sistema.cab #cab-troca{display:flex;flex:0 0 320px;order:0;margin:0}
   .cab-acoes button.pc:not([hidden]){display:inline-flex}
   #tela-sistema.cab nav.sis-abas{display:none}
+}
+/* ===== 108: padrão visual (abaixo de 900 px) ===== */
+@media (max-width:899px){
+  #tela-sistema.cab .sis-cab{position:relative}
+  .sis-cab img{height:36px}
+  .cab-acoes{min-height:44px}
+  /* nome da empresa no centro da tela; a base do texto na base de "engelix" (87,5% do logo) */
+  .cab-emp{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 12px);height:36px;display:flex;align-items:baseline;line-height:1}
+  .cab-emp::before{content:"";display:inline-block;width:0;height:31.5px}
+  #tela-sistema.cab .sis-tit.longo{grid-template-columns:68px minmax(0,1fr) 68px}
+  .sis-tit.longo b{font-size:18px;white-space:nowrap}
+  #painel-inicio #lista-inicio .obra-bt{background:#1f3a5f;border-color:#1f3a5f;border-radius:16px;color:#fff}
+  #painel-inicio #lista-inicio .obra-bt .o span,#painel-inicio #lista-inicio .obra-bt .seta{color:#fff}
+  #painel-inicio #lista-inicio .obra-bt:active{background:#16304f}
 }
 </style>
 </head>
@@ -832,7 +846,7 @@ nav.abas button.on::before{background:var(--az-claro)}
 <div id="pto-janela" role="alert" hidden><div id="pto-janela-txt"></div><button type="button" id="pto-janela-fechar">Fechar</button></div>
 <div id="aviso" role="status" hidden></div>
 
-<script src="gas-shim.js?v=11"></script>
+<script src="gas-shim.js?v=12"></script>
 <script src="janela.js?v=1"></script>
 <script>
 (function () {
@@ -1267,7 +1281,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     tirarFolhaApp();
     var alvo = document.querySelector('.sis-carregando');
     if (!window.GAS || !GAS.folha || !alvo) return;
-    var NOMES = { controle: 'o Controle de Projetos', memoriais: 'os Memoriais', elevadores: 'o Elevadores', diario: 'o Diário de Bordo', rastreio: 'o Rastreio e Abastecimento', conferencias: 'as Conferências', cartaoponto: 'o Cartão ponto', cargatermica: 'a Carga Térmica' };
+    var NOMES = { controle: 'o Controle de Projetos', memoriais: 'os Memoriais', elevadores: 'o Tráfego de Elevadores', diario: 'o Diário de Bordo', rastreio: 'o Rastreio e Abastecimento', conferencias: 'as Conferências', cartaoponto: 'o Cartão ponto', cargatermica: 'a Carga Térmica' };
     var api = GAS.folha(NOMES[s.id] || s.nome), el = document.body.lastElementChild;
     el.style.position = 'absolute'; el.style.zIndex = '0';
     alvo.appendChild(el);
@@ -1297,6 +1311,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function desenharCab_(s) {
     var sec = secaoAtual(), box = $('cab-troca');
     $('cab-nome').textContent = s.nome;
+    $('cab-nome').parentNode.classList.toggle('longo', s.id === 'rastreio'); /* 108: uma linha só em 360 px */
     $('cab-emp').textContent = sec ? sec.nome.replace(/^ENGELIX\s+/i, '') : ''; /* 104: o logo já diz ENGELIX */
     box.innerHTML = '';
     box.style.visibility = SECOES.length < 2 ? 'hidden' : '';
@@ -1443,12 +1458,6 @@ nav.abas button.on::before{background:var(--az-claro)}
       var rot = document.createElement('span');
       rot.className = 'nm';
       rot.textContent = s.nome;
-      if (s.id === 'elevadores') { /* 068: nome próprio só no celular */
-        rot.textContent = '';
-        [['nm-pc', s.nome], ['nm-cel', 'Tráfego de elevadores']].forEach(function (x) {
-          var t = document.createElement('span'); t.className = x[0]; t.textContent = x[1]; rot.appendChild(t);
-        });
-      }
       b.appendChild(rot);
       var d = document.createElement('span');
       d.className = 'desc';
@@ -3904,6 +3913,9 @@ nav.abas button.on::before{background:var(--az-claro)}
   function mostrarApp(dados, manterAba) {
     var nome = dados.usuario.nome;
     SECOES = incluirConferencias_(dados.secoes || []);
+    SECOES.forEach(function (sec) { /* 108: um nome só para o Elevadores */
+      (sec.sistemas || []).forEach(function (s) { if (s.id === 'elevadores') s.nome = 'Tráfego de Elevadores'; });
+    });
     /* Cartão ponto abre dentro do portal, com a mesma barra. No iPhone/iPad continua em aba própria,
        para a impressão do PDF não sair com a tela do portal. */
     if (!/iPhone|iPad|iPod/.test(navigator.userAgent || '')) SECOES.forEach(function (sec) {
