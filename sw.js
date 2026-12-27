@@ -10,7 +10,8 @@ var ARQUIVOS = [
   './folha-branca.png',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './badge-96.png'
 ];
 
 self.addEventListener('install', function (e) {
@@ -54,7 +55,7 @@ self.addEventListener('push', function (e) {
   var titulo = d.titulo || n.title || 'ENGELIX';
   var corpo = d.texto || n.body || '';
   e.waitUntil(self.registration.showNotification(titulo, {
-    body: corpo, icon: 'icon-192.png', badge: 'icon-192.png', data: { link: d.link || './' }
+    body: corpo, icon: 'icon-192.png', badge: 'badge-96.png', data: { link: d.link || './' }
   }));
 });
 
