@@ -75,6 +75,13 @@ h3{font-size:16px;color:#1f3a5f;margin:6px 0}
  body.no-portal:not(.aberto) #voltar{visibility:hidden}
 }
 @media (min-width:900px){body.no-portal #voltar{visibility:hidden}}
+/* 097: dentro do Portal com o cabeçalho (cab=a) o título fica no Portal; no computador, uma rolagem só */
+body.cab-a>header{display:none}
+@media (min-width:900px){
+ body.cab-a #lista{max-height:none;overflow:visible}
+ body.cab-a .rolagem{max-height:none;overflow:visible}
+ body.cab-a th,body.cab-a td:not(.n){white-space:normal}
+}
 @media print{
  @page{size:A4 landscape;margin:10mm}
  body{background:#fff}
@@ -110,6 +117,7 @@ var API = {
 var RODAPE = 'Rua Crispim Mira, 184 – Sala 501<br>Golden Office Exclusive<br>Centro – CEP 88020-540 - Florianópolis – SC<br>engelix@engelix.com.br<br>Fone (048) 3304 2700';
 var $ = function (id) { return document.getElementById(id); };
 if (window.parent !== window) { document.body.classList.add('no-portal'); $('voltar').innerHTML = '&#8249; Relatórios'; }
+if (window.parent !== window && /[?&]cab=a(&|$)/.test(location.search)) document.body.classList.add('cab-a');
 
 /* ---------- servidor (somente leitura nos dois apps) ---------- */
 function chamar(app, fn, args) {
