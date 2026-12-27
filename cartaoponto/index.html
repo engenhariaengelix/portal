@@ -309,7 +309,7 @@ function mesBr(m) { return MESES[+m.slice(5, 7) - 1] + ' de ' + m.slice(0, 4); }
 function importar(rot, id) { return '<input type="file" id="' + id + '" accept="application/pdf" hidden><button type="button" class="bt cheio" data-imp="' + id + '">' + rot + '</button>'; }
 
 function tela1() {
-  var h = '<h1>1. Conferência</h1><p class="nota">O app só identifica e informa. Cruza o ponto (Secullum) com o Diário de Bordo e o rastreador. Nada é corrigido aqui: digite os ajustes e envie o relatório ao Adriano na aba 2. O PDF corrigido por ele entra na aba 3.</p>';
+  var h = '<h1>1. Conferência</h1><p class="nota">O app só identifica e informa. Cruza o ponto (Secullum) com o Diário de Bordo e o rastreador. Nada é corrigido aqui: digite os ajustes e envie o relatório ao responsável pelo ponto na aba 2. O PDF corrigido entra na aba 3.</p>';
   h += '<div class="linha">' + importar('Importar PDF do Secullum', 'arq1') + (S.pdfNome ? '<span class="nota">PDF em uso: ' + esc(S.pdfNome) + ' · ' + esc(mesBr(S.mes)) + '</span>' : '') + '</div>';
   if (S.erro) h += '<div class="aviso">' + esc(S.erro) + '</div>';
   if (!S.sec) return h + '<p class="nota">Importe o PDF do cartão ponto do mês para começar.</p>';
@@ -371,7 +371,7 @@ function tela2() {
   var l = pendentes();
   var h = '<h1>2. Relatório de ajuste</h1><p class="nota">Só os dias em que o ajuste é diferente do Secullum. O PDF vai com o papel timbrado da ENGELIX.</p>';
   if (!S.sec) return h + '<p class="nota">Importe o PDF na aba 1 para começar.</p>';
-  h += '<div class="linha"><button type="button" class="bt cheio" id="gerarpdf"' + (l.length ? '' : ' disabled') + '>Gerar PDF para o Adriano</button><span class="nota">' + (l.length ? l.length + ' dia(s) com ajuste' : 'Nenhum ajuste digitado ainda.') + '</span></div>';
+  h += '<div class="linha"><button type="button" class="bt cheio" id="gerarpdf"' + (l.length ? '' : ' disabled') + '>Gerar PDF de ajustes</button><span class="nota">' + (l.length ? l.length + ' dia(s) com ajuste' : 'Nenhum ajuste digitado ainda.') + '</span></div>';
   if (!l.length) return h;
   if (CEL.matches) return h + l.map(function (x) {
     var a = ajDe(x.fu.nome, x.d, x.dia), c = calc(x.d, a), s = x.dia.p;
@@ -393,9 +393,9 @@ function tela2() {
 }
 
 function tela3() {
-  var h = '<h1>3. Reenvio</h1><p class="nota">Importe o PDF corrigido pelo Adriano. O app lê os horários, recalcula tudo e compara com os ajustes pedidos.</p>';
+  var h = '<h1>3. Reenvio</h1><p class="nota">Importe o PDF corrigido. O app lê os horários, recalcula tudo e compara com os ajustes pedidos.</p>';
   if (!S.sec) return h + '<p class="nota">Importe o PDF na aba 1 para começar.</p>';
-  h += '<div class="linha">' + importar('Importar PDF corrigido pelo Adriano', 'arq3') + (S.reenvio ? '<span class="nota">PDF corrigido: ' + esc(S.reenvio.nome) + '</span>' : '') + '</div>';
+  h += '<div class="linha">' + importar('Importar PDF corrigido', 'arq3') + (S.reenvio ? '<span class="nota">PDF corrigido: ' + esc(S.reenvio.nome) + '</span>' : '') + '</div>';
   if (S.erro) h += '<div class="aviso">' + esc(S.erro) + '</div>';
   var l = pendentes();
   var corr = 0, dif = 0, linhas = '', ult = '', cartoes = '';
