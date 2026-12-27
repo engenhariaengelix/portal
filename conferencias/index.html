@@ -23,11 +23,11 @@ header b{flex:1;font-size:16px}
 #corpo{display:flex;gap:14px;padding:12px;align-items:flex-start}
 #lista{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
 #rel{flex:1;min-width:0}
-.grupo{background:#fff;border:1px solid #c4ccd6;border-radius:8px;overflow:hidden}
-.grupo h2{margin:0;padding:10px 12px;font-size:16px;color:#1f3a5f;text-transform:uppercase}
-.item{display:flex;width:100%;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-top:1px solid #e3e7ec;background:#fff;text-align:left;color:#17202b}
+.grupo{display:flex;flex-direction:column;gap:8px}
+.grupo h2{margin:0;padding:4px 0 0;font-size:16px;color:#1f3a5f;text-transform:uppercase}
+.item{display:flex;width:100%;flex-shrink:0;align-items:center;gap:8px;min-height:52px;padding:6px 14px;border:2px solid #1f3a5f;border-radius:16px;background:#1f3a5f;text-align:left;color:#fff}
 .item span:first-child{flex:1}
-.item.on{background:#1f3a5f;color:#fff}
+.item.on{background:#fff;color:#1f3a5f}
 .filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .filtros label,.multi summary{font-size:16px}
 .filtros label{display:flex;flex-direction:column;gap:3px;color:#55636f;font-size:14px;min-width:0}
@@ -67,7 +67,7 @@ h3{font-size:16px;color:#1f3a5f;margin:6px 0}
  .filtros{grid-template-columns:repeat(4,minmax(0,1fr))}
  #lista{flex:0 0 280px;max-height:calc(100vh - 80px);overflow:auto}
  #lista .grupo{flex-shrink:0}
- #lista .item{min-height:34px}
+ #lista .item{min-height:44px}
 }
 @media (max-width:899px){
  body.aberto #lista{display:none}
@@ -99,13 +99,14 @@ body.cab-a>header{display:none}
 .eng-carga{text-align:center}
 .eng-carga::before{content:"";display:block;width:min(280px,80%);height:8px;margin:0 auto 8px;border-radius:8px;background:linear-gradient(#1f3a5f,#1f3a5f) 0 0/8% 100% no-repeat #e3e8ef;animation:engcarga 9s cubic-bezier(.15,.7,.3,1) forwards}
 @keyframes engcarga{to{background-size:90% 100%}}
+@media screen{body,button,input,select,textarea,h1,h2,h3,h4,h5,h6{font-family:'Arial Narrow','Archivo Narrow',Arial,sans-serif!important}}
 </style>
 </head>
 <body>
 <header><button id="voltar" type="button">&#8592; Voltar</button><b id="titulo">Conferências e relatórios</b><button id="casa" type="button" aria-label="Voltar ao portal">&#8962;</button></header>
 <div id="corpo"><nav id="lista"></nav><main id="rel"><p class="nota">Escolha um relatório na lista.</p></main></div>
 <div id="folha"></div>
-<script src="../gas-shim.js?v=11"></script>
+<script src="../gas-shim.js?v=12"></script>
 <script>
 (function () {
 'use strict';
