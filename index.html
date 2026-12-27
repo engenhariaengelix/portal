@@ -562,6 +562,28 @@ nav.abas button.on::before{background:var(--az-claro)}
 .eng-carga{text-align:center}
 .eng-carga::before{content:"";display:block;width:min(280px,80%);height:8px;margin:0 auto 8px;border-radius:8px;background:linear-gradient(#1f3a5f,#1f3a5f) 0 0/8% 100% no-repeat #e3e8ef;animation:engcarga 9s cubic-bezier(.15,.7,.3,1) forwards}
 @keyframes engcarga{to{background-size:90% 100%}}
+/* ===== 097: cabeçalho do Portal dentro dos apps (cab=a) ===== */
+.sis-cab,.sis-tit,nav.sis-abas{display:none}
+#tela-sistema.cab .sis-topo,#tela-sistema.cab .sis-nome{display:none}
+#tela-sistema.cab .sis-cab{display:flex;align-items:center;gap:12px;background:#1f3a5f;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;font-family:'Arial Narrow',Arial,sans-serif}
+.sis-cab img{height:32px;width:auto;display:block}
+.cab-emp{flex:1;min-width:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cab-troca{display:none}
+.cab-acoes{margin-left:auto;display:flex;align-items:center;gap:8px}
+.cab-acoes button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:#fff;font-family:inherit;font-size:16px;text-decoration:underline}
+.cab-acoes button.pc,.cab-acoes button[hidden]{display:none}
+#tela-sistema.cab .sis-tit{display:flex;align-items:center;gap:12px;background:#fff;border-bottom:1px solid #cdd5e0;padding:0 8px;color:#1f3a5f;font-family:'Arial Narrow',Arial,sans-serif}
+.sis-tit button{min-height:44px;background:none;border:0;color:#1f3a5f;font-family:inherit;font-size:16px;font-weight:700;white-space:nowrap}
+.sis-tit b{flex:1;min-width:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tela-sistema.cab nav.sis-abas{display:flex}
+@media (min-width:900px){
+  #tela-sistema.cab .sis-cab{min-height:76px;padding:0 32px;justify-content:space-between}
+  .sis-cab img{height:42px}
+  .cab-emp{display:none}
+  #tela-sistema.cab #cab-troca{display:flex;flex:0 0 320px;order:0;margin:0}
+  .cab-acoes button.pc:not([hidden]){display:inline-flex}
+  #tela-sistema.cab nav.sis-abas{display:none}
+}
 </style>
 </head>
 <body>
@@ -729,9 +751,25 @@ nav.abas button.on::before{background:var(--az-claro)}
     <button type="button" class="sis-bt sis-d" id="sis-portal">Portal</button>
   </div>
   <div class="sis-nome" id="sis-nome"></div>
+  <header class="sis-cab">
+    <img src="logo-branco.png" alt="ENGELIX">
+    <span class="cab-emp" id="cab-emp"></span>
+    <div class="troca" id="cab-troca"></div>
+    <div class="cab-acoes">
+      <button type="button" class="pc" id="cab-menu">☰ menu</button>
+      <button type="button" class="pc" id="cab-inicio" aria-label="Início"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></button>
+      <button type="button" id="cab-sair">sair</button>
+    </div>
+  </header>
+  <div class="sis-tit"><button type="button" id="cab-voltar">‹ Voltar</button><b id="cab-nome"></b></div>
   <div class="sis-quadro" id="sis-quadro">
     <div class="sis-carregando"></div>
   </div>
+  <nav class="abas sis-abas">
+    <button type="button" id="cab-b-menu" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu</button>
+    <button type="button" id="cab-b-inicio"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>Início</button>
+    <button type="button" id="cab-b-email"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>E-mail</button>
+  </nav>
 </div>
   
 <div id="folha-senha" hidden>
@@ -1019,6 +1057,8 @@ nav.abas button.on::before{background:var(--az-claro)}
     f.setAttribute('allow', 'clipboard-write');
     $('sis-quadro').appendChild(f);
     FR[s.id] = { el: f, t: 0, url: '', pendente: null };
+    var novo = FR[s.id];
+    f.addEventListener('load', function () { delete novo.sujo; });
     return FR[s.id];
   }
 
@@ -1092,10 +1132,11 @@ nav.abas button.on::before{background:var(--az-claro)}
     var w = janelaDo(o);
     try { return (w && typeof w[nome] === 'function') ? { v: w[nome]() } : null; } catch (e) { return null; }
   }
-  function naoSalvo(o) { var r = doApp(o, 'engelixNaoSalvo'); return !!(r && r.v); }
+  /* 097: o.sujo vem do aviso do app (postMessage engelix-pendente) */
+  function naoSalvo(o) { var r = doApp(o, 'engelixNaoSalvo'); return !!(o && o.sujo) || !!(r && r.v); }
   /* protegido: tem alteração não salva, ou texto digitado num app que ainda não informa isso */
   function protegido(o) {
-    if (doApp(o, 'engelixNaoSalvo')) return naoSalvo(o);
+    if ((o && typeof o.sujo === 'boolean') || doApp(o, 'engelixNaoSalvo')) return naoSalvo(o);
     var r = doApp(o, 'engelixDigitou'); return !!(r && r.v);
   }
   /* MOD-25: janela de confirmação do próprio app (janela.js; exclusão com botão vermelho). */
@@ -1103,7 +1144,20 @@ nav.abas button.on::before{background:var(--az-claro)}
     return janela({ titulo: titulo, texto: texto, sim: opc && opc.sim, excluir: !!(opc && opc.excluir) });
   }
   var avisoAcao = null;
-  function avisarSujo(sair) { avisoAcao = sair; $('aviso-sujo').hidden = false; $('as-ficar').focus(); }
+  /* 097: apps com o cabeçalho do Portal (cab=a). Incluir um app só depois de o agente dele publicar. */
+  var CAB_APPS = { cargatermica: true, cartaoponto: true, conferencias: true };
+  function comCab_(url) {
+    var extra = (/[?&]app=1(&|$)/.test(url) ? '' : 'app=1&') + 'cab=a';
+    return url + (url.indexOf('?') < 0 ? '?' : '&') + extra;
+  }
+  function avisarSujo(sair) {
+    if (sisAtual && CAB_APPS[sisAtual.id]) {
+      janela({ titulo: 'Há dados não salvos.', texto: 'Se sair agora, eles serão perdidos.', sim: 'Sair sem salvar', nao: 'Continuar aqui' })
+        .then(function (ok) { if (ok) sair(); });
+      return;
+    }
+    avisoAcao = sair; $('aviso-sujo').hidden = false; $('as-ficar').focus();
+  }
   function fecharAviso() { avisoAcao = null; $('aviso-sujo').hidden = true; }
   function descartarFrame(id) {
     var o = FR[id]; if (!o) return;
@@ -1144,10 +1198,10 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (!o) o = criarFrame(s);
     if (s.id === 'elevadores') o.versao = lerVersaoApp_(s.id); /* 087: versão de quando o quadro foi aberto */
     o.pendente = (s.id === 'conferencias' ? telaConferencias_() : s.id === 'cartaoponto' ? Promise.resolve({ url: 'cartaoponto/' }) : s.id === 'cargatermica' ? Promise.resolve({ url: 'ct.html' + (s.__tela ? '?tela=' + s.__tela : '') }) : obterChave(s.id).then(telaNoGithub_(s.id))).then(function (d) {
-      o.url = d.url;
+      o.url = CAB_APPS[s.id] ? comCab_(d.url) : d.url;
       o.t = Date.now();
       o.pendente = null;
-      o.el.src = d.url;
+      o.el.src = o.url;
       return o;
     }).catch(function (e) {
       o.pendente = null;
@@ -1195,6 +1249,8 @@ nav.abas button.on::before{background:var(--az-claro)}
   function abrirNoApp(s) {
     sisAtual = s;
     $('sis-nome').textContent = s.nome;
+    $('tela-sistema').classList.toggle('cab', !!CAB_APPS[s.id]);
+    if (CAB_APPS[s.id]) desenharCab_(s);
     Object.keys(FR).forEach(function (k) { FR[k].el.classList.remove('ativo'); });
     $('tela-sistema').classList.remove('fora');
     sisAberto = true;
@@ -1225,12 +1281,44 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
 
   /* sair do app para o menu do portal (botão Portal, Voltar e o voltar do aparelho) */
-  function sairDoApp() {
+  function sairDoApp() { sairDoAppPara(); }
+  function sairDoAppPara(depois) {
     if (!sisAberto) return;
     var s = sisAtual, o = s && FR[s.id];
-    if (!naoSalvo(o)) { fecharSistema(false); return; }
-    avisarSujo(function () { fecharSistema(false); descartarFrame(s.id); });
+    function ir() { fecharSistema(false); if (depois) depois(); }
+    if (!naoSalvo(o)) { ir(); return; }
+    avisarSujo(function () { ir(); descartarFrame(s.id); });
   }
+  /* 097: cabeçalho e barra de baixo dentro do app (sem pedido ao servidor) */
+  function desenharCab_(s) {
+    var sec = secaoAtual(), box = $('cab-troca');
+    $('cab-nome').textContent = s.nome;
+    $('cab-emp').textContent = sec ? sec.nome : 'ENGELIX';
+    box.innerHTML = '';
+    box.style.visibility = SECOES.length < 2 ? 'hidden' : '';
+    SECOES.forEach(function (x) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = x.nome.replace(/^ENGELIX\s+/i, '');
+      b.className = x.id === empresaSel ? 'on' : '';
+      b.addEventListener('click', function () { if (x.id !== empresaSel) sairDoAppPara(function () { escolherEmpresa(x.id); }); });
+      box.appendChild(b);
+    });
+    $('cab-inicio').hidden = $('cab-b-inicio').hidden = EH_CLIENTE;
+    $('cab-b-email').hidden = $('b-email').hidden;
+  }
+  function cabInicio_() { sairDoAppPara(function () { irPara('inicio'); }); }
+  function cabMenu_(ev) {
+    ev.stopPropagation();
+    sairDoAppPara(function () { setTimeout(function () { marcarMenu(); $('menu-app').hidden = false; }, 50); });
+  }
+  $('cab-voltar').addEventListener('click', voltarNoApp);
+  $('cab-inicio').addEventListener('click', cabInicio_);
+  $('cab-b-inicio').addEventListener('click', cabInicio_);
+  $('cab-menu').addEventListener('click', cabMenu_);
+  $('cab-b-menu').addEventListener('click', cabMenu_);
+  $('cab-b-email').addEventListener('click', function () { abrirEmail(); });
+  $('cab-sair').addEventListener('click', function () { sairDoAppPara(sair); });
   function voltarNoApp() {
     var o = sisAtual && FR[sisAtual.id];
     var r = doApp(o, 'engelixVoltar');
@@ -1247,7 +1335,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   $('as-sair').addEventListener('click', function () { var f = avisoAcao; fecharAviso(); if (f) f(); });
   window.addEventListener('popstate', function () {
     if (!sisAberto) return;
-    if (sisAtual && naoSalvo(FR[sisAtual.id])) {
+    if (sisAtual && naoSalvo(FR[sisAtual.id])) { /* 097: inclui o aviso do app */
       try { history.pushState({ sis: 1 }, ''); } catch (e) {}
       sairDoApp();
       return;
@@ -1264,6 +1352,10 @@ nav.abas button.on::before{background:var(--az-claro)}
   });
   window.addEventListener('message', function (ev) {
     if (ev.origin !== location.origin) return;
+    if (ev.data && ev.data.tipo === 'engelix-pendente') {
+      Object.keys(FR).forEach(function (k) { if (FR[k].el.contentWindow === ev.source) FR[k].sujo = ev.data.pendente === true; });
+      return;
+    }
     if (ev.data && ev.data.engelixCT === 'portal' && sisAberto) sairDoApp();
   });
   $('sis-voltar').addEventListener('click', voltarNoApp);
@@ -1350,6 +1442,16 @@ nav.abas button.on::before{background:var(--az-claro)}
     agendarChaves();
   }
 
+  function escolherEmpresa(id) {
+    empresaSel = id;
+    try { localStorage.setItem(CHAVE_EMP, id); } catch (e) {}
+    montarTroca();
+    montarGrade();
+    desenharTarefas();
+    montarMenu();
+    desenharNotifs();
+    irPara(ABA_ATUAL === 'admin' || ABA_ATUAL === 'assoc' ? ABA_ATUAL : 'inicio');
+  }
   function montarTroca() {
     var box = $('troca');
     box.innerHTML = '';
@@ -1360,16 +1462,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       b.type = 'button';
       b.textContent = s.nome.replace(/^ENGELIX\s+/i, '');
       b.className = s.id === empresaSel ? 'on' : '';
-      b.addEventListener('click', function () {
-        empresaSel = s.id;
-        try { localStorage.setItem(CHAVE_EMP, s.id); } catch (e) {}
-        montarTroca();
-        montarGrade();
-        desenharTarefas();
-        montarMenu();
-        desenharNotifs();
-        irPara(ABA_ATUAL === 'admin' || ABA_ATUAL === 'assoc' ? ABA_ATUAL : 'inicio');
-      });
+      b.addEventListener('click', function () { escolherEmpresa(s.id); });
       box.appendChild(b);
     });
   }
