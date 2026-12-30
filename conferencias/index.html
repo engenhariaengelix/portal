@@ -636,21 +636,12 @@ var hoje = new Date();
 var P = { ini: iso(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), fim: iso(hoje) };
 var atual = '', dados = null, sel = {}, modelo = null, pedido = 0;
 
-/* ---------- Faturamento (só pleno; o servidor recusa os demais) ---------- */
-var PLENO = false;
+/* ---------- Faturamento (pedido 121: cartões para todos; o servidor só entrega os dados a pleno, ao tocar) ---------- */
 var FAT = window.Faturamento({ $: $, esc: esc, unicos: unicos, zip: zip, pronto: pronto,
   diario: function (fn, args) { try { return diario(fn, args); } catch (e) { return Promise.reject(e); } },
   entrar: function () { atual = ''; pedido++; document.body.classList.add('aberto'); lista(); } });
-function liberarFaturamento() { if (PLENO) return; PLENO = true; lista(); }
-pronto.then(function () {
-  if (!SES.diario) return;
-  if (SES.perfil) { if (String(SES.perfil).toLowerCase() === 'pleno') liberarFaturamento(); return; }
-  /* sem o perfil na sessão: pergunta ao servidor; só quem é pleno consegue ler */
-  var d = new Date();
-  diario('fatLerMes', [d.getFullYear(), d.getMonth() + 1]).then(liberarFaturamento, function () {});
-});
 function lista() {
-  $('lista').innerHTML = (PLENO ? FAT.menu() : '') + GRUPOS.map(function (g) {
+  $('lista').innerHTML = FAT.menu() + GRUPOS.map(function (g) {
     return '<section class="grupo"><h2>' + g[0] + '</h2>' + g[1].map(function (id) {
       return '<button type="button" class="item' + (atual === id ? ' on' : '') + '" data-rel="' + id + '"><span>' + REL[id].t + '</span><span aria-hidden="true">&#8250;</span></button>';
     }).join('') + '</section>';
