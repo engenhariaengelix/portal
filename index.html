@@ -400,6 +400,13 @@ nav.abas button.on::before{background:var(--az-claro)}
 .ni{border-top:0;background:var(--papel);border-radius:12px;padding:12px 14px;margin-top:8px}
 .ni div span:first-child{font-size:16px;font-weight:700}
 .ni div span:last-child{font-size:14px}
+/* 122: lida x não lida (lista do computador e do celular) */
+.ni.nova{background:#e3edfb;border-left:5px solid #1f5fbf}
+.ni.nova i{background:#1f5fbf}
+.ni.nova div span:first-child{font-weight:700}
+.ni.lida{background:#fff;border:1px solid #e1e6ec}
+.ni.lida div span:first-child{font-weight:400;color:#4f5d6b}
+.ni-nova{font-style:normal;font-size:12px;font-weight:bold;color:#fff;background:#1f5fbf;border-radius:8px;padding:1px 7px;margin-right:6px;white-space:nowrap}
 .nlink{font-size:16px;font-weight:700;color:var(--az)}
 
 /* login */
@@ -520,6 +527,10 @@ nav.abas button.on::before{background:var(--az-claro)}
 #salvar-tarefa{background:#1f3a5f;color:#fff;border:2px solid #1f3a5f}
 #salvar-tarefa[hidden]{display:none}
 #salvar-tarefa:disabled{opacity:.4}
+.det-salvar{display:flex;align-items:center;gap:12px}
+.det-salvar:has(#salvar-tarefa[hidden]){display:none}
+#det-salvo{flex:none;color:#1b6e3c;font-weight:bold;font-size:18px;white-space:nowrap}
+#det-salvo:empty{display:none}
 
 /* Ambientes novos: lista compacta, um ambiente por bloco */
 .det.amb{border-top:1px solid #e1e6ec;margin-top:0;padding:10px 0;gap:6px}
@@ -829,7 +840,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     <div id="det-campos"></div>
     <div class="det-rodape">
       <div class="cad-erro" id="det-aviso" role="status"></div>
-      <button class="sair" id="salvar-tarefa" type="button" hidden>Salvar</button>
+      <div class="det-salvar"><span id="det-salvo" role="status"></span><button class="sair" id="salvar-tarefa" type="button" hidden>Salvar</button></div>
       <button class="sair" id="fechar-tarefa" type="button">Fechar</button>
     </div>
   </div>
@@ -1553,16 +1564,20 @@ nav.abas button.on::before{background:var(--az-claro)}
       if (!visiveis.length) { box.innerHTML = '<div class="vazio">Nenhum aviso no momento</div>'; return; }
       visiveis.forEach(function (n) {
         var d = document.createElement('div');
-        d.className = 'ni';
+        d.className = 'ni ' + (n.lida ? 'lida' : 'nova');
         d.style.cursor = (n.lida && !n.sistema) ? 'default' : 'pointer';
         var p = document.createElement('i');
         if (n.lida) p.style.visibility = 'hidden';
         var t = document.createElement('div');
-        var a = document.createElement('span'); a.textContent = n.titulo; if (!n.lida) a.style.fontWeight = 'bold';
+        var a = document.createElement('span'); a.textContent = n.titulo;
         if (n.etiqueta) {   /* etiqueta da empresa (ex.: Limpeza Urbana) */
           var et = document.createElement('em'); et.textContent = n.etiqueta;
           et.style.cssText = 'font-style:normal;font-size:12px;font-weight:bold;color:#1f3a5f;background:#dde3ea;border-radius:8px;padding:1px 7px;margin-right:6px;white-space:nowrap';
           a.insertBefore(et, a.firstChild);
+        }
+        if (!n.lida) {
+          var nv = document.createElement('em'); nv.className = 'ni-nova'; nv.textContent = 'Nova';
+          a.insertBefore(nv, a.firstChild);
         }
         var c = document.createElement('span'); c.textContent = n.texto; c.style.cssText = 'font-size:14px;color:#333';
         var b = document.createElement('span'); b.textContent = (n.autor ? 'por ' + n.autor + ' · ' : '') + quandoTxt(n.quando);
@@ -1704,11 +1719,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function abrirObra(o) {
     fObra = [o]; fDisc = []; fSit = [];
     desenharTarefas();
-    if (window.matchMedia('(min-width:900px)').matches) {
-      $('painel-tarefas').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      irPara('tarefas');
-    }
+    irPara('tarefas');
   }
 
   /* Início: somente as obras (caixas) */
@@ -3204,7 +3215,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function detMudar(k, v, original) {
     if (v === original) delete PEND[k]; else PEND[k] = v;
-    DET_SAIR = false; $('det-aviso').textContent = '';
+    DET_SAIR = false; $('det-aviso').textContent = ''; $('det-salvo').textContent = '';
     detBotoes();
   }
   function detRevTexto() {
@@ -3226,7 +3237,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       $('det-aviso').textContent = 'Há alterações não salvas. Toque em Salvar ou em Sair sem salvar.';
       return;
     }
-    PEND = {}; DET_SAIR = false;
+    PEND = {}; DET_SAIR = false; $('det-salvo').textContent = '';
     $('folha-tarefa').hidden = true;
   }
   function detGravar() {
@@ -3238,7 +3249,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       /* Pedido 048: manda o número final e o anterior (um envio só; repetir não soma de novo). */
       fila.push({ chave: 'revisao', campo: 'Revisao', extra: { valor: detRevTexto(), anterior: x.revisao || '', delta: PEND.revisao > 0 ? 1 : -1 } });
     });
-    DET_GRAVANDO = true; DET_SAIR = false; $('det-aviso').textContent = '';
+    DET_GRAVANDO = true; DET_SAIR = false; $('det-aviso').textContent = ''; $('det-salvo').textContent = '';
     box.classList.add('salvando'); detBotoes();
     function fim(erro) {
       DET_GRAVANDO = false; box.classList.remove('salvando');
@@ -3249,6 +3260,7 @@ nav.abas button.on::before{background:var(--az-claro)}
         detMontar(detListas);
         if (erro) $('det-aviso').textContent = 'Não salvou tudo. ' + (erro.message || '') + ' O que falta continua na tela: toque em Salvar de novo.';
         if (erro && /lista mudou|revis\u00e3o mudou/i.test(erro.message || '')) detReler(x);
+        if (!erro && !detTemPend()) $('det-salvo').textContent = '✓ Salvo';
       }
       if (!erro) avisar('Salvo.');
     }
@@ -3369,7 +3381,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
 
   function abrirDetalhe(x) {
-    DET = x; PEND = {}; DET_SAIR = false; $('det-aviso').textContent = '';
+    DET = x; PEND = {}; DET_SAIR = false; $('det-aviso').textContent = ''; $('det-salvo').textContent = '';
     var nome = $('nome-perfil').textContent;
     var c = lerJson(CHAVE_LISTAS);
     detMontar(c && c.nome === nome ? c.dados : null);
@@ -3484,6 +3496,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (EH_CLIENTE && aba !== 'perfil') aba = 'resumo';
     if ((aba === 'admin' && !temAdmin()) || (aba === 'assoc' && !temAdmin())) aba = 'inicio';
     if (aba === 'admin' && ABA_ATUAL !== 'admin' && ABA_ATUAL !== 'assoc') ABA_ANTES_ADM = ABA_ATUAL;
+    var anterior = ABA_ATUAL;
     ABA_ATUAL = aba;
     guardarAba(aba);
     ['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'todas', 'imoveis', 'admin', 'assoc'].forEach(function (a) {
@@ -3501,7 +3514,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (aba === 'assoc') montarAssoc();
     if (aba === 'todas') abrirTodas();
     if (aba === 'imoveis') abrirImoveis();
-    if (aba === 'resumo') abrirResumo();
+    if (aba === 'resumo' && (anterior !== 'resumo' || (!RESUMO && !carregandoResumo))) abrirResumo();
     if (aba === 'perfil') abrirPerfil();
     $('corpo').scrollTop = 0;
   }
@@ -3511,7 +3524,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   });
 
   /* ---------- RESUMO ---------- */
-  var CHAVE_RESUMO = 'engelix_resumo', RESUMO = null, carregandoResumo = false, ultimoResumo = 0;
+  var CHAVE_RESUMO = 'engelix_resumo', RESUMO = null, carregandoResumo = false, ultimoResumo = 0, pedidoResumo = 0;
   var EH_CLIENTE = false, ABERTAS = {}, ALVO = null;
   var PAL = ['#1f3a5f', '#4a7bb7', '#8fb3dd', '#e0a43a', '#6aaa7a', '#b03a2e', '#9aa5b1'];
   var NOMES_COR = { '': 'sem', amarelo: 'amar.', verde: 'verde', vermelho: 'verm.', azul: 'azul' };
@@ -3523,31 +3536,33 @@ nav.abas button.on::before{background:var(--az-claro)}
     var em = (u && u.empresas) || [];
     return (u && u.papel === 'cliente') || (em.length > 0 && em.every(function (e) { return e.papel === 'cliente'; }));
   }
-  function usarCacheResumo(nome) {
-    var c = lerJson(CHAVE_RESUMO);
-    RESUMO = (c && c.nome === nome && c.dados) ? c.dados : null;
-  }
-  function gravarResumo() {
-    gravarJson(CHAVE_RESUMO, { nome: $('nome-perfil').textContent, dados: RESUMO });
-  }
+  /* 122: o Resumo nunca é desenhado com dado guardado; só com a resposta do servidor. */
   function carregarResumo() {
     if (!TOKEN || carregandoResumo) return;
     carregandoResumo = true;
+    var pedido = ++pedidoResumo;
     api({ acao: 'resumo', token: TOKEN }).then(function (d) {
+      if (pedido !== pedidoResumo) return; /* resposta de uma abertura anterior */
       carregandoResumo = false;
       if (!TOKEN) return;
       RESUMO = d; ultimoResumo = Date.now();
-      gravarResumo();
       desenharResumo();
     }).catch(function (e) {
+      if (pedido !== pedidoResumo) return;
       carregandoResumo = false;
       if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return; }
-      if (!RESUMO) $('res-corpo').innerHTML = '<div class="vazio">Não foi possível carregar o resumo. Tente de novo.</div>';
+      if (!RESUMO) erroResumo();
     });
   }
+  function erroResumo() {
+    $('res-hora').textContent = '';
+    $('res-corpo').innerHTML = '<div class="vazio">Não foi possível carregar o resumo.<br><button type="button" class="sair" id="res-tentar" style="width:auto;padding:0 24px;margin-top:12px">Tentar de novo</button></div>';
+    $('res-tentar').addEventListener('click', function (ev) { ev.stopPropagation(); desenharResumo(); carregarResumo(); });
+  }
   function abrirResumo() {
+    RESUMO = null; carregandoResumo = false; pedidoResumo++;
     desenharResumo();
-    if (Date.now() - ultimoResumo > 15000) carregarResumo();
+    carregarResumo();
   }
   function podeEditarCel(cel) {
     var p = RESUMO && RESUMO.papel;
@@ -3570,7 +3585,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function desenharResumo() {
     var box = $('res-corpo'), R = RESUMO;
-    if (!R) { box.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>'; $('res-hora').textContent = ''; return; }
+    if (!R) { box.innerHTML = '<div class="vazio eng-carga">Carregando o resumo atual…</div>'; $('res-hora').textContent = ''; return; }
     if (!R.habilitado) { box.innerHTML = '<div class="vazio">Você não tem acesso ao resumo.</div>'; return; }
     if (!R.obras.length) { box.innerHTML = '<div class="vazio">Nenhuma obra ativa.</div>'; return; }
     var dt = new Date(R.geradoEm || Date.now());
@@ -3669,7 +3684,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       (RESUMO ? RESUMO.disciplinas : []).forEach(function (d) {
         d.linhas.forEach(function (l) { l.c.forEach(function (y) { if (y && (cel.k ? y.k === cel.k : y === cel)) y.c = cor; }); });
       });
-      gravarResumo(); desenharResumo();
+      desenharResumo();
     }, function (e) {
       PINTANDO = false;
       if (e && e.message === 'SESSAO_INVALIDA') { barra.fim(); tratarErro(e); return; }
@@ -3944,9 +3959,6 @@ nav.abas button.on::before{background:var(--az-claro)}
     PLENO_LIMP = plenoLimp(dados.usuario);
     carregarNotifs();
     manterPush();
-    usarCacheResumo(nome);
-    desenharResumo();
-    carregarResumo();
     montarMenu();
     if (!manterAba || EH_CLIENTE || !/\baba-/.test(document.body.className)) irPara(EH_CLIENTE ? 'resumo' : (abaSalva() || 'inicio'));
     $('tela-login').hidden = true;
@@ -3972,7 +3984,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     apagar(CHAVE_CACHE);
     apagar(CHAVE_TAREFAS);
     apagar(CHAVE_PERFIL); PERFIL = null;
-    apagar(CHAVE_RESUMO); RESUMO = null; ultimoResumo = 0; ABERTAS = {}; EH_CLIENTE = false;
+    apagar(CHAVE_RESUMO); RESUMO = null; carregandoResumo = false; pedidoResumo++; ultimoResumo = 0; ABERTAS = {}; EH_CLIENTE = false;
     apagar(CHAVE_ABA);
     apagar(CHAVE_PUSH);
     NOTIFS = []; NAO_LIDAS = 0; NAO_EMP = null; if (notifTimer) { clearInterval(notifTimer); notifTimer = 0; }
