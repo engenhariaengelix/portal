@@ -37,6 +37,7 @@ details.multi label{display:flex;gap:8px;align-items:center;padding:5px 4px;curs
 .aviso{background:#fdebd3;border:1px solid #e5c08a;border-radius:8px;padding:12px 16px}
 .pontilhado{border:2px dashed #c4ccd6;border-radius:8px;padding:14px 16px;background:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .rolagem{overflow:auto;border:1px solid #c4ccd6;border-radius:8px;background:#fff;max-height:70vh}
+.rolagem table{border-collapse:separate;border-spacing:0}
 table{width:100%;border-collapse:collapse;background:#fff;font-size:16px}
 th,td{padding:6px 8px;text-align:left;vertical-align:middle;border-bottom:1px solid #e3e8ee;white-space:nowrap}
 thead{position:sticky;top:0;z-index:5}
@@ -356,13 +357,13 @@ function tela1() {
       mostrou = true;
       var f = a.f, varias = !!(f && f.lista.length > 1);
       var fichas = varias ? f.lista : [f ? { num: f.ficha, sh: f.sh, ch: f.ch, rsh: f.rsh, rch: f.rch, tot: f.tot, rtot: f.rtot } : {}];
-      var rotFicha = function (x, n) { return (n + 1) + ' (nº ' + (x.num || '—') + ')'; };
+      var numFicha = function (x) { return x.num || '—'; };
       if (CEL.matches) {
         var tr = '—', ls = [['Ponto', [0, 1, 2, 3].map(function (i) { return esc(txtH(dia.p[i]) || tr); }), [a.cel.e1, 0, 0, a.cel.s2]]], somaF = '';
-        fichas.forEach(function (x, n) { ls.push(['Diário' + (varias ? ' ' + esc(rotFicha(x, n)) : ''), [esc(x.sh || tr), tr, tr, esc(x.ch || tr)]]); });
-        fichas.forEach(function (x, n) { ls.push(['Rastreador' + (varias ? ' ' + esc(rotFicha(x, n)) : ''), [esc(x.rsh || tr), tr, tr, esc(x.rch || tr)]]); });
+        fichas.forEach(function (x, n) { ls.push(['Diário' + (varias ? ' · ficha ' + esc(numFicha(x)) : ''), [esc(x.sh || tr), tr, tr, esc(x.ch || tr)]]); });
+        fichas.forEach(function (x, n) { ls.push(['Rastreador' + (varias ? ' · ficha ' + esc(numFicha(x)) : ''), [esc(x.rsh || tr), tr, tr, esc(x.rch || tr)]]); });
         ls.push(['Ajuste', [0, 1, 2, 3].map(function (i) { return campoAj(fu, d, dia, i); })]);
-        if (varias) somaF = fichas.map(function (x, n) { return '<div class="somas">' + esc(rotFicha(x, n)) + ': Diário <b>' + (x.tot != null ? fm(x.tot) : '—') + '</b> · Rastreador <b>' + (x.rtot != null ? fm(x.rtot) : '—') + '</b></div>'; }).join('');
+        if (varias) somaF = fichas.map(function (x, n) { return '<div class="somas">Ficha ' + esc(numFicha(x)) + ': Diário <b>' + (x.tot != null ? fm(x.tot) : '—') + '</b> · Rastreador <b>' + (x.rtot != null ? fm(x.rtot) : '—') + '</b></div>'; }).join('');
         cds += blocoCel(fu.nome, curta(d) + (f && f.ficha ? ' · Ficha ' + f.ficha : ''), ls,
           somaF + '<div class="msg' + (a.alerta ? ' al' : '') + '">' + esc(a.msg) + '</div><div class="somas">Total do dia: <b>' + (a.c.total ? fm(a.c.total) : '—') + '</b>' + (a.c.extras ? ' · Horas extras: <b>' + fm(a.c.extras) + '</b>' : '') + '</div>');
         return;
@@ -370,7 +371,7 @@ function tela1() {
       var aj = ajDe(fu.nome, d, dia), pt = dia.p, rs = varias ? ' rowspan="' + fichas.length + '"' : '';
       var cP = function (i) { return '<td' + rs + ' class="c' + (i === 0 ? ' g' : '') + (a.cel[i === 0 ? 'e1' : i === 3 ? 's2' : ''] ? ' al' : '') + '">' + esc(ehHora(pt[i]) ? pt[i] : (ROT[pt[i]] || '')) + '</td>'; };
       var cF = function (x, n) {
-        return '<td class="c g">' + esc(varias ? rotFicha(x, n) : (f ? f.ficha : '—')) + '</td><td class="c">' + esc(x.sh || '—') + '</td><td class="c">' + esc(x.ch || '—') + '</td><td class="c">' + (x.tot != null ? fm(x.tot) : '—') + '</td>' +
+        return '<td class="c g">' + esc(numFicha(x)) + '</td><td class="c">' + esc(x.sh || '—') + '</td><td class="c">' + esc(x.ch || '—') + '</td><td class="c">' + (x.tot != null ? fm(x.tot) : '—') + '</td>' +
           '<td class="c g">' + esc(x.rsh || '—') + '</td><td class="c">' + esc(x.rch || '—') + '</td><td class="c">' + (x.rtot != null ? fm(x.rtot) : '—') + '</td>';
       };
       lin += '<tr><td' + rs + '>' + esc(curta(d)) + '</td>' + cP(0) + cP(1) + cP(2) + cP(3) + cF(fichas[0], 0) +
