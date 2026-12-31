@@ -453,6 +453,15 @@ nav.abas button.on::before{background:var(--az-claro)}
   #painel-resumo.com-voltar .mat-rolagem{max-height:calc(100vh - 260px)}
 }
 @media (min-width:900px){.todas-extra{grid-template-columns:repeat(4,1fr)}.todas-extra label{grid-column:1 / -1}}
+/* 127: (i) com os dados da edificação ao lado do nome da obra */
+button.obra-i{position:relative;z-index:1;display:inline-block;vertical-align:middle;box-sizing:border-box;width:14px;height:14px;min-width:0;min-height:0;margin:-2px 0 0 6px;padding:0;border:1.5px solid #1f3a5f;border-radius:50%;background:#fff;color:#1f3a5f;font:italic 700 10px/11px Georgia,'Times New Roman',serif;text-align:center;cursor:pointer}
+button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width:40px;height:40px}
+#obra-info{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2000;background:rgba(0,0,0,.45);color:#1f3a5f}
+#obra-info .oi-caixa{box-sizing:border-box;position:fixed;left:50%;top:14%;transform:translateX(-50%);width:min(360px,92vw);max-height:76vh;overflow:auto;background:#fff;border-radius:12px;padding:16px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:16px;font-weight:400;text-align:left;overflow-wrap:anywhere}
+#obra-info .oi-titulo{font-size:20px;font-weight:700;margin-bottom:4px}
+#obra-info .oi-campo{margin-top:8px}
+#obra-info .oi-campo small{display:block;color:#4f5d6b}
+#obra-info .oi-fechar{width:100%;min-height:44px;margin-top:16px;border:0;border-radius:8px;background:#1f3a5f;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
 /* edificações (tela) */
 #painel-imoveis{display:flex;flex-direction:column;gap:14px}
 #painel-imoveis[hidden]{display:none!important}
@@ -1851,6 +1860,59 @@ nav.abas button.on::before{background:var(--az-claro)}
 
   $('limpar-filtros').addEventListener('click', function () { fObra = []; fDisc = []; fSit = []; desenharTarefas(); });
 
+  /* 127: (i) ao lado do nome da obra; a cada toque busca os dados no servidor, sem guardar cópia */
+  function botaoObra(nome) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'obra-i'; b.textContent = 'i';
+    b.setAttribute('aria-label', 'Dados da edificação ' + nome);
+    b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); abrirObraInfo(nome); });
+    return b;
+  }
+  /* escreve o nome da obra com o (i) preso à última palavra, para ele não cair sozinho na linha de baixo */
+  function nomeComInfo(el, nome) {
+    var t = String(nome || ''), i = t.lastIndexOf(' ') + 1;
+    el.textContent = t.slice(0, i);
+    var fim = document.createElement('span'); fim.style.whiteSpace = 'nowrap'; fim.textContent = t.slice(i);
+    fim.appendChild(botaoObra(t)); el.appendChild(fim);
+  }
+  function fecharObraInfo() {
+    var f = $('obra-info'); if (!f) return;
+    document.removeEventListener('keydown', teclaObraInfo, true);
+    f.parentNode.removeChild(f);
+  }
+  function teclaObraInfo(ev) { if (ev.key === 'Escape') fecharObraInfo(); }
+  function abrirObraInfo(nome) {
+    fecharObraInfo();
+    var f = document.createElement('div'); f.id = 'obra-info'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true');
+    var caixa = document.createElement('div'); caixa.className = 'oi-caixa';
+    var t = document.createElement('div'); t.className = 'oi-titulo'; t.textContent = nome;
+    var corpo = document.createElement('div'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
+    var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'oi-fechar'; bt.textContent = 'Fechar';
+    bt.addEventListener('click', fecharObraInfo);
+    caixa.appendChild(t); caixa.appendChild(corpo); caixa.appendChild(bt); f.appendChild(caixa);
+    f.addEventListener('click', function (ev) { ev.stopPropagation(); if (ev.target === f) fecharObraInfo(); });
+    document.addEventListener('keydown', teclaObraInfo, true);
+    document.body.appendChild(f);
+    bt.focus();
+    var tk = TOKEN;
+    function aviso(msg) { corpo.innerHTML = ''; var d = document.createElement('div'); d.className = 'vazio'; d.textContent = msg; corpo.appendChild(d); }
+    api({ acao: 'imoveis', token: TOKEN }).then(function (d) {
+      if (tk !== TOKEN || !f.parentNode) return;
+      var x = (d.imoveis || []).filter(function (y) { return norm(y.obra) === norm(nome); })[0];
+      if (!x) { aviso('Esta obra não foi encontrada em Edificações cadastradas.'); return; }
+      corpo.innerHTML = '';
+      [['Endereço', x.endereco], ['CEP', x.cep], ['Inscrição imobiliária', x.inscricao], ['Matrícula', x.matricula], ['Proprietário', x.proprietario]].forEach(function (p) {
+        var l = document.createElement('div'); l.className = 'oi-campo';
+        var a = document.createElement('small'); a.textContent = p[0];
+        var v = document.createElement('span'); v.textContent = p[1] || '—';
+        l.appendChild(a); l.appendChild(v); corpo.appendChild(l);
+      });
+    }).catch(function (e) {
+      if (!f.parentNode) return;
+      if (e && e.message === 'SESSAO_INVALIDA') { fecharObraInfo(); tratarErro(e); return; }
+      aviso('Não foi possível carregar. Feche e toque no (i) de novo.');
+    });
+  }
+
   /* Aba Tarefas: todas as tarefas, agrupadas por obra (A–Z), com Não entregues e Prontas */
   function cartaoTarefa(x) {
     var d = document.createElement('button');
@@ -1884,7 +1946,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     obras.forEach(function (o) {
       var h = document.createElement('div');
       h.className = 'obra-t';
-      h.textContent = o;
+      nomeComInfo(h, o);
       box.appendChild(h);
       [['nao', 'Não entregues'], ['prontas', 'Prontas']].forEach(function (g) {
         var itens = lista.filter(function (x) { return x.obra === o && x.grupo === g[0]; });
@@ -1964,7 +2026,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (!lista.length) { box.innerHTML = '<div class="vazio">Nenhuma tarefa com esses filtros.</div>'; return; }
     var obra = null;
     lista.forEach(function (x) {
-      if (x.obra !== obra) { obra = x.obra; var h = document.createElement('div'); h.className = 'obra-t'; h.textContent = obra; box.appendChild(h); }
+      if (x.obra !== obra) { obra = x.obra; var h = document.createElement('div'); h.className = 'obra-t'; nomeComInfo(h, obra); box.appendChild(h); }
       box.appendChild(cartaoTarefa(x));
     });
   }
@@ -2760,7 +2822,7 @@ nav.abas button.on::before{background:var(--az-claro)}
         if (!itens.length) { box.innerHTML = '<div class="vazio">Nenhuma tarefa entregue.</div>'; return; }
         var obra = '';
         itens.forEach(function (x) {
-          if (x.obra !== obra) { obra = x.obra; var h = document.createElement('div'); h.style.cssText = 'font-weight:bold;color:#1f3a5f;margin:14px 0 4px'; h.textContent = obra; box.appendChild(h); }
+          if (x.obra !== obra) { obra = x.obra; var h = document.createElement('div'); h.style.cssText = 'font-weight:bold;color:#1f3a5f;margin:14px 0 4px'; nomeComInfo(h, obra); box.appendChild(h); }
           var c = document.createElement('div'); c.className = 'det'; c.style.cursor = 'pointer';
           var a = document.createElement('div'); a.style.fontWeight = 'bold'; a.textContent = x.disciplina + ' · ' + x.tarefa;
           var b = document.createElement('small'); b.textContent = 'Revisão ' + (x.revisao || '—') + ' · Resp.: ' + (x.responsavel || '—') + (x.apoio && x.apoio !== '-' ? ' · Apoio: ' + x.apoio : '');
@@ -2788,7 +2850,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (!lista.length) { var v = document.createElement('div'); v.className = 'vazio'; v.textContent = 'Nenhuma obra finalizada.'; corpo.appendChild(v); return; }
     lista.forEach(function (x) {
       var c = document.createElement('div'); c.className = 'det';
-      var a = document.createElement('div'); a.style.fontWeight = 'bold'; a.textContent = x.obra;
+      var a = document.createElement('div'); a.style.fontWeight = 'bold'; nomeComInfo(a, x.obra);
       var b = document.createElement('small'); b.style.display = 'block'; b.textContent = x.endereco || '';
       c.appendChild(a); c.appendChild(b);
       if (ehGestor()) {
@@ -4031,6 +4093,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
 
   function sairLocal(msg) {
+    fecharObraInfo();
     TOKEN = '';
     limparPerfilTela();
     limparFrames();
