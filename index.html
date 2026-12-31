@@ -1871,7 +1871,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
   function nomeComInfo(el, nome) {
     var t = String(nome || ''), i = t.lastIndexOf(' ') + 1;
     el.textContent = t.slice(0, i);
-    var fim = document.createElement('span'); fim.style.whiteSpace = 'nowrap'; fim.textContent = t.slice(i);
+    var fim = document.createElement('span'); fim.style.cssText = 'white-space:nowrap;font:inherit;color:inherit;line-height:inherit'; fim.textContent = t.slice(i);
     fim.appendChild(botaoObra(t)); el.appendChild(fim);
   }
   function fecharObraInfo() {
