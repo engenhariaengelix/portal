@@ -436,6 +436,22 @@ nav.abas button.on::before{background:var(--az-claro)}
 .bar-todas h2{display:block}
 .todas-extra{grid-column:1 / -1;display:grid;grid-template-columns:1fr;gap:8px}
 .todas-extra[hidden]{display:none}
+/* 126: barra das cinco telas de tarefas (gestor) */
+.volta-ctl{align-self:flex-start;min-height:40px;padding:0 16px;border:1.5px solid var(--az);border-radius:16px;background:#fff;color:var(--az);font-size:14px;font-weight:700}
+.sub-abas.cinco{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex:none}
+.sub-abas.cinco button{grid-column:span 2;min-width:0;padding:0 4px}
+.sub-abas.cinco button:nth-child(n+4){grid-column:span 3}
+.sub-abas.cinco .longo{display:none}
+#painel-todas.com-abas .res-bar h2,#painel-tarefas.com-voltar .res-bar h2{display:none}
+#painel-todas.com-abas .res-bar,#painel-tarefas.com-voltar .res-bar{justify-content:flex-end}
+@media (min-width:900px){
+  .sub-abas.cinco{display:flex}
+  .sub-abas.cinco button{flex:1}
+  .sub-abas.cinco .curto{display:none}
+  .sub-abas.cinco .longo{display:inline}
+  #painel-entregues,#painel-finalizadas{max-width:900px;width:100%;margin:24px auto 0}
+  #painel-resumo.com-voltar .mat-rolagem{max-height:calc(100vh - 260px)}
+}
 @media (min-width:900px){.todas-extra{grid-template-columns:repeat(4,1fr)}.todas-extra label{grid-column:1 / -1}}
 /* edificações (tela) */
 #painel-imoveis{display:flex;flex-direction:column;gap:14px}
@@ -722,6 +738,12 @@ nav.abas button.on::before{background:var(--az-claro)}
       <div class="res-bar bar-todas"><h2>Todas as tarefas</h2><button type="button" class="ico-btn" id="btn-filtros-todas" aria-label="Filtros"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></svg></button></div>
       <div class="todas-f" id="todas-filtros"></div>
       <div id="todas-lista"></div>
+    </div>
+    <div class="painel" id="painel-entregues" hidden>
+      <div id="entregues-lista"></div>
+    </div>
+    <div class="painel" id="painel-finalizadas" hidden>
+      <div id="finalizadas-lista"></div>
     </div>
     <div class="painel" id="painel-ctl" hidden>
       <h2>Controle de projetos</h2>
@@ -1709,9 +1731,11 @@ nav.abas button.on::before{background:var(--az-claro)}
       TAREFAS = d.tarefas || [];
       TAREFAS_OK = !!d.habilitado;
       gravarJson(CHAVE_TAREFAS, { nome: nome, habilitado: TAREFAS_OK, tarefas: TAREFAS });
+      ESPERA_TAREFAS = false;
       desenharTarefas();
     }).catch(function (e) {
       if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); }
+      else if (ESPERA_TAREFAS) { ESPERA_TAREFAS = false; $('lista-tarefas').innerHTML = '<div class="vazio">Não foi possível carregar. Tente de novo.</div>'; }
       else if (!TAREFAS.length) { avisar(e && e.message ? e.message : 'Não foi possível carregar as tarefas.'); }
     }).then(function () { carregandoTarefas = false; });
   }
@@ -1845,9 +1869,11 @@ nav.abas button.on::before{background:var(--az-claro)}
     return d;
   }
 
+  var ESPERA_TAREFAS = false;
   function desenharLista() {
     var box = $('lista-tarefas');
     box.innerHTML = '';
+    if (ESPERA_TAREFAS) { box.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>'; return; }
     var lista = TAREFAS.filter(passa);
     if (!lista.length) {
       box.innerHTML = '<div class="vazio">' + (TAREFAS.length ? 'Nenhuma tarefa com esses filtros.' : 'Você não tem tarefas no momento.') + '</div>';
@@ -1877,8 +1903,9 @@ nav.abas button.on::before{background:var(--az-claro)}
   function abrirTodas() {
     if (!ehGestor()) { irPara('inicio'); return; }
     if (!$('todas-filtros').firstChild) montarFiltrosTodas();
+    TODAS = null; /* 126: sempre a resposta do servidor */
     desenharTodas();
-    if (Date.now() - ultimaTodas > 15000) carregarTodas();
+    carregarTodas();
   }
   function carregarTodas() {
     if (!TOKEN || carregandoTodas) return;
@@ -1962,7 +1989,13 @@ nav.abas button.on::before{background:var(--az-claro)}
   }
   function montarCtl() {
     var g = $('grade-ctl'); g.innerHTML = '';
-    itensCtl().forEach(function (x) {
+    var cartoes = itensCtl();
+    if (ehGestor()) { /* 126: as cinco telas de tarefas viram um cartão só (o menu lateral continua com todos) */
+      cartoes = [['tarefas', 'Tarefas', 'Minhas, todas, resumo, entregues e finalizadas', ICONES.controle]].concat(cartoes.filter(function (x) {
+        return ['tarefas', 'resumo', 'todas', 'x-entregues', 'x-finalizadas'].indexOf(x[0]) < 0;
+      }));
+    }
+    cartoes.forEach(function (x) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'sis';
       b.innerHTML = '<span class="ic"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1f3a5f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (x[3] || '') + '</svg></span>';
       var r = document.createElement('span'); r.className = 'nm'; r.textContent = x[1]; b.appendChild(r);
@@ -2042,6 +2075,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   function abrirCad(tipo) {
     if (tipo === 'x-entregues' || tipo === 'x-finalizadas') {
       if (EH_CLIENTE) return;
+      if (ehGestor()) { cadFechar(); irPara(tipo.slice(2)); return; }
       $('cad-corpo').innerHTML = '';
       $('folha-cad').hidden = false;
       if (tipo === 'x-entregues') cadEntregues(); else cadFinalizadas();
@@ -2704,14 +2738,17 @@ nav.abas button.on::before{background:var(--az-claro)}
 
 
   /* Tarefas entregues e Obras finalizadas (telas do Controle completo, agora no app) */
-  function cadEntregues() {
-    $('cad-titulo').textContent = 'Tarefas entregues'; cadTela('lista');
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
+  var pedidoLista = 0;
+  /* 126: sem argumento abre na janela (como antes); com a caixa da tela, desenha nela */
+  function cadEntregues(tela) {
+    if (!tela) { $('cad-titulo').textContent = 'Tarefas entregues'; cadTela('lista'); }
+    var pedido = ++pedidoLista;
+    var corpo = tela || $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     var tk = TOKEN;
     api({ acao: 'entregues', token: TOKEN }).then(function (d) {
-      if (tk !== TOKEN) return;
+      if (tk !== TOKEN || (tela && pedido !== pedidoLista)) return;
       corpo.innerHTML = '';
-      corpo.appendChild(admVoltar());
+      if (!tela) corpo.appendChild(admVoltar());
       var lista = d.tarefas || [];
       var busca = document.createElement('input'); busca.type = 'text'; busca.placeholder = 'Buscar obra, disciplina ou tarefa'; busca.autocomplete = 'off';
       busca.style.cssText = 'width:100%;margin:6px 0';
@@ -2728,25 +2765,26 @@ nav.abas button.on::before{background:var(--az-claro)}
           var a = document.createElement('div'); a.style.fontWeight = 'bold'; a.textContent = x.disciplina + ' · ' + x.tarefa;
           var b = document.createElement('small'); b.textContent = 'Revisão ' + (x.revisao || '—') + ' · Resp.: ' + (x.responsavel || '—') + (x.apoio && x.apoio !== '-' ? ' · Apoio: ' + x.apoio : '');
           c.appendChild(a); c.appendChild(b);
-          c.addEventListener('click', function () { cadFechar(); abrirDetalhe(x); });
+          c.addEventListener('click', function () { if (!tela) cadFechar(); abrirDetalhe(x); });
           box.appendChild(c);
         });
       }
       busca.oninput = desenhar; desenhar();
-    }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
+    }).catch(function (e) { if (tela && pedido !== pedidoLista) return; corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
   }
-  function cadFinalizadas() {
-    $('cad-titulo').textContent = 'Obras finalizadas'; cadTela('lista');
-    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
+  function cadFinalizadas(tela) {
+    if (!tela) { $('cad-titulo').textContent = 'Obras finalizadas'; cadTela('lista'); }
+    var pedido = ++pedidoLista;
+    var corpo = tela || $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
     var tk = TOKEN;
     api({ acao: 'imoveis', token: TOKEN }).then(function (d) {
-      if (tk !== TOKEN) return;
-      desenharFinalizadas((d.imoveis || []).filter(function (x) { return x.finalizada; }));
-    }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
+      if (tk !== TOKEN || (tela && pedido !== pedidoLista)) return;
+      desenharFinalizadas((d.imoveis || []).filter(function (x) { return x.finalizada; }), tela);
+    }).catch(function (e) { if (tela && pedido !== pedidoLista) return; corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
   }
-  function desenharFinalizadas(lista) {
-    var corpo = $('cad-corpo'); corpo.innerHTML = '';
-    corpo.appendChild(admVoltar());
+  function desenharFinalizadas(lista, tela) {
+    var corpo = tela || $('cad-corpo'); corpo.innerHTML = '';
+    if (!tela) corpo.appendChild(admVoltar());
     if (!lista.length) { var v = document.createElement('div'); v.className = 'vazio'; v.textContent = 'Nenhuma obra finalizada.'; corpo.appendChild(v); return; }
     lista.forEach(function (x) {
       var c = document.createElement('div'); c.className = 'det';
@@ -2767,8 +2805,12 @@ nav.abas button.on::before{background:var(--az-claro)}
             sim.disabled = true;
             api({ acao: 'finalizarObra', token: TOKEN, obra: x.obra, finalizar: false }).then(function () {
               ultimoResumo = 0; TODAS = null;
-              desenharFinalizadas(lista.filter(function (y) { return y !== x; })); avisar('Obra reaberta.');
-            }).catch(function (e) { sim.disabled = false; cadTratar(e); });
+              desenharFinalizadas(lista.filter(function (y) { return y !== x; }), tela); avisar('Obra reaberta.');
+            }).catch(function (e) {
+              sim.disabled = false;
+              if (tela && !(e && e.message === 'SESSAO_INVALIDA')) avisar(e && e.message ? e.message : 'Não foi possível concluir.');
+              else cadTratar(e);
+            });
           });
           area.appendChild(q); area.appendChild(sim); area.appendChild(nao);
         });
@@ -2776,6 +2818,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       }
       corpo.appendChild(c);
     });
+    if (tela) return;
     var er = document.createElement('div'); er.className = 'cad-erro'; er.id = 'cad-erro'; corpo.appendChild(er);
   }
 
@@ -3255,6 +3298,7 @@ nav.abas button.on::before{background:var(--az-claro)}
       DET_GRAVANDO = false; box.classList.remove('salvando');
       ultimoResumo = 0; carregarTarefas();
       if (ABA_ATUAL === 'todas') { ultimaTodas = 0; carregarTodas(); }
+      if (ABA_ATUAL === 'entregues') cadEntregues($('entregues-lista'));
       if (erro && erro.message === 'SESSAO_INVALIDA') { PEND = {}; $('folha-tarefa').hidden = true; tratarErro(erro); return; }
       if (DET === x) {
         detMontar(detListas);
@@ -3279,7 +3323,7 @@ nav.abas button.on::before{background:var(--az-claro)}
   /* Pedido 048: a lista mudou na planilha; acha a tarefa pelo código sem perder o que foi digitado. */
   function detReler(x) {
     if (!x.codigo) return;
-    api({ acao: ABA_ATUAL === 'todas' ? 'todasTarefas' : 'tarefas', token: TOKEN }).then(function (d) {
+    api({ acao: ABA_ATUAL === 'todas' || ABA_ATUAL === 'entregues' ? 'todasTarefas' : 'tarefas', token: TOKEN }).then(function (d) {
       if (DET !== x || $('folha-tarefa').hidden) return;
       var t = (d.tarefas || []).filter(function (y) { return y.codigo === x.codigo; })[0];
       if (!t) { $('det-aviso').textContent = 'Esta tarefa não está mais na lista.'; return; }
@@ -3369,6 +3413,7 @@ nav.abas button.on::before{background:var(--az-claro)}
           $('folha-tarefa').hidden = true; avisar('Tarefa excluída.');
           ultimoResumo = 0; carregarTarefas();
           if (ABA_ATUAL === 'todas') { ultimaTodas = 0; carregarTodas(); }
+          if (ABA_ATUAL === 'entregues') cadEntregues($('entregues-lista'));
         }, function (e) {
           travar(false);
           if (e && e.message === 'SESSAO_INVALIDA') { barra.fim(); PEND = {}; $('folha-tarefa').hidden = true; tratarErro(e); return; }
@@ -3485,7 +3530,7 @@ nav.abas button.on::before{background:var(--az-claro)}
     try {
       var o = JSON.parse(sessionStorage.getItem(CHAVE_ABA) || 'null');
       if (!o || o.dia !== hojeStr()) return '';
-      if (['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'imoveis'].indexOf(o.aba) < 0 && !(o.aba === 'todas' && ehGestor()) &&
+      if (['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'imoveis'].indexOf(o.aba) < 0 && !(['todas', 'entregues', 'finalizadas'].indexOf(o.aba) >= 0 && ehGestor()) &&
           !(o.aba === 'admin' && temAdmin()) && !(o.aba === 'assoc' && temAdmin())) return '';
       return o.aba;
     } catch (e) { return ''; }
@@ -3496,10 +3541,11 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (EH_CLIENTE && aba !== 'perfil') aba = 'resumo';
     if ((aba === 'admin' && !temAdmin()) || (aba === 'assoc' && !temAdmin())) aba = 'inicio';
     if (aba === 'admin' && ABA_ATUAL !== 'admin' && ABA_ATUAL !== 'assoc') ABA_ANTES_ADM = ABA_ATUAL;
+    if ((aba === 'entregues' || aba === 'finalizadas') && !ehGestor()) aba = 'ctl';
     var anterior = ABA_ATUAL;
     ABA_ATUAL = aba;
     guardarAba(aba);
-    ['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'todas', 'imoveis', 'admin', 'assoc'].forEach(function (a) {
+    ['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'todas', 'entregues', 'finalizadas', 'imoveis', 'admin', 'assoc'].forEach(function (a) {
       $('painel-' + a).hidden = a !== aba;
     });
     Array.prototype.forEach.call(document.querySelectorAll('nav.abas button'), function (b) {
@@ -3513,6 +3559,9 @@ nav.abas button.on::before{background:var(--az-claro)}
     if (aba === 'admin') montarAdmin();
     if (aba === 'assoc') montarAssoc();
     if (aba === 'todas') abrirTodas();
+    if (aba === 'entregues') cadEntregues($('entregues-lista'));
+    if (aba === 'finalizadas') cadFinalizadas($('finalizadas-lista'));
+    if (aba === 'tarefas' && anterior !== 'tarefas' && ehGestor()) { ESPERA_TAREFAS = true; desenharLista(); carregarTarefas(); }
     if (aba === 'imoveis') abrirImoveis();
     if (aba === 'resumo' && (anterior !== 'resumo' || (!RESUMO && !carregandoResumo))) abrirResumo();
     if (aba === 'perfil') abrirPerfil();
@@ -3732,26 +3781,33 @@ nav.abas button.on::before{background:var(--az-claro)}
       g.appendChild(b);
     });
   }
+  /* 126: quem vê "Todas as tarefas" tem as cinco telas na mesma barra, com Voltar ao menu do Controle */
+  var ABAS_TAREFAS = [['tarefas', 'Minhas', 'Minhas tarefas'], ['todas', 'Todas', 'Todas as tarefas'], ['resumo', 'Resumo', 'Resumo geral'],
+    ['entregues', 'Entregues', 'Tarefas entregues'], ['finalizadas', 'Finalizadas', 'Obras finalizadas']];
   function montarSubAbas() {
-    ['painel-tarefas', 'painel-resumo'].forEach(function (id) {
-      var p = $(id), velho = p.querySelector('.sub-abas');
-      if (velho) velho.parentNode.removeChild(velho);
-      var semAbas = EH_CLIENTE || PAPEL_ENG === 'rh';
+    ABAS_TAREFAS.forEach(function (tela) {
+      var id = 'painel-' + tela[0], p = $(id);
+      Array.prototype.forEach.call(p.querySelectorAll('.sub-abas,.volta-ctl'), function (velho) { velho.parentNode.removeChild(velho); });
+      var cinco = !EH_CLIENTE && ehGestor();
+      var semAbas = EH_CLIENTE || PAPEL_ENG === 'rh' || (!cinco && tela[0] !== 'tarefas' && tela[0] !== 'resumo');
       p.classList.toggle('com-abas', !semAbas);
+      p.classList.toggle('com-voltar', cinco);
       if (semAbas) return;
-      var d = document.createElement('div'); d.className = 'filtro sub-abas';
-      [['tarefas', 'Minhas tarefas'], ['resumo', 'Resumo geral']].forEach(function (x) {
-        var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1];
-        if ((x[0] === 'tarefas' && id === 'painel-tarefas') || (x[0] === 'resumo' && id === 'painel-resumo')) b.className = 'on';
-        b.addEventListener('click', function () {
-          if (x[0] === 'completo') {
-            var s = sistemaPorId('controle');
-            if (s) { s.__completo = true; abrirSistema(s); s.__completo = false; }
-          } else irPara(x[0]);
-        });
+      var d = document.createElement('div'); d.className = 'filtro sub-abas' + (cinco ? ' cinco' : '');
+      (cinco ? ABAS_TAREFAS : [ABAS_TAREFAS[0], ABAS_TAREFAS[2]]).forEach(function (x) {
+        var b = document.createElement('button'); b.type = 'button';
+        if (cinco) b.innerHTML = '<span class="curto">' + x[1] + '</span><span class="longo">' + x[2] + '</span>';
+        else b.textContent = x[2];
+        if (x[0] === tela[0]) b.className = 'on';
+        b.addEventListener('click', function () { irPara(x[0]); });
         d.appendChild(b);
       });
       p.insertBefore(d, p.firstChild);
+      if (cinco) {
+        var v = document.createElement('button'); v.type = 'button'; v.className = 'volta-ctl'; v.textContent = '← Voltar';
+        v.addEventListener('click', function () { irPara('ctl'); });
+        p.insertBefore(v, d);
+      }
     });
   }
   function montarMenu() {
