@@ -1926,6 +1926,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     var q = document.createElement('span');
     q.className = 'etq ' + (x.papel || 'resp');
     q.textContent = x.papel === 'resp' ? 'Responsável' : (x.papel === 'apoio' ? 'Apoio' : (x.responsavel || '—'));
+    if (x.prazo) { var en = document.createElement('small'); en.style.cssText = 'font-size:12px;color:#4f5d6b'; en.textContent = 'Entrega: ' + dm(x.prazo); t.appendChild(en); }
     d.appendChild(t); d.appendChild(q);
     d.addEventListener('click', function () { abrirDetalhe(x); });
     return d;
@@ -3271,6 +3272,13 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       f.obra = cadSelect('Edificação', L.obras);
       f.disciplina = cadSelect('Disciplina', L.disciplinas);
       f.tarefa = L.tarefas.length ? cadSelect('Tarefa', L.tarefas) : cadInput('Tarefa');
+      var entV = '';
+      var entW = document.createElement('div'); entW.className = 'det';
+      var entR = document.createElement('small'); entR.textContent = 'Entrega (medição)';
+      entW.appendChild(entR);
+      entW.appendChild(entregaCampo(L.medicoes || [], { medicao: '', prazo: '' }, '', function (v) { entV = v; }));
+      corpo.appendChild(entW);
+      f.entrega = { get value() { return entV; } };
       f.revisao = cadInput('Revisão atual'); f.revisao.value = 'Rev 00';
       f.responsavel = cadSelect('Responsável', L.responsaveis);
       f.apoio = cadSelect('Apoio', ['-'].concat(L.responsaveis));
@@ -3289,6 +3297,40 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     }).catch(function (e) { corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
   }
   $('fechar-cad').addEventListener('click', cadFechar);
+
+  /* Pedido 129: entrega (medição). Valor: '' | 'M:aaaa-mm-dd' | 'D:aaaa-mm-dd' */
+  function dm(s) { return s.slice(8) + '/' + s.slice(5, 7); }
+  function dma(s) { return dm(s) + '/' + s.slice(0, 4); }
+  function diaSemana(s) { return ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][new Date(s + 'T12:00:00Z').getUTCDay()]; }
+  function entregaValor(x) { return x.medicao ? 'M:' + x.medicao : (x.prazo ? 'D:' + x.prazo : ''); }
+  /* salvo = {medicao, prazo} gravado; atual = valor escolhido na tela */
+  function entregaCampo(medicoes, salvo, atual, mudar) {
+    var w = document.createElement('div'); w.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+    var s = document.createElement('select'), dt = document.createElement('input'), info = document.createElement('span');
+    dt.type = 'date'; info.style.fontSize = '13px';
+    var lista = medicoes.slice();
+    var med = atual.slice(0, 2) === 'M:' ? atual.slice(2) : '';
+    [salvo.medicao, med].forEach(function (m) {
+      if (m && !lista.some(function (o) { return o.medicao === m; })) lista.unshift({ medicao: m, prazo: m === salvo.medicao ? salvo.prazo : m });
+    });
+    function op(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); }
+    op('', 'Sem prazo');
+    lista.forEach(function (o) { op('M:' + o.medicao, 'Medição ' + dma(o.medicao)); });
+    op('D', 'Outra data');
+    s.value = atual.slice(0, 2) === 'D:' ? 'D' : atual;
+    if (s.value === 'D') dt.value = atual.slice(2);
+    function mostrar() {
+      dt.hidden = s.value !== 'D'; dt.style.display = dt.hidden ? 'none' : '';
+      var m = s.value.slice(0, 2) === 'M:' ? s.value.slice(2) : '';
+      var o = lista.filter(function (y) { return y.medicao === m; })[0];
+      var pz = o ? o.prazo : (s.value === 'D' ? dt.value : '');
+      info.textContent = pz ? 'Prazo: ' + diaSemana(pz) + ', ' + dma(pz) + (o && o.prazo !== o.medicao ? '\nAntecipado: ' + dm(o.medicao) + ' é fim de semana, feriado ou folga.' : '') : '';
+    }
+    s.addEventListener('change', function () { mostrar(); mudar(s.value === 'D' ? 'D:' + dt.value : s.value); });
+    dt.addEventListener('change', function () { mostrar(); mudar('D:' + dt.value); });
+    w.appendChild(s); w.appendChild(dt); w.appendChild(info); mostrar();
+    return w;
+  }
 
   /* Detalhe (editável conforme o perfil) */
   var CHAVE_LISTAS = 'engelix_listas', DET = null, detListas = null;
@@ -3309,7 +3351,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
   /* Alterações da tarefa ficam em espera e só vão para a planilha no botão Salvar */
   var PEND = {}, DET_GRAVANDO = false, DET_SAIR = false;
   var DET_ORDEM = [['situacao', 'Situacao'], ['obs', 'Observacao'], ['revisao', 'Revisao'], ['disciplina', 'Disciplina'],
-                   ['servico', 'Servico'], ['tarefa', 'Tarefa'], ['responsavel', 'Responsavel'], ['apoio', 'Apoio'], ['obra', 'Obra']];
+                   ['servico', 'Servico'], ['tarefa', 'Tarefa'], ['responsavel', 'Responsavel'], ['apoio', 'Apoio'], ['obra', 'Obra'], ['entrega', 'Entrega']];
   function detValor(k) { return PEND.hasOwnProperty(k) ? PEND[k] : (DET[k] || ''); }
   function detTemPend() { return Object.keys(PEND).length > 0; }
   function detBotoes() {
@@ -3376,7 +3418,8 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       var corpo = { acao: 'editarTarefa', token: TOKEN, linha: x.linha, codigo: x.codigo, campo: item.campo };
       for (var k in item.extra) corpo[k] = item.extra[k];
       api(corpo).then(function (d) {
-        x[item.chave] = (item.campo === 'Observacao') ? corpo.valor : d.valor;
+        if (item.campo === 'Entrega') { x.medicao = d.medicao; x.prazo = d.prazo; }
+        else x[item.chave] = (item.campo === 'Observacao') ? corpo.valor : d.valor;
         delete PEND[item.chave];
         proximo();
       }).catch(fim);
@@ -3389,7 +3432,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       if (DET !== x || $('folha-tarefa').hidden) return;
       var t = (d.tarefas || []).filter(function (y) { return y.codigo === x.codigo; })[0];
       if (!t) { $('det-aviso').textContent = 'Esta tarefa não está mais na lista.'; return; }
-      x.linha = t.linha; x.revisao = t.revisao;
+      x.linha = t.linha; x.revisao = t.revisao; x.medicao = t.medicao; x.prazo = t.prazo;
       detMontar(detListas);
       $('det-aviso').textContent = 'A lista foi atualizada. O que você digitou foi mantido: confira e toque em Salvar.';
     }).catch(function () {});
@@ -3415,6 +3458,10 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     var pleno = papel === 'pleno';
     var basico = !!L && (pleno || papel === 'operacional');
     if (x.papel) detLinha('Seu papel', detTexto(x.papel === 'resp' ? 'Responsável' : 'Apoio'));
+    var salvoE = { medicao: x.medicao || '', prazo: x.prazo || '' }, origE = entregaValor(x);
+    if (basico && L.medicoes) {
+      detLinha('Entrega (medição)', entregaCampo(L.medicoes, salvoE, PEND.hasOwnProperty('entrega') ? PEND.entrega : origE, function (v) { detMudar('entrega', v, origE); }));
+    } else if (x.prazo) detSomenteLer('Entrega (medição)', 'Prazo: ' + diaSemana(x.prazo) + ', ' + dma(x.prazo));
     if (pleno) {
       detLinha('Obra', detSelect(detValor('obra'), L.obras, 'obra', x.obra));
       detLinha('Disciplina', detSelect(detValor('disciplina'), L.disciplinas, 'disciplina', x.disciplina));
@@ -3494,7 +3541,8 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     detMontar(c && c.nome === nome ? c.dados : null);
     $('folha-tarefa').hidden = false;
     api({ acao: 'listas', token: TOKEN }).then(function (d) {
-      gravarJson(CHAVE_LISTAS, { nome: nome, dados: d });
+      var semMed = {}; for (var k in d) if (k !== 'medicoes') semMed[k] = d[k];
+      gravarJson(CHAVE_LISTAS, { nome: nome, dados: semMed });
       if (DET !== x || $('folha-tarefa').hidden || DET_GRAVANDO) return;
       if (JSON.stringify(d) === JSON.stringify(detListas)) return;
       if (detListas && $('det-campos').contains(document.activeElement)) return;
