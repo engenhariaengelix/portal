@@ -61,6 +61,16 @@ h2{margin:0;font-size:20px;color:#222}
 nav.abas{flex:none}
 .painel{display:flex;flex-direction:column;gap:22px;max-width:520px;margin:0 auto}
 .grade{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 0}
+.pop-voltar{background:none;border:0;color:#1f3a5f;font-weight:bold;font-size:16px;min-height:44px;padding:0 8px 0 0}
+.pop-bt{min-height:44px;padding:0 20px;border-radius:12px;border:1.5px solid #1f3a5f;background:#fff;color:#1f3a5f;font-size:16px;font-weight:bold}
+.pop-bt[hidden]{display:none}
+#pops-add{display:block;margin:0 0 12px auto;background:#1f3a5f;color:#fff}
+#pops-add[hidden]{display:none}
+.pop{display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid #e1e6ec;border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.pop-i{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+.pop-i b{font-size:16px;color:#1f3a5f}.pop-i span{font-size:14px;color:#4f5d6b}
+.pop-a{display:flex;gap:8px;flex-wrap:wrap}
+@media (min-width:700px){.pop{flex-direction:row;align-items:center;justify-content:space-between}}
 .sis{grid-column:var(--c);display:flex;flex-direction:column;align-items:center;gap:8px;color:#222;font-size:14px;text-align:center;line-height:1.25;background:none;border:0;padding:0}
 .sis .ic{width:80px;height:80px;border-radius:16px;background:#fff;border:2px solid #1f3a5f;display:flex;align-items:center;justify-content:center}
 .sis .desc{display:none}
@@ -757,6 +767,12 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     <div class="painel" id="painel-finalizadas" hidden>
       <div id="finalizadas-lista"></div>
     </div>
+    <div class="painel" id="painel-pops" hidden>
+      <button type="button" class="pop-voltar" id="pops-voltar">‹ Voltar</button>
+      <h2>POPs</h2>
+      <button type="button" class="pop-bt" id="pops-add" hidden>+ Adicionar PDF</button>
+      <div id="lista-pops"></div>
+    </div>
     <div class="painel" id="painel-ctl" hidden>
       <h2>Controle de projetos</h2>
       <div id="grade-ctl"></div>
@@ -903,6 +919,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
   var CHAVE_EMP = 'engelix_empresa';
 
   var ICONES = {
+    pops: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m9 15 2 2 4-4"/>',
     controle: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',
     memoriais: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/>',
     cargatermica: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>',
@@ -1485,6 +1502,8 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     var g = $('grade');
     var sec = secaoAtual();
     var lista = sec ? sec.sistemas : [];
+    if (sec && sec.id === 'engenharia' && podePops()) /* 136 */
+      lista = lista.concat([{ id: 'pops', nome: 'POPs', icone: 'pops' }]);
     g.innerHTML = '';
     $('titulo-pc').textContent = sec ? sec.nome : 'ENGELIX';
     if (!lista.length) {
@@ -1509,7 +1528,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       d.textContent = s.descricao || '';
       b.appendChild(d);
       b.addEventListener('click', function () {
-        if (s.id === 'controle' && !EH_CLIENTE) irPara('ctl'); else abrirSistema(s);
+        if (s.id === 'pops') irPara('pops'); else if (s.id === 'controle' && !EH_CLIENTE) irPara('ctl'); else abrirSistema(s);
       });
       g.appendChild(b);
     });
@@ -3876,7 +3895,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       var o = JSON.parse(sessionStorage.getItem(CHAVE_ABA) || 'null');
       if (!o || o.dia !== hojeStr()) return '';
       if (['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'imoveis'].indexOf(o.aba) < 0 && !(['todas', 'entregues', 'finalizadas'].indexOf(o.aba) >= 0 && ehGestor()) &&
-          !(o.aba === 'admin' && temAdmin()) && !(o.aba === 'assoc' && temAdmin())) return '';
+          !(o.aba === 'pops' && podePops()) && !(o.aba === 'admin' && temAdmin()) && !(o.aba === 'assoc' && temAdmin())) return '';
       return o.aba;
     } catch (e) { return ''; }
   }
@@ -3887,10 +3906,11 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     if ((aba === 'admin' && !temAdmin()) || (aba === 'assoc' && !temAdmin())) aba = 'inicio';
     if (aba === 'admin' && ABA_ATUAL !== 'admin' && ABA_ATUAL !== 'assoc') ABA_ANTES_ADM = ABA_ATUAL;
     if ((aba === 'entregues' || aba === 'finalizadas') && !ehGestor()) aba = 'ctl';
+    if (aba === 'pops' && !podePops()) aba = 'inicio';
     var anterior = ABA_ATUAL;
     ABA_ATUAL = aba;
     guardarAba(aba);
-    ['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'todas', 'entregues', 'finalizadas', 'imoveis', 'admin', 'assoc'].forEach(function (a) {
+    ['inicio', 'tarefas', 'resumo', 'perfil', 'apps', 'ctl', 'todas', 'entregues', 'finalizadas', 'imoveis', 'admin', 'assoc', 'pops'].forEach(function (a) {
       $('painel-' + a).hidden = a !== aba;
     });
     Array.prototype.forEach.call(document.querySelectorAll('nav.abas button'), function (b) {
@@ -3901,6 +3921,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     fecharMenu();
     fecharCores();
     if (aba === 'ctl') montarCtl();
+    if (aba === 'pops') abrirPops();
     if (aba === 'admin') montarAdmin();
     if (aba === 'assoc') montarAssoc();
     if (aba === 'todas') abrirTodas();
@@ -3916,6 +3937,117 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
   Array.prototype.forEach.call(document.querySelectorAll('nav.abas button'), function (b) {
     b.addEventListener('click', function () { irPara(b.getAttribute('data-aba')); });
   });
+
+  /* ---------- Pedido 136: POPs (Engenharia: pleno e operacional; o servidor confere de novo) ---------- */
+  var POPS = null;
+  function podePops() { return !EH_CLIENTE && empresaSel === 'engenharia' && (PAPEL_ENG === 'pleno' || PAPEL_ENG === 'operacional'); }
+  /* "nome" só serve ao gas-shim: listar/obter repetem a leitura; adicionar mostra "salvando" e nunca repete. */
+  function popsApi(corpo, nome) {
+    corpo.token = TOKEN;
+    return GAS.ligar(API, corpo, nome).then(function (j) {
+      if (!j.ok) throw new Error(j.erro || 'Erro inesperado.');
+      return j.dados;
+    });
+  }
+  function popsFalha(e) {
+    if (e && e.message === 'SESSAO_INVALIDA') { tratarErro(e); return true; }
+    return false;
+  }
+  function popsMensagem(txt) {
+    var box = $('lista-pops'); box.innerHTML = '';
+    var v = document.createElement('div'); v.className = 'vazio'; v.textContent = txt; box.appendChild(v);
+  }
+  function abrirPops() {
+    var tk = TOKEN;
+    POPS = null; $('pops-add').hidden = true;
+    popsMensagem('Preparando tudo para você…');
+    popsApi({ acao: 'popsListar' }, 'listarPops').then(function (d) {
+      if (tk !== TOKEN) return;
+      desenharPops(d);
+    }).catch(function (e) {
+      if (tk !== TOKEN || popsFalha(e)) return;
+      popsMensagem(e && e.message ? e.message : 'Não foi possível carregar.');
+    });
+  }
+  function popsBotao(txt, fn) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pop-bt'; b.textContent = txt;
+    b.addEventListener('click', function () { fn(b); });
+    return b;
+  }
+  function desenharPops(d) {
+    POPS = d;
+    $('pops-add').hidden = PAPEL_ENG !== 'pleno';
+    if (!d.pops.length) { popsMensagem('Nenhum POP publicado ainda'); return; }
+    var box = $('lista-pops'); box.innerHTML = '';
+    d.pops.forEach(function (p) {
+      var c = document.createElement('div'); c.className = 'pop';
+      var i = document.createElement('div'); i.className = 'pop-i';
+      var n = document.createElement('b'); n.textContent = p.nome;
+      var r = document.createElement('span'); r.textContent = p.rev + ' · enviado em ' + p.data;
+      i.appendChild(n); i.appendChild(r); c.appendChild(i);
+      var a = document.createElement('div'); a.className = 'pop-a';
+      a.appendChild(popsBotao('Baixar', function (b) { baixarPop(p, b); }));
+      if (PAPEL_ENG === 'pleno') a.appendChild(popsBotao('Trocar PDF', function () { formPop(p); }));
+      c.appendChild(a); box.appendChild(c);
+    });
+  }
+  function baixarPop(p, botao) {
+    botao.disabled = true; botao.textContent = 'Baixando…';
+    function volta() { botao.disabled = false; botao.textContent = 'Baixar'; }
+    popsApi({ acao: 'popsBaixar', id: p.id }, 'obterPop').then(function (d) {
+      var bin = atob(d.base64), v = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) v[i] = bin.charCodeAt(i);
+      var u = URL.createObjectURL(new Blob([v], { type: 'application/pdf' }));
+      var a = document.createElement('a'); a.href = u; a.download = d.nome;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+      volta();
+    }).catch(function (e) {
+      volta();
+      if (!popsFalha(e)) avisar(e && e.message ? e.message : 'Não foi possível baixar.');
+    });
+  }
+  function formPop(p) { /* p vazio: adicionar; com p: trocar o PDF */
+    if (PAPEL_ENG !== 'pleno' || !POPS) return;
+    var max = POPS.max;
+    cadTela('estreita');
+    $('cad-titulo').textContent = p ? 'Trocar PDF' : 'Adicionar PDF';
+    $('cad-corpo').innerHTML = '';
+    $('folha-cad').hidden = false;
+    var nome = null;
+    if (p) { var t = document.createElement('b'); t.textContent = p.nome; cadCampo('POP', t); }
+    else { nome = cadInput('Nome do POP'); nome.maxLength = 120; }
+    var rev = cadInput(p ? 'Nova revisão (atual: ' + p.rev + ')' : 'Revisão', 'Rev 1'); rev.maxLength = 20;
+    var arq = document.createElement('input'); arq.type = 'file'; arq.accept = 'application/pdf,.pdf';
+    cadCampo('Arquivo PDF (até ' + Math.round(max / 1048576) + ' MB)', arq);
+    cadBotao('Enviar', function (liberar) {
+      var f = arq.files && arq.files[0], falta = '';
+      if (nome && !nome.value.trim()) falta = 'Informe o nome do POP.';
+      else if (!rev.value.trim()) falta = 'Informe a revisão.';
+      else if (!f) falta = 'Escolha o arquivo PDF.';
+      else if (!/\.pdf$/i.test(f.name)) falta = 'Só é aceito arquivo PDF.';
+      else if (f.size > max) falta = 'O arquivo passa de ' + Math.round(max / 1048576) + ' MB.';
+      if (falta) { cadErro(falta); liberar(); return; }
+      cadErro('');
+      var leitor = new FileReader(), tk = TOKEN, marca = $('cad-erro');
+      leitor.onerror = function () { cadErro('Não foi possível ler o arquivo.'); liberar(); };
+      leitor.onload = function () {
+        var corpo = { acao: p ? 'popsTrocar' : 'popsAdicionar', rev: rev.value, arquivo: String(leitor.result).split(',')[1] || '' };
+        if (p) corpo.id = p.id; else corpo.nome = nome.value;
+        popsApi(corpo, 'adicionarPop').then(function (d) {
+          if (tk !== TOKEN) return;
+          if (marca.isConnected) cadFechar();
+          if (ABA_ATUAL === 'pops') desenharPops(d);
+        }).catch(function (e) {
+          if (popsFalha(e)) return;
+          cadTratar(e, liberar);
+        });
+      };
+      leitor.readAsDataURL(f);
+    }, 'Enviando…');
+  }
+  $('pops-voltar').addEventListener('click', function () { irPara('inicio'); });
+  $('pops-add').addEventListener('click', function () { formPop(null); });
 
   /* ---------- RESUMO ---------- */
   var CHAVE_RESUMO = 'engelix_resumo', RESUMO = null, carregandoResumo = false, ultimoResumo = 0, pedidoResumo = 0;
@@ -4347,6 +4479,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     $('nome-pc').textContent = nome;
     $('nome-perfil').textContent = nome;
     $('avatar').textContent = nome.charAt(0).toUpperCase();
+    PAPEL_ENG = papelEngDe(dados.usuario);
     montarTroca();
     montarGrade();
     montarFiltros();
