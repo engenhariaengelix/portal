@@ -1503,7 +1503,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     var sec = secaoAtual();
     var lista = sec ? sec.sistemas : [];
     if (sec && sec.id === 'engenharia' && podePops()) /* 136 */
-      lista = lista.concat([{ id: 'pops', nome: 'POPs', icone: 'pops' }]);
+      lista = lista.concat([{ id: 'pops', nome: 'POPs', icone: 'pops', descricao: 'Procedimentos da empresa' }]);
     g.innerHTML = '';
     $('titulo-pc').textContent = sec ? sec.nome : 'ENGELIX';
     if (!lista.length) {
@@ -4038,6 +4038,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
           if (tk !== TOKEN) return;
           if (marca.isConnected) cadFechar();
           if (ABA_ATUAL === 'pops') desenharPops(d);
+          avisar('PDF publicado.');
         }).catch(function (e) {
           if (popsFalha(e)) return;
           cadTratar(e, liberar);
