@@ -2042,6 +2042,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       l.push(['todas', 'Todas as tarefas', 'Edite as tarefas de todos', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>']);
     }
     l.push(['imoveis', 'Edificações cadastradas', 'Dados cadastrais dos imóveis', '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01"/>']);
+    if (!EH_CLIENTE) l.push(['x-nome', 'Nome de arquivo', 'Gerar no padrão do escritório', '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>']); /* 130 */
     l.push(['x-entregues', 'Tarefas entregues', 'Tarefas já entregues das obras em andamento', '<path d="M20 6 9 17l-5-5"/>']);
     l.push(['x-finalizadas', 'Obras finalizadas', 'Obras encerradas' + (ehGestor() ? ' (pode reabrir)' : ''), '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="m9 14 2 2 4-4"/>']);
     if (ehGestor()) {
@@ -2142,6 +2143,13 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       $('cad-corpo').innerHTML = '';
       $('folha-cad').hidden = false;
       if (tipo === 'x-entregues') cadEntregues(); else cadFinalizadas();
+      return;
+    }
+    if (tipo === 'x-nome') { /* 130: todos que usam o Controle (cliente não) */
+      if (EH_CLIENTE) return;
+      $('cad-corpo').innerHTML = '';
+      $('folha-cad').hidden = false;
+      cadNomeArquivo();
       return;
     }
     if (tipo === 'x-amb') {
@@ -3213,6 +3221,213 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     if (p.length > 1 && ocupadas.indexOf(sigla) >= 0) sigla = (tipo + p[0].slice(0, 3) + p[p.length - 1][0]).toUpperCase() + numero + versao;
     return { sigla: sigla, aviso: ocupadas.indexOf(sigla) >= 0 ? 'Esta sigla já pertence a outra obra: ajuste.' : '' };
   }
+  /* ---------- Pedido 130: Nome de arquivo (Nomenclatura de Arquivos Rev 04, 24/12/2026). Não grava nada. ---------- */
+  /* Uma linha por documento e formato: "Documento|Formato|modelo". Campos do modelo:
+     {S} sigla, {R} revisão, {D} data, {P} prancha 01.TT, {N} nome da prancha, {Q} número do parecer,
+     {ART:..} tipos aceitos + número e responsável. */
+  var NA_GRUPOS = (function () {
+    var G = [];
+    function g(nome, linhas) { G.push({ nome: nome, linhas: linhas.map(function (l) { var p = l.split('|'); return { doc: p[0], fmt: p[1] || '', mod: p[2] || '' }; }) }); }
+    function pr(b) { return '{S}_' + b + '_{R}_{D}_{P}'; }
+    function un(b) { return '{S}_' + b + '_{R}_{D}'; }
+    function doc(b, d) { return '{S}_' + b + '_' + d + '_{R}_{D}'; }
+    function dt(b, d) { return '{S}_' + b + '_' + d + '_{D}'; }
+    function art(t) { return '{S}_{ART:' + t + '}'; }
+    function md(b, nome, d) { nome = nome || 'Memorial descritivo'; d = d || 'MD'; return [nome + '|PDF|' + doc(b, d), nome + '|DOCX|' + doc(b, d)]; }
+    var CVC = 'Consulta de viabilidade de construção|PDF|{S}_CVC_{D}', CAMB = 'Consulta ambiental|PDF|{S}_CAMB_{D}';
+    var LEV = 'Levantamento topográfico|PDF|' + un('LEVTOPO');
+
+    g('ARQ-EP', ['Pranchas do EP (planta baixa, corte, fachada e volumetria 3D)|PDF|' + pr('ARQ-EP'), 'RRT, ART ou TRT|PDF|' + art('RRT,ART,TRT'),
+      'Arquivo DWG do EP|DWG|' + un('ARQ-EP'), 'Arquivo Revit do EP|Revit|' + un('ARQ-EP')]);
+    g('ARQ-PBA', ['Pranchas do PBA|PDF|' + pr('ARQ-PBA')].concat(md('ARQ-PBA', 'Relatório técnico do PBA', 'RTec'), md('ARQ-PBA', 'Memorial justificativo do PBA', 'MJ'), [
+      'Comprovante de solicitação (Vigilância)|PDF|' + dt('ARQ-PBA', 'CompSol'), 'Parecer da Vigilância (01, 02, 03...)|PDF|{S}_ARQ-PBA_Parecer{Q}_{D}',
+      CVC, CAMB, 'RRT, ART ou TRT|PDF|' + art('RRT,ART,TRT'), 'Arquivo DWG único do PBA e PAL|DWG|' + un('ARQ-PBA-PAL'), 'Arquivo Revit do PBA e PAL|Revit|' + un('ARQ-PBA-PAL')]));
+    g('ARQ-PAL', ['Pranchas do PAL (arquivo único)|PDF|' + un('ARQ-PAL')].concat(md('ARQ-PAL', 'Memorial descritivo do PAL'), [LEV], md('ARQ-PAL', 'Memorial justificativo do PAL', 'MJ'), [
+      'Parecer da SMPHDU (01, 02, 03...)|PDF|{S}_ARQ-PAL_Parecer{Q}_{D}', CVC, CAMB, 'RRT, ART ou TRT|PDF|' + art('RRT,ART,TRT'),
+      'Arquivo DWG único do PBA e PAL|DWG|' + un('ARQ-PBA-PAL'), 'Arquivo Revit do PBA e PAL|Revit|' + un('ARQ-PBA-PAL')]));
+    g('ARQ-PAE', ['Pranchas do projeto executivo|PDF|' + pr('ARQ-PAE')].concat(md('ARQ-PAE', 'Memorial descritivo do projeto executivo'), [
+      'Pranchas do PBA atualizadas|PDF|' + pr('ARQ-PBA')], md('ARQ-PBA', 'Relatório técnico do PBA atualizado', 'RTec'), [
+      'Pranchas do PAL atualizadas (arquivo único)|PDF|' + un('ARQ-PAL')], md('ARQ-PAE', 'Planilha de cálculo de tráfego de elevadores', 'PTR').map(function (l) { return l.replace('|DOCX|', '|XLSX|'); }),
+      md('ARQ-PAE', 'Relatório de cálculo de tráfego de elevadores', 'RTR'), [
+      'RRT, ART ou TRT|PDF|' + art('RRT,ART,TRT'), 'Arquivo DWG final|DWG|' + un('ARQ-PAE'), 'Arquivo Revit final|Revit|' + un('ARQ-PAE')]));
+
+    /* HS: situações 1 a 6 juntas, sem repetir e sem o projeto arquitetônico */
+    g('HS', ['Pranchas do PHS|PDF|' + pr('HS-PHS'), 'Pranchas do PHE (executivo)|PDF|' + pr('HS-PHE')].concat(md('HS', 'Memorial descritivo e de cálculo, com drenagem'), [
+      'Declaração de Conformidade do PHS|PDF|' + dt('HS', 'DecConf'), 'ART ou RRT do projeto hidrossanitário|PDF|' + art('ART,RRT'), CVC, CAMB,
+      'Declaração de viabilidade de água|PDF|' + dt('HS', 'VAG'), 'Declaração de viabilidade de esgoto|PDF|' + dt('HS', 'VES'), 'Fatura de água e esgoto|PDF|' + dt('HS', 'Fat'),
+      'Habite-se Sanitário do parcelamento|PDF|' + dt('HS', 'HabPar'), 'Habite-se Sanitário da edificação|PDF|' + dt('HS', 'HAB'),
+      'Licença Ambiental de Instalação (LAI)|PDF|' + dt('HS', 'LAI'), 'Retificação da LAI|PDF|' + dt('HS', 'RetLAI'), 'Retificação da LAO|PDF|' + dt('HS', 'RetLAO'),
+      'Declaração de viabilidade de lançamento na drenagem pluvial|PDF|' + dt('HS', 'VDR'), 'Declaração do ensaio de percolação|PDF|' + dt('HS', 'EnsPerc'),
+      'Declaração do nível d\'água|PDF|' + dt('HS', 'NA'), 'ART/TRT dos ensaios de solo|PDF|' + art('ART,TRT'), 'Arquivo DWG do PHS e do PHE|DWG|' + un('HS')],
+      md('HS', 'Memorial justificativo do PHS', 'MJ'), ['Comprovante de solicitação (Vigilância)|PDF|' + dt('HS', 'CompSol'), 'Parecer da Vigilância (01, 02, 03...)|PDF|{S}_HS_Parecer{Q}_{D}']));
+    g('DRE', ['Pranchas|PDF|' + pr('DRE'), 'ART ou RRT|PDF|' + art('ART,RRT'), 'Arquivo DWG|DWG|' + un('DRE')]);
+
+    g('ELE-BT', ['Pranchas|PDF|' + pr('ELE-BT')].concat(md('ELE-BT'), ['ART, RRT ou TRT|PDF|' + art('ART,RRT,TRT'), 'Arquivo DWG|DWG|' + un('ELE-BT')]));
+    g('ELE-ENT', ['Pranchas|PDF|' + pr('ELE-ENT'), 'ART ou TRT|PDF|' + art('ART,TRT'), 'Protocolo da CELESC|PDF|' + dt('ELE-ENT', 'PROT'), 'Arquivo DWG|DWG|' + un('ELE-ENT')].concat(md('ELE-ENT'), [
+      'Cálculo de demanda|PDF|' + doc('ELE-ENT', 'CalcDem'), 'Carta da CELESC (projeto liberado)|PDF|' + dt('ELE-ENT', 'CartaCELESC')]));
+    g('ECO', ['Pranchas|PDF|' + pr('ECO') + '_{N}'].concat(md('ECO'), ['ART, RRT ou TRT|PDF|' + art('ART,RRT,TRT'), 'Arquivo DWG (um por prancha)|DWG|' + pr('ECO') + '_{N}']));
+    g('ECO-ABR', ['Pranchas dos abrigos complementares|PDF|' + pr('ECO-ABR') + '_{N}', 'Arquivo DWG dos abrigos (um por prancha)|DWG|' + pr('ECO-ABR') + '_{N}',
+      'Memorial descritivo (o mesmo da estrutura principal)|PDF|' + doc('ECO', 'MD'), 'ART, RRT ou TRT|PDF|' + art('ART,RRT,TRT')]);
+    g('ACE', ['Pranchas|PDF|' + pr('ACE')].concat(md('ACE'), ['Planilha de carga térmica|PDF|' + doc('ACE', 'PCT'), 'ART, RRT ou TRT|PDF|' + art('ART,RRT,TRT'),
+      'Arquivo DWG|DWG|' + un('ACE'), 'Planilha de carga térmica|XLSX|' + doc('ACE', 'PCT')]));
+    [['GSM', 'ART,RRT'], ['SPDA', 'ART,TRT'], ['TER', 'ART,RRT'], ['ALM', 'ART'], ['LOG', 'ART,RRT,TRT']].forEach(function (x) {
+      g(x[0], ['Pranchas|PDF|' + pr(x[0])].concat(md(x[0]), [x[1].replace(/,([^,]+)$/, ' ou $1').replace(/,/g, ', ') + '|PDF|' + art(x[1]), 'Arquivo DWG|DWG|' + un(x[0])]));
+    });
+
+    var PPCI = ['Pranchas do PPCI|PDF|' + pr('PPCI')].concat(md('PPCI', 'Memorial descritivo do PPCI'));
+    var PPCIfim = md('PPCI', 'Memorial justificativo do PPCI', 'MJ').concat(['Comprovante de solicitação (Bombeiros)|PDF|' + dt('PPCI', 'CompSol'), 'Atestado para construção|PDF|' + dt('PPCI', 'AtestConst')]);
+    g('PPCI (área menor que 750 m²)', PPCI.concat(['ART ou RRT|PDF|' + art('ART,RRT'), 'Arquivo DWG do PPCI|DWG|' + un('PPCI')], PPCIfim));
+    g('PPCI (750 m² ou mais)', PPCI.concat(['Pranchas do plano de emergência|PDF|' + pr('PPCI-PE')], md('PPCI-PE', 'Memorial do plano de emergência'),
+      ['ART ou RRT|PDF|' + art('ART,RRT'), 'Arquivo DWG do PPCI|DWG|' + un('PPCI'), 'Arquivo DWG do plano de emergência|DWG|' + un('PPCI-PE')], PPCIfim));
+
+    g('LEVTOPO', [LEV, 'ART, RRT ou TRT|PDF|' + art('ART,RRT,TRT'), 'Arquivo DWG|DWG|' + un('LEVTOPO')]);
+    g('ORC', ['Planilha orçamentária|XLSX|' + doc('ORC', 'PLAN'), 'Memória de cálculo dos quantitativos|XLSX|' + doc('ORC', 'MQ'), 'Curva ABC|PDF|' + doc('ORC', 'ABC'),
+      'Cronograma físico-financeiro|PDF|' + doc('ORC', 'CRON'), 'BDI|PDF|' + doc('ORC', 'BDI'), 'BDI diferenciado|PDF|' + doc('ORC', 'BDIDif'), 'ART ou RRT do orçamento e do cronograma|PDF|' + art('ART,RRT')]);
+
+    /* Seção 8: terceirizado, não renomear (sem modelo) */
+    g('Fotovoltaico', ['Pranchas', 'Memorial descritivo', 'Cotação', 'Lista de materiais', 'ART ou TRT', 'Arquivo DWG', 'Memorial descritivo editável']);
+    ['Estrutura de madeira', 'Estrutura metálica'].forEach(function (n) { g(n, ['Pranchas', 'Memorial descritivo', 'Lista de materiais', 'ART, RRT ou TRT', 'Arquivo DWG', 'Memorial descritivo editável']); });
+    g('ETE (HS)', ['Pranchas da ETE', 'Memorial descritivo e de cálculo da ETE', 'Manual de operação e manutenção da ETE', 'ART do projeto da ETE', 'Arquivo DWG da ETE']);
+    g('Renovação de ar e Climatização', ['Pranchas', 'Memorial descritivo', 'ART, RRT ou TRT', 'Arquivo DWG', 'Memorial descritivo editável']);
+    return G;
+  })();
+  var NA_EXT = { PDF: '.pdf', DOCX: '.docx', XLSX: '.xlsx', DWG: '.dwg', Revit: '.rvt' };
+  var NA_NAO = 'Não renomear: manter o nome do terceirizado.';
+
+  function naPalavras(t) {
+    return String(t || '').replace(/[\\\/:*?"<>|._]/g, ' ').split(/\s+/).filter(Boolean)
+      .map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase(); }).join('');
+  }
+  /* v = { sigla, rev, data (aaaa-mm-dd), total, prancha, parecer, tipo, numero, resp }; devolve { nome } ou { falta } */
+  function naMontar(mod, v) {
+    var falta = [];
+    var nome = mod.replace(/\{ART:[^}]+\}|\{([SRDPNQ])\}/g, function (m, k) {
+      if (!k) {
+        var num = String(v.numero || '').replace(/[\\\/:*?"<>|_\s]/g, ''), resp = naPalavras(v.resp);
+        if (!v.tipo) falta.push('Tipo');
+        if (!num) falta.push('Número');
+        if (!resp) falta.push('Nome completo do responsável');
+        return v.tipo + '_nº' + num + '_' + resp;
+      }
+      if (k === 'S') { if (!v.sigla) falta.push('Edificação'); return v.sigla; }
+      if (k === 'R') return 'R' + pt2(v.rev);
+      if (k === 'D') { var d = /^\d\d(\d\d)-(\d\d)-(\d\d)$/.exec(v.data || ''); if (!d) { falta.push('Data'); return ''; } return d[1] + '.' + d[2] + '.' + d[3]; }
+      if (k === 'P') { var t = /^\d{1,3}$/.test(v.total) ? Number(v.total) : 0; if (!t) falta.push('Quantas pranchas (total)'); return '01.' + pt2(t); }
+      if (k === 'N') { var n = naPalavras(String(v.prancha || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')); if (!n) falta.push('Nome da prancha'); return n; }
+      var q = /^\d{1,3}$/.test(v.parecer) ? Number(v.parecer) : 0; if (!q) falta.push('Número do parecer'); return pt2(q);
+    });
+    return falta.length ? { falta: falta } : { nome: nome };
+  }
+
+  function cadNomeArquivo() {
+    cadTela('form');
+    $('cad-titulo').textContent = 'Nome de arquivo';
+    var corpo = $('cad-corpo'); corpo.innerHTML = '<div class="vazio eng-carga">Preparando tudo para você…</div>';
+    var tk = TOKEN, marca = document.createElement('i'); marca.hidden = true; corpo.appendChild(marca);
+    api({ acao: 'imoveis', token: TOKEN }).then(function (d) {
+      if (tk !== TOKEN || !marca.isConnected) return; /* a janela já mostra outra coisa */
+      corpo.innerHTML = '';
+      var imoveis = (d.imoveis || []).slice().sort(function (a, b) { return String(a.obra).localeCompare(String(b.obra), 'pt-BR'); });
+      function opcoes(sel, lista) {
+        sel.innerHTML = '';
+        lista.forEach(function (x) { var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; sel.appendChild(o); });
+        sel.value = lista.length && lista[0][0] === '' ? '' : (lista[0] || [''])[0];
+      }
+      function escolha(rot, lista) { var s = document.createElement('select'); opcoes(s, lista); return cadCampo(rot, s); }
+      var obra = escolha('Edificação', [['', 'Escolha…']].concat(imoveis.map(function (x, i) { return [String(i), x.obra + ' · ' + (x.sigla || 'sem sigla') + (x.finalizada ? ' (finalizada)' : '')]; })));
+      var disc = escolha('Disciplina e etapa', [['', 'Escolha…']].concat(NA_GRUPOS.map(function (g, i) { return [String(i), g.nome]; })));
+      var docu = escolha('Documento', [['', 'Escolha a disciplina']]);
+      var fmt = escolha('Formato', [['', '—']]);
+      var extra = {};
+      function campo(k, rot, el) { cadCampo(rot, el); extra[k] = el; el.parentNode.hidden = true; el.addEventListener('input', atualizar); return el; }
+      function entrada(tipo, modo) { var i = document.createElement('input'); i.type = tipo; i.autocomplete = 'off'; if (modo) i.inputMode = modo; return i; }
+      var rev = 0, rv = document.createElement('div'); rv.className = 'rev';
+      var menos = document.createElement('button'), mais = document.createElement('button'), num = document.createElement('span');
+      menos.type = mais.type = 'button'; menos.textContent = '−'; mais.textContent = '+'; menos.setAttribute('aria-label', 'Diminuir revisão'); mais.setAttribute('aria-label', 'Aumentar revisão');
+      rv.appendChild(menos); rv.appendChild(num); rv.appendChild(mais);
+      function mudaRev(n) { rev = Math.max(0, Math.min(99, rev + n)); num.textContent = 'Rev ' + pt2(rev); atualizar(); }
+      cadCampo('Revisão', rv); extra.rev = rv; rv.parentNode.hidden = true;
+      menos.addEventListener('click', function () { mudaRev(-1); }); mais.addEventListener('click', function () { mudaRev(1); });
+      var hoje = new Date();
+      campo('data', 'Data', entrada('date')).value = hoje.getFullYear() + '-' + pt2(hoje.getMonth() + 1) + '-' + pt2(hoje.getDate());
+      campo('total', 'Quantas pranchas (total)', entrada('text', 'numeric'));
+      campo('prancha', 'Nome da prancha', entrada('text'));
+      campo('parecer', 'Número do parecer', entrada('text', 'numeric'));
+      campo('tipo', 'Tipo (ART, RRT ou TRT)', document.createElement('select'));
+      campo('numero', 'Número', entrada('text'));
+      campo('resp', 'Nome completo do responsável', entrada('text'));
+
+      var fim = document.createElement('div'); fim.className = 'det';
+      var rot = document.createElement('small'); rot.textContent = 'Nome do arquivo';
+      var nome = document.createElement('div');
+      nome.style.cssText = 'font-size:20px;font-weight:700;color:#1f3a5f;background:#eef3f9;border-radius:12px;padding:14px 16px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all';
+      var aviso = document.createElement('div'); aviso.className = 'cad-erro'; aviso.setAttribute('role', 'status');
+      var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'mini'; bt.textContent = 'Copiar nome';
+      bt.style.cssText = 'width:100%;min-height:48px;border-radius:8px;font-size:16px;font-weight:bold';
+      var nota = document.createElement('small'); nota.textContent = 'A cópia sai sem a extensão.';
+      [rot, nome, bt, aviso, nota].forEach(function (e) { fim.appendChild(e); }); corpo.appendChild(fim);
+      var semExt = '';
+
+      function linhas() { var g = NA_GRUPOS[disc.value]; return g ? g.linhas.filter(function (l) { return l.doc === docu.value; }) : []; }
+      function linha() { return linhas().filter(function (l) { return l.fmt === fmt.value; })[0]; }
+      function atualizar() {
+        var l = linha(), m = l ? l.mod : '', art = /\{ART:([^}]+)\}/.exec(m);
+        var usa = { rev: /\{R\}/.test(m), data: /\{D\}/.test(m), total: /\{P\}/.test(m), prancha: /\{N\}/.test(m), parecer: /\{Q\}/.test(m), tipo: !!art, numero: !!art, resp: !!art };
+        for (var k in extra) extra[k].parentNode.hidden = !usa[k];
+        fmt.parentNode.hidden = !!l && !m;
+        if (art && extra.tipo.getAttribute('data-t') !== art[1]) {
+          var antes = extra.tipo.value, tipos = art[1].split(',');
+          opcoes(extra.tipo, (tipos.length > 1 ? [['', 'Escolha…']] : []).concat(tipos.map(function (t) { return [t, t]; })));
+          if (tipos.indexOf(antes) >= 0) extra.tipo.value = antes;
+          extra.tipo.setAttribute('data-t', art[1]);
+        }
+        var x = imoveis[obra.value], texto = '', msg = '';
+        semExt = '';
+        if (l && !m) msg = NA_NAO;
+        else if (x && !x.sigla) msg = 'Esta edificação está sem sigla no cadastro: defina a sigla em Edificações cadastradas para gerar o nome.';
+        else {
+          var falta = [];
+          if (!x) falta.push('Edificação');
+          if (!disc.value) falta.push('Disciplina e etapa');
+          if (!l) falta.push('Documento');
+          if (l) {
+            var r = naMontar(m, { sigla: x ? x.sigla : '?', rev: rev, data: extra.data.value, total: extra.total.value.trim(), prancha: extra.prancha.value,
+              parecer: extra.parecer.value.trim(), tipo: extra.tipo.value, numero: extra.numero.value, resp: extra.resp.value });
+            if (r.falta) falta = falta.concat(r.falta); else if (!falta.length) { semExt = r.nome; texto = r.nome + NA_EXT[l.fmt]; }
+          }
+          if (falta.length) msg = 'Falta preencher: ' + falta.join(', ') + '.';
+        }
+        nome.textContent = texto || '—'; aviso.textContent = msg; aviso.style.color = '';
+        bt.hidden = nota.hidden = !!l && !m;
+        nome.hidden = rot.hidden = !!l && !m;
+      }
+      function formatos() {
+        var l = linhas();
+        opcoes(fmt, l.length && l[0].fmt ? l.map(function (y) { return [y.fmt, y.fmt]; }) : [['', '—']]);
+        atualizar();
+      }
+      obra.addEventListener('change', atualizar);
+      disc.addEventListener('change', function () {
+        var g = NA_GRUPOS[disc.value], vistos = {}, lista = [];
+        if (g) g.linhas.forEach(function (l) { if (!vistos[l.doc]) { vistos[l.doc] = 1; lista.push([l.doc, l.doc]); } });
+        opcoes(docu, g ? [['', 'Escolha…']].concat(lista) : [['', 'Escolha a disciplina']]);
+        formatos();
+      });
+      docu.addEventListener('change', formatos);
+      fmt.addEventListener('change', atualizar);
+      bt.addEventListener('click', function () {
+        atualizar();
+        if (!semExt) { aviso.textContent = aviso.textContent || 'Falta preencher os campos.'; return; }
+        function falhou() {
+          aviso.textContent = 'Não foi possível copiar. Selecione o nome acima e copie (sem a extensão).';
+          var s = window.getSelection(), f = document.createRange(); f.setStart(nome.firstChild, 0); f.setEnd(nome.firstChild, semExt.length); s.removeAllRanges(); s.addRange(f);
+        }
+        try { navigator.clipboard.writeText(semExt).then(function () { avisar('Nome copiado.'); }, falhou); } catch (e) { falhou(); }
+      });
+      mudaRev(0);
+    }).catch(function (e) { if (!marca.isConnected) return; corpo.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; cadTratar(e); });
+  }
+
   function cadNovoImovel() {
     cadTela('form');
     $('cad-titulo').textContent = 'Cadastrar imóvel';
