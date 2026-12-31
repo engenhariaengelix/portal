@@ -1567,6 +1567,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       return;
     }
     if (n.tipo === 'obra') return;
+    if (n.tipo === 'ponto') { $('folha-notif').hidden = true; abrirPonto(); return; }
     if (n.tipo === 'ferias') { $('folha-notif').hidden = true; abrirModalCad(function () { cadCalendario(); }); return; }
     if (n.tipo === 'folga') { $('folha-notif').hidden = true; abrirModalCad(function () { cadCalendario(); }); return; }
     if (n.tipo === 'ambiente') { $('folha-notif').hidden = true; abrirCad('x-amb'); return; }
