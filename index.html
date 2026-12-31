@@ -113,6 +113,9 @@ button.tarefa{width:100%;background:none;border:0;border-top:1px solid #e1e6ec;p
 .limpar{align-self:flex-start;background:none;border:0;color:#1f3a5f;font-size:14px;text-decoration:underline;padding:8px 0}
 #folha-tarefa{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end}
 #folha-tarefa .conteudo{width:100%;max-width:520px;margin:0 auto;background:#fff;border-radius:16px 16px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;max-height:85dvh;overflow:auto}
+.obs-i{display:inline-block;width:.8em;height:.8em;margin-left:5px;cursor:pointer;position:relative;vertical-align:baseline}
+.obs-i svg{display:block;width:100%;height:100%}
+.obs-i::after{content:'';position:absolute;top:-10px;right:-10px;bottom:-10px;left:-6px}
 .det{display:flex;flex-direction:column;gap:2px;border-top:1px solid #e1e6ec;padding-top:8px;margin-top:8px}
 .det small{font-size:12px;color:#4f5d6b}
 .det span{font-size:16px;color:#222;line-height:1.35;white-space:pre-wrap}
@@ -1914,6 +1917,19 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     });
   }
 
+  /* 135: balãozinho preso à última palavra do nome da tarefa, só quando há observação */
+  function nomeComObs(el, x, antes) {
+    var t = (antes || '') + String(x.tarefa || '');
+    if (!String(x.obs || '').trim()) { el.textContent = t; return; }
+    var i = t.lastIndexOf(' ') + 1;
+    el.textContent = t.slice(0, i);
+    var fim = document.createElement('b'); fim.style.cssText = 'white-space:nowrap;font-weight:inherit'; fim.textContent = t.slice(i);
+    var ic = document.createElement('i'); ic.className = 'obs-i'; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', 'Ver observação');
+    ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#1f3a5f" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-11.6 7.1L3 21l2.1-5.6A8 8 0 1 1 21 11.5z"/></svg>';
+    ic.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); if (el.closest('#folha-cad')) cadFechar(); abrirDetalhe(x, true); });
+    fim.appendChild(ic); el.appendChild(fim);
+  }
+
   /* Aba Tarefas: todas as tarefas, agrupadas por obra (A–Z), com Não entregues e Prontas */
   function cartaoTarefa(x) {
     var d = document.createElement('button');
@@ -1922,7 +1938,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     var t = document.createElement('div');
     t.className = 't';
     var a = document.createElement('span'); a.textContent = (x.disciplina ? x.disciplina + ' · ' : '') + x.situacao + (x.obraFinalizada ? ' · obra finalizada' : '');
-    var b = document.createElement('span'); b.textContent = x.tarefa;
+    var b = document.createElement('span'); nomeComObs(b, x);
     t.appendChild(a); t.appendChild(b);
     var q = document.createElement('span');
     q.className = 'etq ' + (x.papel || 'resp');
@@ -2034,22 +2050,18 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
   }
 
   /* Controle de projetos: itens do submenu e da tela de ícones */
-  function itensCtl() {
+  function itensCtl() { /* 135: ordem dos cartões: tarefas, cadastrar tarefa, edificações, cadastrar imóvel, nome de arquivo */
     var l = [
       ['tarefas', 'Minhas tarefas', 'Suas tarefas por obra', ICONES.controle],
       ['resumo', 'Resumo geral', 'Situação de todas as obras', '<path d="M3 3v18h18"/><path d="M7 15v3M12 9v9M17 5v13"/>']
     ];
-    if (ehGestor()) {
-      l.push(['todas', 'Todas as tarefas', 'Edite as tarefas de todos', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>']);
-    }
-    l.push(['imoveis', 'Edificações cadastradas', 'Dados cadastrais dos imóveis', '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01"/>']);
-    if (!EH_CLIENTE) l.push(['x-nome', 'Nome de arquivo', 'Gerar no padrão do escritório', '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>']); /* 130 */
+    if (ehGestor()) l.push(['todas', 'Todas as tarefas', 'Edite as tarefas de todos', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>']);
     l.push(['x-entregues', 'Tarefas entregues', 'Tarefas já entregues das obras em andamento', '<path d="M20 6 9 17l-5-5"/>']);
     l.push(['x-finalizadas', 'Obras finalizadas', 'Obras encerradas' + (ehGestor() ? ' (pode reabrir)' : ''), '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="m9 14 2 2 4-4"/>']);
-    if (ehGestor()) {
-      l.push(['x-novoimovel', 'Cadastrar imóvel', 'Nova edificação', '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/>']);
-      l.push(['x-novatarefa', 'Cadastrar tarefa', 'Nova tarefa em uma obra', '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M12 11v6M9 14h6"/>']);
-    }
+    if (ehGestor()) l.push(['x-novatarefa', 'Cadastrar tarefa', 'Nova tarefa em uma obra', '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M12 11v6M9 14h6"/>']);
+    l.push(['imoveis', 'Edificações cadastradas', 'Dados cadastrais dos imóveis', '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01"/>']);
+    if (ehGestor()) l.push(['x-novoimovel', 'Cadastrar imóvel', 'Nova edificação', '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/>']);
+    if (!EH_CLIENTE) l.push(['x-nome', 'Nome de arquivo', 'Gerar no padrão do escritório', '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>']); /* 130 */
     return l;
   }
   function montarCtl() {
@@ -2834,7 +2846,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
         itens.forEach(function (x) {
           if (x.obra !== obra) { obra = x.obra; var h = document.createElement('div'); h.style.cssText = 'font-weight:bold;color:#1f3a5f;margin:14px 0 4px'; nomeComInfo(h, obra); box.appendChild(h); }
           var c = document.createElement('div'); c.className = 'det'; c.style.cursor = 'pointer';
-          var a = document.createElement('div'); a.style.fontWeight = 'bold'; a.textContent = x.disciplina + ' · ' + x.tarefa;
+          var a = document.createElement('div'); a.style.fontWeight = 'bold'; nomeComObs(a, x, x.disciplina + ' · ');
           var b = document.createElement('small'); b.textContent = 'Revisão ' + (x.revisao || '—') + ' · Resp.: ' + (x.responsavel || '—') + (x.apoio && x.apoio !== '-' ? ' · Apoio: ' + x.apoio : '');
           c.appendChild(a); c.appendChild(b);
           c.addEventListener('click', function () { if (!tela) cadFechar(); abrirDetalhe(x); });
@@ -3750,12 +3762,18 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     detLinha('', w);
   }
 
-  function abrirDetalhe(x) {
+  function verObs() {
+    var r = [].filter.call($('det-campos').querySelectorAll('.det > small'), function (s) { return s.textContent === 'Observação'; })[0];
+    if (r) r.parentNode.scrollIntoView({ block: 'center' });
+  }
+
+  function abrirDetalhe(x, mostrarObs) {
     DET = x; PEND = {}; DET_SAIR = false; $('det-aviso').textContent = ''; $('det-salvo').textContent = '';
     var nome = $('nome-perfil').textContent;
     var c = lerJson(CHAVE_LISTAS);
     detMontar(c && c.nome === nome ? c.dados : null);
     $('folha-tarefa').hidden = false;
+    if (mostrarObs) verObs();
     api({ acao: 'listas', token: TOKEN }).then(function (d) {
       var semMed = {}; for (var k in d) if (k !== 'medicoes') semMed[k] = d[k];
       gravarJson(CHAVE_LISTAS, { nome: nome, dados: semMed });
@@ -3763,6 +3781,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       if (JSON.stringify(d) === JSON.stringify(detListas)) return;
       if (detListas && $('det-campos').contains(document.activeElement)) return;
       detMontar(d);
+      if (mostrarObs) verObs();
     }).catch(function (e) {
       if (e && e.message === 'SESSAO_INVALIDA') tratarErro(e);
     });
