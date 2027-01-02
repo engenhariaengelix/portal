@@ -375,6 +375,7 @@ var LeitorPBA = (function () {
 </script>
 <script src="gas-shim.js?v=12"></script>
 <script src="janela.js?v=1"></script>
+<script src="pdfdoc.js?v=3"></script>
 <script>
 var CHAVE_PORTAL_TPL = '';
 var PORTAL_API = 'https://script.google.com/macros/s/AKfycbxF-7TOyL8YyNmawN-MW3crYqy5YALc3vVWW8mGkWTSOPGgigx4rhgdCM8IvOc_RqMT/exec';
@@ -711,14 +712,26 @@ async function renumera(){
   if (!await janela({ titulo: 'Renumerar ambientes?', texto: 'Renumerar o campo "Renomeado" em sequência (1, 2, 3...), seguindo a ordem crescente do AC analisado e mantendo as letras (ex.: 4a e 4b ficam juntos)? Os números atuais serão substituídos.', sim: 'Renumerar' })) return;
   await salvaResumoSilencioso(); await chamar('renumerarObra', S.obra.id); toast('Renumeração concluída.'); abrirObra(S.obra.id, 'resumo');
 }
+/* Pedido 162: o PDF do Resumo é montado na tela, com o timbre; Excel e DXF continuam vindo do servidor. */
+async function arquivoResumo(f){
+  if (f !== 'pdf') {
+    var r = await chamar('exportarResumo', S.obra.id, f);
+    var bin = atob(r.base64), u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return { nome: r.nomeArquivo, mime: r.mime, dados: u8 };
+  }
+  var R = await chamar('obterResumo', S.obra.id);
+  var p = {}; new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(new Date()).forEach(function(x){ p[x.type] = x.value; });
+  var nome = R.obra.nome + ' AC - ' + R.obra.revisao + ' - ' + p.year + '.' + p.month + '.' + p.day + '.pdf';
+  try { return { nome: nome, mime: 'application/pdf', dados: await PdfDoc.cargaBytes(R, p.day + '/' + p.month + '/' + p.year) }; }
+  catch (e) { toast('Não foi possível gerar o PDF. Tente novamente.', true); throw e; }
+}
 async function exporta(f){
   if (Object.keys(S.edits).length && await janela({ titulo: 'Há alterações não salvas', texto: 'Salvar antes de exportar?', nao: 'Não salvar', sim: 'Salvar' })) await salvaResumoSilencioso();
-  var r = await chamar('exportarResumo', S.obra.id, f);
-  var bin = atob(r.base64), arr = new Uint8Array(bin.length);
-  for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([arr], { type: r.mime })); a.download = r.nomeArquivo;
+  var r = await arquivoResumo(f);
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.dados], { type: r.mime })); a.download = r.nome;
   document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-  toast('Arquivo gerado: ' + r.nomeArquivo);
+  toast('Arquivo gerado: ' + r.nome);
 }
 
 // ZIP simples (sem compressão) montado no próprio navegador: junta PDF, Excel e DXF num único arquivo.
@@ -755,11 +768,9 @@ async function exportaTodos(){
   var fmts = [['pdf', 'PDF'], ['xlsx', 'Excel'], ['dxf', 'DXF']];
   for (var i = 0; i < fmts.length; i++) {
     toast('Gerando ' + fmts[i][1] + ' (' + (i + 1) + ' de 3)...');
-    var r = await chamar('exportarResumo', S.obra.id, fmts[i][0]);
-    var bin = atob(r.base64), u8 = new Uint8Array(bin.length);
-    for (var k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
-    arqs.push({ nome: r.nomeArquivo, dados: u8 });
-    if (!base) base = r.nomeArquivo.replace(/\.[^.]+$/, '');
+    var r = await arquivoResumo(fmts[i][0]);
+    arqs.push({ nome: r.nome, dados: r.dados });
+    if (!base) base = r.nome.replace(/\.[^.]+$/, '');
   }
   var a = document.createElement('a'); a.href = URL.createObjectURL(montaZip(arqs)); a.download = base + '.zip';
   document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);

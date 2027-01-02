@@ -68,11 +68,13 @@ function pagina() {
       var y = base - 2.5 - 11.2 * (linhas.length - 1);
       linhas.forEach(function (s, i) { o.txt(s, x, y + 11.2 * i, 9, false, 'd', '#1f497d'); });
     },
+    img: function (x, y, w, h) { c.push('q ' + f2(w) + ' 0 0 ' + f2(h) + ' ' + f2(x) + ' ' + f2(ALT - y - h) + ' cm /Lg Do Q'); },
     fim: function () { return c.join('\n'); }
   };
   return o;
 }
-function montar(paginas, jpg) {
+function montar(paginas, jpg, px) {
+  px = px || [547, 261];
   var partes = [], pos = 0, ind = [];
   function bytes(s) { var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255; return a; }
   function add(x) { var a = typeof x === 'string' ? bytes(x) : x; partes.push(a); pos += a.length; }
@@ -87,7 +89,7 @@ function montar(paginas, jpg) {
   obj(2, '<< /Type /Pages /Count ' + n + ' /Kids [' + paginas.map(function (p, i) { return (6 + i * 2) + ' 0 R'; }).join(' ') + '] >>');
   obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-  obj(5, '<< /Type /XObject /Subtype /Image /Width 547 /Height 261 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>', jpg);
+  obj(5, '<< /Type /XObject /Subtype /Image /Width ' + px[0] + ' /Height ' + px[1] + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>', jpg);
   paginas.forEach(function (p, i) {
     obj(6 + i * 2, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + LARG + ' ' + ALT + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Lg 5 0 R >> >> /Contents ' + (7 + i * 2) + ' 0 R >>');
     var s = bytes(p.fim()); obj(7 + i * 2, '<< /Length ' + s.length + ' >>', s);
@@ -299,5 +301,101 @@ function ajuste(d) {
   return paginas;
 }
 
-return { exportar: exportar, relatorio: relatorio, ajuste: ajuste, montar: montar };
+/* ---------- Carga Térmica: tabela Resumo com o timbre da Engenharia (pedido 162) ---------- */
+var RODAPE_ENG = ['Rua Crispim Mira, 184 – Sala 501', 'Golden Office Exclusive', 'Centro – CEP 88020-540 - Florianópolis – SC', 'Fone/Fax (048) 3304 2700'];
+/* R = resposta de obterResumo; hoje = 'dd/MM/aaaa'. Devolve a lista de páginas. */
+function carga(R, hoje) {
+  var X = 28.8, LG = LARG - 2 * X, FIM = ALT - 76, T = 7.2, LH = T * 1.2, PX = 2.5, PY = 2.4, BORDA = '#c9ced6', TINTA = '#000000';
+  var CAB = ['Pavimento', 'Ambiente', 'Área (m²)', 'AC Analisado', 'Carga Térmica Calculada (BTUs)', 'AC a ser Utilizado (BTUs)', 'Previsto em Projeto (REV 00)',
+    'AC Adotado (BTUs)', 'Renomeado', 'Comprimento da tubulação frigorífera em planta (m)', 'Dim. Total (m)', 'Dim. 10% a mais (m)', 'Carga (W)', 'Alteração necessária'];
+  var PESOS = [105, 210, 80, 85, 95, 90, 95, 95, 90, 120, 90, 95, 85, 95], soma = PESOS.reduce(function (a, b) { return a + b; }, 0);
+  var COL = PESOS.map(function (w) { return w * LG / soma; });
+  var CENTRO = { 3: 1, 8: 1, 13: 1 };
+  function br(v, casas) {
+    if (v === '' || v == null) return '';
+    if (typeof v !== 'number') return String(v);
+    return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  }
+  var CASAS = { 2: 2, 4: 0, 5: 0, 6: 0, 7: 0, 9: 2, 10: 2, 11: 2, 12: 0 };
+  function ac(n) { return (n === '' || n == null) ? '' : 'AC-' + n; }
+
+  var linhas = [], pav = null, acc = null, ger = { a: 0, d: 0, m: 0, w: 0 }, pend = 0, temAmar = false, temLil = false;
+  function total(rotulo, s) { linhas.push({ c: [rotulo, '', s.a, '', '', '', '', '', '', '', s.d, s.m, s.w, ''], neg: true, fundo: '#e8edf4' }); }
+  R.linhas.forEach(function (l) {
+    if (l.pav !== pav) { if (acc) total('Total ' + pav, acc); pav = l.pav; acc = { a: 0, d: 0, m: 0, w: 0 }; }
+    if (l.pend.length) pend++;
+    var fundo = null;
+    if (l.alerta) { fundo = '#fff2cc'; temAmar = true; } else if (l.reduzConf) { fundo = '#e6d5f5'; temLil = true; }
+    linhas.push({ fundo: fundo, c: [l.pav, l.nome, l.area, ac(l.acAnalisado), Math.round(l.btu), l.sug || '', l.previsto, l.adotado === '' ? 'pendente' : l.adotado, ac(l.acRenomeado),
+      l.tubPlanta === '' ? 'pendente' : l.tubPlanta, l.dimTotal == null ? 'pendente' : l.dimTotal, l.dimMais == null ? 'pendente' : l.dimMais, l.w == null ? '' : l.w,
+      l.alerta ? 'Aumentar' : (l.reduzConf ? 'Reduzir' : '')] });
+    [acc, ger].forEach(function (s) { s.a += l.area; s.d += l.dimTotal || 0; s.m += l.dimMais || 0; s.w += l.w || 0; });
+  });
+  if (acc) total('Total ' + pav, acc);
+  total('TOTAL GERAL', ger);
+
+  var obra = R.obra, topo = [];
+  topo.push({ s: 'RESUMO DE CARGA TÉRMICA POR AC / AMBIENTE', t: 11, neg: true });
+  topo.push({ s: obra.nome + ' - ' + obra.revisao + ' - ' + hoje, t: 8 });
+  topo.push({ s: (obra.endereco || '') + (obra.cep ? ' - CEP ' + obra.cep : '') + (pend ? '   |   Ambientes com pendência: ' + pend : ''), t: 8 });
+  var lg = [];
+  if (temAmar) lg.push('Linhas em amarelo: AC a aumentar (previsto em projeto menor que o calculado).');
+  if (temLil) lg.push('Linhas em lilás: redução do previsto (REV 00) para o aparelho sugerido confirmada.');
+  if (lg.length) topo.push({ s: lg.join(' '), t: 8 });
+
+  var paginas = [], p, y;
+  /* textos do alto não passam por baixo do logo */
+  var LIVRE = LARG - 42.5 - 141.2 - X - 8;
+  function quebras(c, neg) { return c.map(function (s, i) { return quebrar(s, neg ? 'F2' : 'F1', T, COL[i] - 2 * PX); }); }
+  function altura(q) { return Math.max.apply(null, q.map(function (x) { return x.length; })) * LH + 2 * PY; }
+  function linha(q, h, neg, fundo, cab, numeros) {
+    var x = X;
+    q.forEach(function (txts, i) {
+      var w = COL[i];
+      if (fundo) p.fundo(x, y, w, h, fundo);
+      p.borda(x, y, w, h, .5, BORDA);
+      var centro = cab || CENTRO[i], dir = !centro && numeros[i];
+      var y0 = y + (h - txts.length * LH) / 2;
+      txts.forEach(function (s, k) { p.txt(s, centro ? x + w / 2 : dir ? x + w - PX : x + PX, y0 + T * .95 + LH * k, T, neg, centro ? 'c' : dir ? 'd' : '', cab ? '#ffffff' : TINTA); });
+      x += w;
+    });
+    y += h;
+  }
+  function nova() {
+    p = pagina(); paginas.push(p);
+    p.img(LARG - 42.5 - 141.2, 17.9, 141.2, 73.1);
+    RODAPE_ENG.forEach(function (s, i) { p.txt(s, LARG - 39.4, ALT - 32.4 - 2.36 - 9.2 * (RODAPE_ENG.length - 1 - i), 8, false, 'd', '#0000ff'); });
+    y = 30;
+    topo.forEach(function (o) {
+      quebrar(o.s, o.neg ? 'F2' : 'F1', o.t, LIVRE).forEach(function (s) { p.txt(s, X, y + o.t, o.t, !!o.neg, '', TINTA); y += o.t * 1.35; });
+    });
+    y = Math.max(y + 6, 97);
+    var q = quebras(CAB, true);
+    linha(q, altura(q), true, '#1f3a5f', true, {});
+  }
+  nova();
+  linhas.forEach(function (l) {
+    var numeros = {};
+    var txt = l.c.map(function (v, i) { if (typeof v === 'number') numeros[i] = 1; return CASAS[i] === undefined ? String(v == null ? '' : v) : br(v, CASAS[i]); });
+    var q = quebras(txt, l.neg), h = altura(q);
+    if (y + h > FIM) nova();
+    linha(q, h, l.neg, l.fundo, false, numeros);
+  });
+  paginas.forEach(function (pg, n) { pg.txt(String(n + 1) + ' de ' + paginas.length, LARG / 2, ALT - 34, 8, false, 'c', TINTA); });
+  return paginas;
+}
+var LOGO_ENG = null;
+/* bytes do PDF da Carga Térmica, prontos para baixar ou pôr no ZIP */
+function cargaBytes(R, hoje) {
+  var pronto = LOGO_ENG ? Promise.resolve(LOGO_ENG) :
+    fetch('logo-timbre-eng.jpg').then(function (r) { if (!r.ok) throw new Error('Não foi possível carregar o logo. Tente novamente.'); return r.arrayBuffer(); }).then(function (b) { LOGO_ENG = new Uint8Array(b); return LOGO_ENG; });
+  return pronto.then(function (jpg) {
+    var partes = montar(carga(R, hoje), jpg, [1022, 527]);
+    var n = partes.reduce(function (a, x) { return a + x.length; }, 0), u8 = new Uint8Array(n), o = 0;
+    partes.forEach(function (x) { u8.set(x, o); o += x.length; });
+    return u8;
+  });
+}
+
+return { exportar: exportar, relatorio: relatorio, ajuste: ajuste, montar: montar, carga: carga, cargaBytes: cargaBytes };
 })();
