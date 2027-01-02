@@ -69,8 +69,9 @@ nav.abas{flex:none}
 .pop{display:flex;flex-direction:column;gap:12px;background:#fff;border:1px solid #e1e6ec;border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .pop-i{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
 .pop-i b{font-size:16px;color:#1f3a5f}.pop-i span{font-size:14px;color:#4f5d6b}
-.pop-a{display:flex;gap:8px;flex-wrap:wrap}
-@media (min-width:700px){.pop{flex-direction:row;align-items:center;justify-content:space-between}}
+.pop-a{display:flex;gap:8px;flex-wrap:nowrap}
+.pop-a .pop-bt{flex:1 1 auto;min-width:0;padding:0 4px;white-space:nowrap;font-size:clamp(13px,4vw,16px)}
+@media (min-width:700px){.pop{flex-direction:row;align-items:center;justify-content:space-between}.pop-a{flex:none}.pop-a .pop-bt{padding:0 14px}}
 #pop-ver{position:fixed;top:0;right:0;bottom:0;left:0;z-index:85;background:#4a5560;display:flex;flex-direction:column}
 #pop-ver[hidden]{display:none}
 .popv-topo{display:flex;align-items:center;gap:10px;background:#1f3a5f;color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
