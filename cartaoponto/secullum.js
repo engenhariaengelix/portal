@@ -72,7 +72,7 @@
     paginas.forEach(function (it) {
       var r = lerPagina(it); if (!r || !r.nome) return;
       if (!periodo) periodo = r.periodo;
-      funcs.push({ nome: r.nome, funcao: r.funcao, horario: r.horario, totais: r.totais, dias: r.dias });
+      funcs.push({ nome: r.nome.toLocaleUpperCase('pt-BR'), funcao: r.funcao, horario: r.horario, totais: r.totais, dias: r.dias });
     });
     return { periodo: periodo, funcionarios: funcs };
   }

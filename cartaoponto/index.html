@@ -147,7 +147,7 @@ button.bt.sodif{width:100%}
 <div id="carreg" hidden><span id="carregmsg" class="eng-carga">Preparando tudo para você…</span></div>
 <div id="impressao"></div>
 <script src="vendor/pdf.min.js"></script>
-<script src="secullum.js?v=3"></script>
+<script src="secullum.js?v=4"></script>
 <script src="../gas-shim.js?v=12"></script>
 <script src="../janela.js?v=1"></script>
 <script>
@@ -732,7 +732,7 @@ function lerImportado(arq) {
       return api('cartaoPontoAjustes', { mes: mes }).then(function (a) {
         // só troca o que está na tela depois de ler os ajustes salvos
         S.sec = r.dados; S.mes = mes; S.pdf = r.bytes; S.pdfNome = arq.name; S.reenvio = null; S.aj = {}; S.obs = {}; S.mostrarNT = false; S.rodadas = null;
-        a.itens.forEach(function (x) { S.aj[chave(x.f, x.d)] = x.p; if (x.o) S.obs[chave(x.f, x.d)] = x.o; });
+        a.itens.forEach(function (x) { var f = String(x.f).toLocaleUpperCase('pt-BR'); S.aj[chave(f, x.d)] = x.p; if (x.o) S.obs[chave(f, x.d)] = x.o; });
         S.carimbo = a.carimbo || ''; S.salvo = retrato();
       });
     }).then(function () {
