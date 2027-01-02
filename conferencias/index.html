@@ -117,24 +117,7 @@ b.fat-alerta{padding:1px 6px}
  .fat-cab{display:grid;background:#eef1f5;color:#1f3a5f;font-weight:700;padding:8px 10px}
  .fat-cab span:nth-child(4){text-align:right}
 }
-@media print{
- @page{size:A4 landscape;margin:10mm}
- body{background:#fff}
- header,#corpo{display:none}
- #folha{display:block}
- #folha table{font-size:10px}
- #folha th,#folha td{white-space:normal;position:static;padding:3px 4px;border:1px solid #c4ccd6}
- #folha h1{font-size:16px}
- #folha tr{break-inside:avoid}
- /* 150: papel timbrado. O logo e o espaço do rodapé se repetem em cada página; o rodapé fica no pé, sem cobrir a tabela. */
- #folha table.pag{width:100%;border-collapse:collapse;font-size:inherit}
- #folha table.pag>thead>tr>td,#folha table.pag>tbody>tr>td,#folha table.pag>tfoot>tr>td{border:0;padding:0;white-space:normal}
- #folha table.pag>tbody>tr{break-inside:auto}
- #folha .tlogo{display:block;width:118.5pt;height:61.1pt;margin:0 0 6px auto}
- #folha .resrod{height:40pt}
- #folha .rod{position:fixed;right:0;bottom:0;text-align:right;font-family:Arial,Helvetica,sans-serif!important;font-size:9pt;line-height:11.2pt;color:#1F497D}
-}
- body.no-portal>header{display:none}
+body.no-portal>header{display:none}
 
 .eng-carga{text-align:center}
 .eng-carga::before{content:"";display:block;width:min(280px,80%);height:8px;margin:0 auto 8px;border-radius:8px;background:linear-gradient(#1f3a5f,#1f3a5f) 0 0/8% 100% no-repeat #e3e8ef;animation:engcarga 9s cubic-bezier(.15,.7,.3,1) forwards}
@@ -147,6 +130,7 @@ b.fat-alerta{padding:1px 6px}
 <div id="corpo"><nav id="lista"></nav><main id="rel"><p class="nota">Escolha um relatório na lista.</p></main></div>
 <div id="folha"></div>
 <script src="../gas-shim.js?v=12"></script>
+<script src="../pdfdoc.js?v=1"></script>
 <script src="faturamento.js?v=1"></script>
 <script>
 (function () {
@@ -724,12 +708,12 @@ function descricao() {
   return br(P.ini) + ' a ' + br(P.fim) + (f.length ? ' · ' + f.join(' · ') : '');
 }
 function pdf() {
-  $('folha').innerHTML = '<table class="pag"><thead><tr><td><img class="tlogo" src="logo-timbre.jpg" alt="ENGELIX"></td></tr></thead><tfoot><tr><td><div class="resrod"></div></td></tr></tfoot><tbody><tr><td><h1>' + esc(REL[atual].t) + '</h1><p class="nota">' + esc(descricao()) + '</p>' +
-    modelo.map(function (b) { return tabela(b, true); }).join('').replace(/<div class="rolagem">|<\/div>/g, '') + '</td></tr></tbody></table><div class="rod">' + RODAPE + '</div>';
-  var antes = document.title; document.title = nomeArquivo();
-  var img = $('folha').querySelector('img');
-  var ir = function () { window.print(); setTimeout(function () { document.title = antes; }, 1000); };
-  if (img && !img.complete) img.onload = img.onerror = ir; else ir();
+  function cel(c) { return { t: txt(c), n: !!(c && typeof c === 'object' && 'n' in c), a: !!(c && c.a) }; }
+  var dados = { titulo: REL[atual].t, descricao: descricao(), rodape: RODAPE,
+    blocos: modelo.map(function (b) { return { sub: b.sub || '', cab: b.cab, linhas: b.linhas.map(function (l) { return l.map(cel); }), total: b.total ? b.total.map(cel) : null }; }) };
+  var nome = nomeArquivo() + '.pdf';
+  PdfDoc.exportar(function () { return PdfDoc.relatorio(dados); }, nome)
+    .catch(function () { var b = $('pdf'); if (b) b.insertAdjacentHTML('afterend', '<p class="nota erro">Não conseguimos concluir agora. Tente de novo em instantes.</p>'); });
 }
 
 /* ---------- Excel (.xlsx) sem biblioteca: arquivo zip sem compressão ---------- */
