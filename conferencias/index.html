@@ -126,8 +126,13 @@ b.fat-alerta{padding:1px 6px}
  #folha th,#folha td{white-space:normal;position:static;padding:3px 4px;border:1px solid #c4ccd6}
  #folha h1{font-size:16px}
  #folha tr{break-inside:avoid}
- #folha .timbre{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1f3a5f;padding-bottom:6px;margin-bottom:8px;font-size:9px;text-align:right}
- #folha .timbre img{max-height:50px;max-width:220px}
+ /* 150: papel timbrado. O logo e o espaço do rodapé se repetem em cada página; o rodapé fica no pé, sem cobrir a tabela. */
+ #folha table.pag{width:100%;border-collapse:collapse;font-size:inherit}
+ #folha table.pag>thead>tr>td,#folha table.pag>tbody>tr>td,#folha table.pag>tfoot>tr>td{border:0;padding:0;white-space:normal}
+ #folha table.pag>tbody>tr{break-inside:auto}
+ #folha .tlogo{display:block;width:118.5pt;height:61.1pt;margin:0 0 6px auto}
+ #folha .resrod{height:40pt}
+ #folha .rod{position:fixed;right:0;bottom:0;text-align:right;font-family:Arial,Helvetica,sans-serif!important;font-size:9pt;line-height:11.2pt;color:#1F497D}
 }
  body.no-portal>header{display:none}
 
@@ -151,7 +156,7 @@ var API = {
   diario: 'https://script.google.com/macros/s/AKfycbx5oHuT4nLMg86096G30nAGHaWAPaZ3O9t-EmGRA64M5S2xkRge7yxLsf96F89NthOu/exec',
   rastreio: 'https://script.google.com/macros/s/AKfycbwcWaHNEDZ-2PuB-Ja0ZUjvneXBzdSchGTdbR04jCsGNeJQUPEMBcKBOQ-7LfRqq1zP/exec'
 };
-var RODAPE = 'Rua Crispim Mira, 184 – Sala 501<br>Golden Office Exclusive<br>Centro – CEP 88020-540 - Florianópolis – SC<br>engelix@engelix.com.br<br>Fone (048) 3304 2700';
+var RODAPE = 'Rua Crispim Mira, 184 - sala 501<br>Edifício Golden Office - Centro<br>Florianópolis - SC - CEP 88020-540 - Fone |48| 3304 2700';
 var $ = function (id) { return document.getElementById(id); };
 if (window.parent !== window) { document.body.classList.add('no-portal'); $('voltar').innerHTML = '&#8249; Relatórios'; }
 if (window.parent !== window && /[?&]cab=a(&|$)/.test(location.search)) document.body.classList.add('cab-a');
@@ -178,8 +183,6 @@ var pronto = Promise.all([entrar('diario', qs.get('cd')), entrar('rastreio', qs.
   if (qs.get('cd') || qs.get('cr')) try { history.replaceState(null, '', location.pathname); } catch (e) {}
 });
 pronto.then(function () { if (folhaAbrir) folhaAbrir.pronto(); });
-var LOGO = '';
-chamar('diario', 'obterLogo').then(function (s) { LOGO = s; }).catch(function () {});
 
 /* ---------- formatos ---------- */
 function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -721,8 +724,8 @@ function descricao() {
   return br(P.ini) + ' a ' + br(P.fim) + (f.length ? ' · ' + f.join(' · ') : '');
 }
 function pdf() {
-  $('folha').innerHTML = '<div class="timbre">' + (LOGO ? '<img src="' + LOGO + '" alt="ENGELIX">' : '<b>ENGELIX</b>') + '<span>' + RODAPE + '</span></div><h1>' + esc(REL[atual].t) + '</h1><p class="nota">' + esc(descricao()) + '</p>' +
-    modelo.map(function (b) { return tabela(b, true); }).join('').replace(/<div class="rolagem">|<\/div>/g, '');
+  $('folha').innerHTML = '<table class="pag"><thead><tr><td><img class="tlogo" src="logo-timbre.jpg" alt="ENGELIX"></td></tr></thead><tfoot><tr><td><div class="resrod"></div></td></tr></tfoot><tbody><tr><td><h1>' + esc(REL[atual].t) + '</h1><p class="nota">' + esc(descricao()) + '</p>' +
+    modelo.map(function (b) { return tabela(b, true); }).join('').replace(/<div class="rolagem">|<\/div>/g, '') + '</td></tr></tbody></table><div class="rod">' + RODAPE + '</div>';
   var antes = document.title; document.title = nomeArquivo();
   var img = $('folha').querySelector('img');
   var ir = function () { window.print(); setTimeout(function () { document.title = antes; }, 1000); };
