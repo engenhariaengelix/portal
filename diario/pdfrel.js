@@ -72,7 +72,8 @@ function desenhar(folha, logo) {
       var w = largura(v, f, t);
       if (!w) return;
       /* ajusta a largura à medida na tela: a fonte do aparelho pode não ser a mesma do PDF */
-      var esc = f2(100 * (x.right - x.left) / w);
+      /* títulos: na tela usam a letra estreita do Portal; no papel sempre saíram em Arial */
+      var esc = /^H[1-6]$/.test(e.tagName) ? 100 : f2(100 * (x.right - x.left) / w);
       c.push('BT /' + f + ' ' + f2(t * k) + ' Tf ' + esc + ' Tz ' + hex + ' rg ' + X(x.left) + ' ' + Y(x.top + x.h / 2 + t * 0.35) + ' Td (' + pdfStr(v) + ') Tj ET');
     });
   }
