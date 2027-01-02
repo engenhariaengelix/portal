@@ -71,6 +71,15 @@ nav.abas{flex:none}
 .pop-i b{font-size:16px;color:#1f3a5f}.pop-i span{font-size:14px;color:#4f5d6b}
 .pop-a{display:flex;gap:8px;flex-wrap:wrap}
 @media (min-width:700px){.pop{flex-direction:row;align-items:center;justify-content:space-between}}
+#pop-ver{position:fixed;top:0;right:0;bottom:0;left:0;z-index:85;background:#4a5560;display:flex;flex-direction:column}
+#pop-ver[hidden]{display:none}
+.popv-topo{display:flex;align-items:center;gap:10px;background:#1f3a5f;color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
+.popv-topo b{flex:1;min-width:0;font-size:16px;line-height:1.2;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.popv-topo button{flex:none;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid #fff;background:transparent;color:#fff;font-size:16px;font-weight:bold}
+.popv-zoom{min-width:44px}
+#popv-corpo{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);text-align:center}
+#popv-corpo canvas{display:block;margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#popv-aviso{color:#fff;font-size:16px;padding:24px 8px}
 .sis{grid-column:var(--c);display:flex;flex-direction:column;align-items:center;gap:8px;color:#222;font-size:14px;text-align:center;line-height:1.25;background:none;border:0;padding:0}
 .sis .ic{width:80px;height:80px;border-radius:16px;background:#fff;border:2px solid #1f3a5f;display:flex;align-items:center;justify-content:center}
 .sis .desc{display:none}
@@ -777,6 +786,15 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       <h2>POPs</h2>
       <button type="button" class="pop-bt" id="pops-add" hidden>+ Adicionar PDF</button>
       <div id="lista-pops"></div>
+    </div>
+    <div id="pop-ver" role="dialog" aria-modal="true" aria-labelledby="popv-nome" hidden>
+      <div class="popv-topo">
+        <b id="popv-nome"></b>
+        <button type="button" class="popv-zoom" id="popv-menos" aria-label="Diminuir">−</button>
+        <button type="button" class="popv-zoom" id="popv-mais" aria-label="Aumentar">+</button>
+        <button type="button" id="popv-fechar">Fechar</button>
+      </div>
+      <div id="popv-corpo"></div>
     </div>
     <div class="painel" id="painel-ctl" hidden>
       <h2>Controle de projetos</h2>
@@ -3998,11 +4016,97 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       var r = document.createElement('span'); r.textContent = p.rev + ' · enviado em ' + p.data;
       i.appendChild(n); i.appendChild(r); c.appendChild(i);
       var a = document.createElement('div'); a.className = 'pop-a';
+      a.appendChild(popsBotao('Visualizar', function () { verPop(p); }));
       a.appendChild(popsBotao('Baixar', function (b) { baixarPop(p, b); }));
       if (PAPEL_ENG === 'pleno') a.appendChild(popsBotao('Trocar PDF', function () { formPop(p); }));
       c.appendChild(a); box.appendChild(c);
     });
   }
+  /* Pedido 157: ver o POP dentro do app. Cada toque busca o arquivo atual no servidor. */
+  var POPV = { n: 0, doc: null, zoom: 1, leitor: null };
+  function popvBytes(d) {
+    var bin = atob(d.base64), v = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) v[i] = bin.charCodeAt(i);
+    return v;
+  }
+  function popvLeitor() {
+    if (window.pdfjsLib) return Promise.resolve();
+    if (POPV.leitor) return POPV.leitor;
+    POPV.leitor = new Promise(function (ok, erro) {
+      var s = document.createElement('script');
+      s.src = 'cartaoponto/vendor/pdf.min.js';
+      s.onload = function () { pdfjsLib.GlobalWorkerOptions.workerSrc = 'cartaoponto/vendor/pdf.worker.min.js'; ok(); };
+      s.onerror = function () { s.remove(); POPV.leitor = null; erro(new Error('Não foi possível abrir o leitor. Confira a internet ou use Baixar.')); };
+      document.head.appendChild(s);
+    });
+    return POPV.leitor;
+  }
+  function popvAviso(txt) {
+    var c = $('popv-corpo'); c.innerHTML = '';
+    var v = document.createElement('div'); v.id = 'popv-aviso'; v.textContent = txt; c.appendChild(v);
+  }
+  function popvDesenhar(n) {
+    var doc = POPV.doc, c = $('popv-corpo'), vez = ++POPV.vez;
+    var largura = Math.min(c.clientWidth - 24, 900) * POPV.zoom;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.innerHTML = '';
+    var i = 1;
+    function proxima() {
+      if (n !== POPV.n || vez !== POPV.vez || i > doc.numPages) return null;
+      return doc.getPage(i++).then(function (pg) {
+        if (n !== POPV.n || vez !== POPV.vez) return null;
+        var base = pg.getViewport({ scale: 1 });
+        var vp = pg.getViewport({ scale: Math.min(largura * dpr, 2400) / base.width });
+        var cv = document.createElement('canvas');
+        cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+        cv.style.width = Math.floor(largura) + 'px';
+        cv.style.height = Math.floor(largura * base.height / base.width) + 'px';
+        c.appendChild(cv);
+        return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(proxima);
+      });
+    }
+    var r = proxima();
+    if (r) r.catch(function () {
+      if (n === POPV.n && vez === POPV.vez) popvAviso('Não foi possível mostrar este PDF. Use Baixar.');
+    });
+  }
+  POPV.vez = 0;
+  function verPop(p) {
+    var n = ++POPV.n, tk = TOKEN;
+    POPV.doc = null; POPV.zoom = 1;
+    $('popv-nome').textContent = p.nome + ' · ' + p.rev;
+    $('pop-ver').hidden = false;
+    popvAviso('Abrindo o PDF…');
+    try { history.pushState({ popv: 1 }, ''); } catch (e) {}
+    Promise.all([popsApi({ acao: 'popsBaixar', id: p.id }, 'obterPop'), popvLeitor()]).then(function (r) {
+      if (n !== POPV.n || tk !== TOKEN) return null;
+      return pdfjsLib.getDocument({ data: popvBytes(r[0]), isEvalSupported: false }).promise.then(function (doc) {
+        if (n !== POPV.n) { doc.destroy(); return; }
+        POPV.doc = doc; popvDesenhar(n);
+      });
+    }).catch(function (e) {
+      if (n !== POPV.n) return;
+      if (popsFalha(e)) { fecharPopVer(); return; }
+      popvAviso(e && e.message ? e.message : 'Não foi possível abrir.');
+    });
+  }
+  function fecharPopVer(daHistoria) {
+    if ($('pop-ver').hidden) return;
+    POPV.n++;
+    if (POPV.doc) { POPV.doc.destroy(); POPV.doc = null; }
+    $('pop-ver').hidden = true; $('popv-corpo').innerHTML = '';
+    if (!daHistoria && history.state && history.state.popv) { try { history.back(); } catch (e) {} }
+  }
+  function popvZoom(f) {
+    var z = Math.max(1, Math.min(3, POPV.zoom * f));
+    if (z === POPV.zoom || !POPV.doc) return;
+    POPV.zoom = z; popvDesenhar(POPV.n);
+  }
+  $('popv-fechar').addEventListener('click', function () { fecharPopVer(); });
+  $('popv-mais').addEventListener('click', function () { popvZoom(1.4); });
+  $('popv-menos').addEventListener('click', function () { popvZoom(1 / 1.4); });
+  window.addEventListener('popstate', function () { fecharPopVer(true); });
+  window.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') fecharPopVer(); });
   function baixarPop(p, botao) {
     botao.disabled = true; botao.textContent = 'Baixando…';
     function volta() { botao.disabled = false; botao.textContent = 'Baixar'; }
@@ -4523,6 +4627,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
 
   function sairLocal(msg) {
     fecharObraInfo();
+    fecharPopVer(true);
     TOKEN = '';
     limparPerfilTela();
     limparFrames();
