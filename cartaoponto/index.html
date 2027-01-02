@@ -105,6 +105,16 @@ main{padding-bottom:120px}
   .folha{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .cd{background:#fff;border:1px solid #c4ccd6;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+/* Pedido 155: o quadro da Conferência cabe na largura da tela, sem rolagem para o lado; a fonte acompanha a largura. */
+table.conf{table-layout:fixed;width:100%;font-size:clamp(10px,.9vw,15px)}
+table.conf th,table.conf td{padding:4px 2px;text-align:center;white-space:nowrap}
+table.conf thead th{white-space:normal;font-size:.92em;line-height:1.15;vertical-align:middle}
+table.conf td.l{white-space:normal;min-width:0;text-align:left;padding:4px 6px;overflow-wrap:anywhere}
+table.conf tr.func td{text-align:left;white-space:normal;padding:8px}
+table.conf input.aj{width:100%;max-width:58px;font-size:1em;min-height:28px}
+table.conf .chip{font-size:1em;padding:2px 6px;white-space:normal}
+table.conf .rot{font-size:.86em;letter-spacing:-.2px}
+@media (max-width:1100px){table.conf{font-size:9px}table.conf th,table.conf td{padding:3px 1px;letter-spacing:-.2px}table.conf thead th{overflow-wrap:anywhere}}
 .cd h3{margin:0;font-size:16px;color:#1f3a5f}
 .cd .quem{font-size:14px}
 table.fontes{table-layout:fixed;width:100%;font-size:14px}
@@ -422,7 +432,7 @@ function tela1() {
         return;
       }
       var aj = ajDe(fu.nome, d, dia), pt = dia.p, rs = varias ? ' rowspan="' + fichas.length + '"' : '';
-      var cP = function (i) { return '<td' + rs + ' class="c' + (i === 0 ? ' g' : '') + (a.cel[i === 0 ? 'e1' : i === 3 ? 's2' : ''] ? ' al' : '') + '">' + esc(ehHora(pt[i]) ? pt[i] : (ROT[pt[i]] || '')) + '</td>'; };
+      var cP = function (i) { return '<td' + rs + ' class="c' + (i === 0 ? ' g' : '') + (a.cel[i === 0 ? 'e1' : i === 3 ? 's2' : ''] ? ' al' : '') + '">' + (ehHora(pt[i]) ? esc(pt[i]) : '<span class="rot">' + esc(ROT[pt[i]] || '') + '</span>') + '</td>'; };
       var cF = function (x, n) {
         return '<td class="c g">' + esc(numFicha(x)) + '</td><td class="c">' + esc(x.sh || '—') + '</td><td class="c">' + esc(x.ch || '—') + '</td><td class="c">' + (x.tot != null ? fm(x.tot) : '—') + '</td>' +
           '<td class="c g">' + esc(x.rsh || '—') + '</td><td class="c">' + esc(x.rch || '—') + '</td><td class="c">' + (x.rtot != null ? fm(x.rtot) : '—') + '</td>';
@@ -444,7 +454,8 @@ function tela1() {
   h += '<div class="faixa"><span><b>Mês:</b> ' + esc(mesBr(S.mes)) + '</span><span><b>Total do mês (com ajustes):</b> ' + fm(mesT.total) + '</span><span><b>Normais:</b> ' + fm(mesT.n) + '</span><span><b>Faltas:</b> ' + fm(mesT.fa) + '</span><span><b>Horas extras do mês:</b> ' + fm(mesT.e) + '</span><span><b>Adic. noturno:</b> ' + fm(mesT.no) + '</span><span class="nota">Dia sem ajuste: valores do próprio Secullum. Dia ajustado: horas sem o intervalo, comparadas com o horário do funcionário (até 10 min no dia não conta; noturno das 22h às 5h). Total = normais + extras.</span></div>';
   if (S.fonteInfo) h += '<p class="nota">' + esc(S.fonteInfo) + '</p>';
   if (CEL.matches) return h + (cartoes || '<p class="nota">Nada com este filtro.</p>');
-  h += '<div class="rolagem"><table><thead><tr><th rowspan="2" class="c">Dia</th><th colspan="4" class="c g">Ponto (Secullum)</th><th colspan="4" class="c g">Diário de Bordo</th><th colspan="3" class="c g">Rastreador</th><th rowspan="2" class="g c">O que foi identificado</th><th colspan="4" class="c g">Ajustes</th><th rowspan="2" class="g c">Total do dia</th><th rowspan="2" class="c">Normais</th><th rowspan="2" class="c">Faltas</th><th rowspan="2" class="c">Horas extras</th><th rowspan="2" class="c">Adic. noturno</th></tr>' +
+  var larg = [5, 3.7, 3.7, 3.7, 3.7, 3.4, 3.4, 3.4, 3.4, 3.4, 3.4, 3.4, 23, 3.6, 3.6, 3.6, 3.6, 3.8, 3.8, 3.8, 3.8, 3.8];   // % de cada uma das 22 colunas
+  h += '<div class="rolagem"><table class="conf"><colgroup>' + larg.map(function (w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup><thead><tr><th rowspan="2" class="c">Dia</th><th colspan="4" class="c g">Ponto (Secullum)</th><th colspan="4" class="c g">Diário de Bordo</th><th colspan="3" class="c g">Rastreador</th><th rowspan="2" class="g c">O que foi identificado</th><th colspan="4" class="c g">Ajustes</th><th rowspan="2" class="g c">Total do dia</th><th rowspan="2" class="c">Normais</th><th rowspan="2" class="c">Faltas</th><th rowspan="2" class="c">Horas extras</th><th rowspan="2" class="c">Adic. noturno</th></tr>' +
     '<tr class="g2"><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th><th class="c g">Ficha</th><th class="c">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th></tr></thead><tbody>' + (linhas || '<tr><td colspan="22" class="nota">Nada com este filtro.</td></tr>') + '</tbody></table></div>';
   return h;
 }
