@@ -529,6 +529,11 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
   #painel-inicio .sis .nm{grid-column:2;grid-row:1;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #painel-inicio .sis .desc{grid-column:2;grid-row:2;align-self:start}
 }
+/* 146: muitos avisos não empurram "Minhas tarefas"; a caixa de avisos rola por dentro */
+@media (min-width:900px){
+  #painel-inicio{grid-template-rows:auto auto 1fr!important}
+  #painel-inicio .caixa-notif{max-height:calc(100vh - 32px)!important;overflow:auto!important}
+}
 /* Administração e Apps associados: cartões em lista */
 #grade-admin,#grade-assoc{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 #grade-admin .sis,#grade-assoc .sis{grid-column:auto;display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;row-gap:2px;align-items:center;justify-items:start;text-align:left;width:100%;height:auto;background:#fff;border:1px solid var(--linha);border-radius:16px;padding:14px 16px;overflow:visible}
