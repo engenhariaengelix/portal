@@ -62,6 +62,42 @@
     return { total: total, extras: Math.max(0, total - limite(data)) };
   }
 
-  var api = { ler: ler, lerPagina: lerPagina, min: min, hhmm: hhmm, limite: limite, calcDia: calcDia };
+  function hora(x) { return min(x) !== null; }
+  // Batida faltando: dia com 1 ou 3 batidas, ou com horários mas sem a entrada (pedido 151). Não entra no cálculo das horas.
+  function faltaBatida(p) {
+    p = p || [];
+    var n = p.filter(hora).length;
+    return n === 1 || n === 3 || (n > 0 && !hora(p[0]));
+  }
+  function chaveNome(s) { return semAcento(String(s || '')).toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function porNome(sec) {
+    var o = {};
+    ((sec && sec.funcionarios) || []).forEach(function (f) {
+      var k = chaveNome(f.nome), x = o[k] = o[k] || { nome: f.nome, dias: {} };
+      for (var d in f.dias) x.dias[d] = f.dias[d];
+    });
+    return o;
+  }
+  // Reenvio: o que mudou entre o PDF em uso e o novo, em todos os funcionários e dias, fora dos dias pedidos.
+  // pedidos = { 'nome normalizado|aaaa-mm-dd': true }. d vazio = o funcionário inteiro sumiu ou apareceu.
+  function mudancas(antes, depois, pedidos) {
+    var a = porNome(antes), b = porNome(depois), l = [];
+    Object.keys(a).forEach(function (k) {
+      var x = a[k], y = b[k];
+      if (!y) { l.push({ f: x.nome, d: '', tipo: 'sumiu', dias: Object.keys(x.dias).length }); return; }
+      var datas = Object.keys(x.dias);
+      Object.keys(y.dias).forEach(function (d) { if (!x.dias[d]) datas.push(d); });
+      datas.sort().forEach(function (d) {
+        var pa = x.dias[d] ? x.dias[d].p : null, pb = y.dias[d] ? y.dias[d].p : null;
+        if (pa && pb && pa.join('|') === pb.join('|')) return;
+        if (pb && (pedidos || {})[k + '|' + d]) return;
+        l.push({ f: x.nome, d: d, tipo: 'dia', antes: pa, agora: pb });
+      });
+    });
+    Object.keys(b).forEach(function (k) { if (!a[k]) l.push({ f: b[k].nome, d: '', tipo: 'novo', dias: Object.keys(b[k].dias).length }); });
+    return l.sort(function (p, q) { return p.f.localeCompare(q.f, 'pt-BR') || p.d.localeCompare(q.d); });
+  }
+
+  var api = { faltaBatida: faltaBatida, mudancas: mudancas, chaveNome: chaveNome, ler: ler, lerPagina: lerPagina, min: min, hhmm: hhmm, limite: limite, calcDia: calcDia };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.Secullum = api;
 })(typeof window !== 'undefined' ? window : this);
