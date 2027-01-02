@@ -151,7 +151,7 @@ var APIS = {
 var RODAPE_LU = 'Rua Crispim Mira, 184 - sala 501<br>Edifício Golden Office - Centro<br>Florianópolis - SC - CEP 88020-540 - Fone |48| 3304 2700';
 var SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-var MOSTRAR = ['Atestado', 'Batida faltando', 'Falta com ficha', 'Horário diferente', 'Ponto sem ficha', 'Sem divergência', 'Com ajuste', 'Com horas extras'];
+var MOSTRAR = ['Atestado', 'Falta com ficha', 'Horário diferente', 'Marcação de ponto faltando', 'Ponto sem ficha', 'Sem divergência', 'Com ajuste', 'Com horas extras'];
 var LIMITE_ALERTA = 30;
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -297,7 +297,7 @@ function analisar(fu, d, dia) {
   } else if (f) { tags.push('Falta com ficha'); msg.push('Sem ponto no dia, com ficha no Diário de Bordo'); alerta = true; }
   if (dia && Secullum.faltaBatida(dia.p)) {   // pedido 151: só etiqueta, o cálculo das horas não muda
     var sd = tags.indexOf('Sem divergência'); if (sd >= 0) { tags.splice(sd, 1); msg.splice(msg.indexOf('Sem divergência'), 1); }
-    tags.push('Batida faltando'); msg.unshift('Batida faltando'); alerta = true;
+    tags.push('Marcação de ponto faltando'); msg.unshift('Marcação de ponto faltando'); alerta = true;
   }
   if (editado(fu.nome, d, dia)) tags.push('Com ajuste');
   var c = calc(d, ajDe(fu.nome, d, dia));
@@ -309,9 +309,9 @@ function analisar(fu, d, dia) {
 function naoTrabalhado(fu, d, dia, a) { return !S.diarioFalhou && !dia.marca && !dia.p.some(ehHora) && !a.f && !editado(fu.nome, d, dia); }
 function faixaFunc(fu, total, extras) { return '<strong>' + esc(fu.nome) + '</strong><span>' + esc(fu.funcao) + '</span><span>Total do mês: <b>' + fm(total) + '</b></span><span>Horas extras: <b>' + fm(extras) + '</b></span>'; }
 function msgHtml(a) {
-  if (a.tags.indexOf('Batida faltando') < 0) return esc(a.msg);
-  var resto = a.msg.replace(/^Batida faltando(\. )?/, '');
-  return '<span class="chip bat">Batida faltando</span>' + (resto ? ' ' + esc(resto) : '');
+  if (a.tags.indexOf('Marcação de ponto faltando') < 0) return esc(a.msg);
+  var resto = a.msg.replace(/^Marcação de ponto faltando(\. )?/, '');
+  return '<span class="chip bat">Marcação de ponto faltando</span>' + (resto ? ' ' + esc(resto) : '');
 }
 function campoObs(k) { return '<textarea class="obs" rows="1" maxlength="300" data-obs="' + esc(k) + '" placeholder="Observação" aria-label="Observação">' + esc(S.obs[k] || '') + '</textarea>'; }
 function crescer(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
