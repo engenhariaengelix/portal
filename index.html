@@ -3639,6 +3639,8 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
     var x = DET, box = $('det-campos'), fila = [];
     DET_ORDEM.forEach(function (c) {
       if (!PEND.hasOwnProperty(c[0])) return;
+      /* Pedido 140: manda também a observação que estava na tela, para não apagar a de outra pessoa. */
+      if (c[0] === 'obs') { fila.push({ chave: 'obs', campo: 'Observacao', extra: { valor: PEND.obs, anterior: x.obs || '' } }); return; }
       if (c[0] !== 'revisao') { fila.push({ chave: c[0], campo: c[1], extra: { valor: PEND[c[0]] } }); return; }
       /* Pedido 048: manda o número final e o anterior (um envio só; repetir não soma de novo). */
       fila.push({ chave: 'revisao', campo: 'Revisao', extra: { valor: detRevTexto(), anterior: x.revisao || '', delta: PEND.revisao > 0 ? 1 : -1 } });
@@ -3654,7 +3656,7 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
       if (DET === x) {
         detMontar(detListas);
         if (erro) $('det-aviso').textContent = 'Não salvou tudo. ' + (erro.message || '') + ' O que falta continua na tela: toque em Salvar de novo.';
-        if (erro && /lista mudou|revis\u00e3o mudou/i.test(erro.message || '')) detReler(x);
+        if (erro && /lista mudou|revis\u00e3o mudou|observa\u00e7\u00e3o mudou/i.test(erro.message || '')) detReler(x);
         if (!erro && !detTemPend()) $('det-salvo').textContent = '✓ Salvo';
       }
       if (!erro) avisar('Salvo.');
@@ -3675,13 +3677,18 @@ button.obra-i::after{content:'';position:absolute;left:-14.5px;top:-14.5px;width
   /* Pedido 048: a lista mudou na planilha; acha a tarefa pelo código sem perder o que foi digitado. */
   function detReler(x) {
     if (!x.codigo) return;
-    api({ acao: ABA_ATUAL === 'todas' || ABA_ATUAL === 'entregues' ? 'todasTarefas' : 'tarefas', token: TOKEN }).then(function (d) {
+    api({ acao: ABA_ATUAL === 'todas' || ABA_ATUAL === 'entregues' || ehGestor() ? 'todasTarefas' : 'tarefas', token: TOKEN }).then(function (d) {
       if (DET !== x || $('folha-tarefa').hidden) return;
       var t = (d.tarefas || []).filter(function (y) { return y.codigo === x.codigo; })[0];
       if (!t) { $('det-aviso').textContent = 'Esta tarefa não está mais na lista.'; return; }
-      x.linha = t.linha; x.revisao = t.revisao; x.medicao = t.medicao; x.prazo = t.prazo;
+      var limpa = function (s) { return String(s || '').replace(/\r/g, '').trim().replace(/^'/, ''); };
+      var obsAntes = limpa(x.obs), obsAgora = limpa(t.obs);
+      x.linha = t.linha; x.revisao = t.revisao; x.medicao = t.medicao; x.prazo = t.prazo; x.obs = t.obs;
       detMontar(detListas);
-      $('det-aviso').textContent = 'A lista foi atualizada. O que você digitou foi mantido: confira e toque em Salvar.';
+      /* Pedido 140: textContent, nunca HTML. O que foi digitado continua em PEND. */
+      $('det-aviso').textContent = (obsAntes !== obsAgora && PEND.hasOwnProperty('obs'))
+        ? 'Outra pessoa escreveu: ' + (obsAgora || '(nada: o texto foi apagado)') + '. O seu texto continua no campo: junte os dois e toque em Salvar.'
+        : 'A lista foi atualizada. O que você digitou foi mantido: confira e toque em Salvar.';
     }).catch(function () {});
   }
   function detSelect(valor, opcoes, chaveX, original) {
