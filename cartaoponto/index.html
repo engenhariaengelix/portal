@@ -137,7 +137,7 @@ button.bt.sodif{width:100%}
 <div id="carreg" hidden><span id="carregmsg" class="eng-carga">Preparando tudo para você…</span></div>
 <div id="impressao"></div>
 <script src="vendor/pdf.min.js"></script>
-<script src="secullum.js?v=2"></script>
+<script src="secullum.js?v=3"></script>
 <script src="../gas-shim.js?v=12"></script>
 <script src="../janela.js?v=1"></script>
 <script>
@@ -199,10 +199,20 @@ var S = {
 function chave(f, d) { return f + '|' + d; }
 function foraDoEscopo(fu) { return /gerente|administrativ/i.test(fu.funcao || ''); }
 function funcionarios() { return (S.sec ? S.sec.funcionarios : []).filter(function (f) { return !foraDoEscopo(f); }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); }); }
-function padrao(dia) { return dia && dia.p[0] && ehHora(dia.p[0]) ? dia.p.map(function (x) { return ehHora(x) ? x : ''; }) : ['', '', '', '']; }
+function padrao(dia) { return dia ? dia.p.map(function (x) { return ehHora(x) ? x : ''; }) : ['', '', '', '']; }
 function ajDe(f, d, dia) { var k = chave(f, d); return S.aj[k] || padrao(dia); }
 function editado(f, d, dia) { var a = ajDe(f, d, dia), b = padrao(dia); return a.some(function (x, i) { return x !== b[i]; }); }
-function calc(d, p) { return Secullum.calcDia(d, p); }
+/* Pedido 154: sem ajuste, os valores são os do próprio Secullum; com ajuste, a mesma conta do Secullum com o horário do funcionário.
+   total = horas normais + horas extras. */
+function calc(fu, d, dia, p) {
+  var igual = p.every(function (x, i) { return x === padrao(dia)[i]; });
+  var v = igual && dia.sec ? dia.sec : Secullum.calcDia(p, (fu.horario || {})[new Date(d + 'T12:00:00').getDay()]);
+  return { n: v.n, fa: v.fa, e: v.e, no: v.no, dsr: dia.sec ? dia.sec.dsr : 0, total: v.n + v.e, extras: v.e };
+}
+var SOMAS = ['total', 'n', 'fa', 'e', 'no', 'dsr'];
+function somar(a, c) { SOMAS.forEach(function (k) { a[k] = (a[k] || 0) + (c[k] || 0); }); return a; }
+function zero() { return somar({}, {}); }
+function hm(x) { return x ? fm(x) : ''; }
 
 /* ---------- leitura de PDF (só o navegador; nada do arquivo vai a lugar nenhum, exceto o PDF final no encerramento) ---------- */
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
@@ -299,15 +309,31 @@ function analisar(fu, d, dia) {
     var sd = tags.indexOf('Sem divergência'); if (sd >= 0) { tags.splice(sd, 1); msg.splice(msg.indexOf('Sem divergência'), 1); }
     tags.push('Marcação de ponto faltando'); msg.unshift('Marcação de ponto faltando'); alerta = true;
   }
-  if (editado(fu.nome, d, dia)) tags.push('Com ajuste');
-  var c = calc(d, ajDe(fu.nome, d, dia));
+  if (editado(fu.nome, d, dia)) {
+    tags.push('Com ajuste');
+    if (dia.marca) msg.push('Dia com ' + (ROT[dia.marca] || dia.marca).toLowerCase() + ' ajustado: confira as horas no Secullum');
+  }
+  var c = calc(fu, d, dia, ajDe(fu.nome, d, dia));
   if (c.extras > 0) tags.push('Com horas extras');
   return { f: f, tags: tags, msg: msg.join('. '), alerta: alerta, cel: cel, c: c };
 }
 
 /* Pedido 118: dia não trabalhado = sem horário e sem marca no ponto, sem ficha e sem ajuste. Só vale para a tela e só com o Diário lido. */
-function naoTrabalhado(fu, d, dia, a) { return !S.diarioFalhou && !dia.marca && !dia.p.some(ehHora) && !a.f && !editado(fu.nome, d, dia); }
-function faixaFunc(fu, total, extras) { return '<strong>' + esc(fu.nome) + '</strong><span>' + esc(fu.funcao) + '</span><span>Total do mês: <b>' + fm(total) + '</b></span><span>Horas extras: <b>' + fm(extras) + '</b></span>'; }
+function naoTrabalhado(fu, d, dia, a) { return !S.diarioFalhou && !dia.marca && !dia.p.some(ehHora) && !a.f && !editado(fu.nome, d, dia) && !a.c.total && !a.c.fa; }
+function faixaFunc(fu, t) {
+  var i = function (r, v) { return v === undefined ? '' : '<span>' + r + ': <b>' + fm(v) + '</b></span>'; };
+  return '<strong>' + esc(fu.nome) + '</strong><span>' + esc(fu.funcao) + '</span>' + i('Total do mês', t.total) + i('Normais', t.n) + i('Faltas', t.fa) + i('Horas extras', t.e) + i('Adic. noturno', t.no) + i('DSR (do PDF)', t.dsr);
+}
+function somasDia(c) { return 'Total do dia: <b>' + (c.total ? fm(c.total) : '—') + '</b>' + (c.n ? ' · Normais: <b>' + fm(c.n) + '</b>' : '') + (c.fa ? ' · Faltas: <b>' + fm(c.fa) + '</b>' : '') + (c.extras ? ' · Horas extras: <b>' + fm(c.extras) + '</b>' : '') + (c.no ? ' · Adic. noturno: <b>' + fm(c.no) + '</b>' : ''); }
+/* Conferência da leitura: a soma dos dias do PDF tem de dar a linha TOTAIS do próprio Secullum. */
+function leituraDiferente() {
+  return funcionarios().filter(function (fu) {
+    if (!fu.totais) return true;
+    var s = { n: 0, dsr: 0, fa: 0, e: 0, no: 0 };
+    Object.keys(fu.dias).forEach(function (d) { for (var k in s) s[k] += fu.dias[d].sec[k]; });
+    return Object.keys(s).some(function (k) { return s[k] !== fu.totais[k]; });
+  }).map(function (fu) { return fu.nome; });
+}
 function msgHtml(a) {
   if (a.tags.indexOf('Marcação de ponto faltando') < 0) return esc(a.msg);
   var resto = a.msg.replace(/^Marcação de ponto faltando(\. )?/, '');
@@ -371,13 +397,13 @@ function tela1() {
     MOSTRAR.map(function (m) { return '<label><input type="checkbox" data-mostrar="' + esc(m) + '"' + (S.filtroMostrar.indexOf(m) >= 0 ? ' checked' : '') + '> ' + esc(m) + '</label>'; }).join('') + '</div></details>';
   h += '<div class="linha"><select id="ffunc">' + opt + '</select>' + mult + '<button type="button" class="bt' + (S.mostrarNT ? ' cheio' : '') + '" id="mostrarnt" aria-pressed="' + S.mostrarNT + '">Mostrar dias não trabalhados</button></div>';
   if (CEL.matches) h += '<button type="button" class="bt sodif' + (S.soDif ? ' cheio' : '') + '" id="sodif" aria-pressed="' + S.soDif + '">Só com diferença</button>';
-  var totAj = 0, totEx = 0, linhas = '', cartoes = '';
+  var mesT = zero(), linhas = '', cartoes = '';
   fus.forEach(function (fu) {
     if (S.filtroFunc && S.filtroFunc !== fu.nome) return;
-    var dias = Object.keys(fu.dias).sort(), sAj = 0, sEx = 0, sDi = 0, sRa = 0, sSe = 0, mostrou = false, lin = '', cds = '';
+    var dias = Object.keys(fu.dias).sort(), sAj = zero(), sDi = 0, sRa = 0, sSe = 0, mostrou = false, lin = '', cds = '';
     dias.forEach(function (d) {
       var dia = fu.dias[d], a = analisar(fu, d, dia);
-      sAj += a.c.total; sEx += a.c.extras; sSe += calc(d, dia.p).total; if (a.f && a.f.tot) sDi += a.f.tot; if (a.f && a.f.rtot) sRa += a.f.rtot;
+      somar(sAj, a.c); sSe += calc(fu, d, dia, padrao(dia)).total; if (a.f && a.f.tot) sDi += a.f.tot; if (a.f && a.f.rtot) sRa += a.f.rtot;
       if (!S.mostrarNT && naoTrabalhado(fu, d, dia, a)) return;
       if (S.filtroMostrar.length && !S.filtroMostrar.some(function (m) { return a.tags.indexOf(m) >= 0; })) return;
       if (CEL.matches && S.soDif && !a.alerta) return;
@@ -392,7 +418,7 @@ function tela1() {
         ls.push(['Ajuste', [0, 1, 2, 3].map(function (i) { return campoAj(fu, d, dia, i); })]);
         if (varias) somaF = fichas.map(function (x, n) { return '<div class="somas">Ficha ' + esc(numFicha(x)) + ': Diário <b>' + (x.tot != null ? fm(x.tot) : '—') + '</b> · Rastreador <b>' + (x.rtot != null ? fm(x.rtot) : '—') + '</b></div>'; }).join('');
         cds += blocoCel(fu.nome, curta(d) + (f && f.ficha ? ' · Ficha ' + f.ficha : ''), ls,
-          somaF + '<div class="msg' + (a.alerta ? ' al' : '') + '">' + msgHtml(a) + '</div><div class="somas">Total do dia: <b>' + (a.c.total ? fm(a.c.total) : '—') + '</b>' + (a.c.extras ? ' · Horas extras: <b>' + fm(a.c.extras) + '</b>' : '') + '</div>');
+          somaF + '<div class="msg' + (a.alerta ? ' al' : '') + '">' + msgHtml(a) + '</div><div class="somas">' + somasDia(a.c) + '</div>');
         return;
       }
       var aj = ajDe(fu.nome, d, dia), pt = dia.p, rs = varias ? ' rowspan="' + fichas.length + '"' : '';
@@ -404,20 +430,22 @@ function tela1() {
       lin += '<tr><td' + rs + '>' + esc(curta(d)) + '</td>' + cP(0) + cP(1) + cP(2) + cP(3) + cF(fichas[0], 0) +
         '<td' + rs + ' class="l g' + (a.alerta ? ' al' : '') + '">' + msgHtml(a) + '</td>' +
         [0, 1, 2, 3].map(function (i) { return '<td' + rs + ' class="c' + (i === 0 ? ' g' : '') + '"><input class="aj' + (aj[i] !== padrao(dia)[i] ? ' ed' : '') + '" data-f="' + esc(fu.nome) + '" data-d="' + d + '" data-i="' + i + '" value="' + esc(aj[i]) + '" inputmode="numeric" maxlength="5"></td>'; }).join('') +
-        '<td' + rs + ' class="c g">' + (a.c.total ? fm(a.c.total) : '—') + '</td><td' + rs + ' class="c' + (a.c.extras ? ' al' : '') + '">' + (a.c.extras ? fm(a.c.extras) : '') + '</td></tr>';
+        '<td' + rs + ' class="c g">' + (a.c.total ? fm(a.c.total) : '—') + '</td><td' + rs + ' class="c">' + hm(a.c.n) + '</td><td' + rs + ' class="c">' + hm(a.c.fa) + '</td><td' + rs + ' class="c' + (a.c.extras ? ' al' : '') + '">' + hm(a.c.extras) + '</td><td' + rs + ' class="c">' + hm(a.c.no) + '</td></tr>';
       fichas.slice(1).forEach(function (x, n) { lin += '<tr>' + cF(x, n + 1) + '</tr>'; });
     });
-    totAj += sAj; totEx += sEx;
+    somar(mesT, sAj);
     if (!mostrou) return;
-    if (CEL.matches) cartoes += '<div class="blocofunc"><div class="faixafunc">' + faixaFunc(fu, sAj, sEx) + '</div>' + cds + '<div class="faixa"><span><b>Total de ' + esc(fu.nome) + ':</b> ' + fm(sAj) + '</span><span>Horas extras: ' + fm(sEx) + '</span></div></div>';
-    else linhas += '<tr class="func"><td colspan="19"><div class="fx">' + faixaFunc(fu, sAj, sEx) + '</div></td></tr>' + lin +
-      '<tr class="tot"><td>Total</td><td colspan="4" class="c g">Secullum ' + fm(sSe) + '</td><td colspan="4" class="c g">Diário ' + fm(sDi) + '</td><td colspan="3" class="c g">Rastreador ' + fm(sRa) + '</td><td class="g"></td><td colspan="4" class="c g">Ajustes</td><td class="c g">' + fm(sAj) + '</td><td class="c">' + fm(sEx) + '</td></tr>';
+    if (CEL.matches) cartoes += '<div class="blocofunc"><div class="faixafunc">' + faixaFunc(fu, sAj) + '</div>' + cds + '<div class="faixa"><span><b>Total de ' + esc(fu.nome) + ':</b> ' + fm(sAj.total) + '</span><span>Normais: ' + fm(sAj.n) + '</span><span>Faltas: ' + fm(sAj.fa) + '</span><span>Horas extras: ' + fm(sAj.e) + '</span><span>Adic. noturno: ' + fm(sAj.no) + '</span></div></div>';
+    else linhas += '<tr class="func"><td colspan="22"><div class="fx">' + faixaFunc(fu, sAj) + '</div></td></tr>' + lin +
+      '<tr class="tot"><td>Total</td><td colspan="4" class="c g">Secullum ' + fm(sSe) + '</td><td colspan="4" class="c g">Diário ' + fm(sDi) + '</td><td colspan="3" class="c g">Rastreador ' + fm(sRa) + '</td><td class="g"></td><td colspan="4" class="c g">Ajustes</td><td class="c g">' + fm(sAj.total) + '</td><td class="c">' + fm(sAj.n) + '</td><td class="c">' + fm(sAj.fa) + '</td><td class="c">' + fm(sAj.e) + '</td><td class="c">' + fm(sAj.no) + '</td></tr>';
   });
-  h += '<div class="faixa"><span><b>Mês:</b> ' + esc(mesBr(S.mes)) + '</span><span><b>Total do mês (ajustes):</b> ' + fm(totAj) + '</span><span><b>Horas extras do mês:</b> ' + fm(totEx) + '</span><span class="nota">Extras = total do dia (da entrada 1 à saída 2, sem descontar o intervalo) acima de 8h20 (9h24 a partir de 16/12/2026).</span></div>';
+  var lidos = leituraDiferente();
+  if (lidos.length) h += '<div class="aviso">Atenção: a soma dos dias não bateu com a linha TOTAIS do PDF para ' + esc(lidos.join(', ')) + '. Confira no Secullum e avise o Anderson.</div>';
+  h += '<div class="faixa"><span><b>Mês:</b> ' + esc(mesBr(S.mes)) + '</span><span><b>Total do mês (com ajustes):</b> ' + fm(mesT.total) + '</span><span><b>Normais:</b> ' + fm(mesT.n) + '</span><span><b>Faltas:</b> ' + fm(mesT.fa) + '</span><span><b>Horas extras do mês:</b> ' + fm(mesT.e) + '</span><span><b>Adic. noturno:</b> ' + fm(mesT.no) + '</span><span class="nota">Dia sem ajuste: valores do próprio Secullum. Dia ajustado: horas sem o intervalo, comparadas com o horário do funcionário (até 10 min no dia não conta; noturno das 22h às 5h). Total = normais + extras.</span></div>';
   if (S.fonteInfo) h += '<p class="nota">' + esc(S.fonteInfo) + '</p>';
   if (CEL.matches) return h + (cartoes || '<p class="nota">Nada com este filtro.</p>');
-  h += '<div class="rolagem"><table><thead><tr><th rowspan="2" class="c">Dia</th><th colspan="4" class="c g">Ponto (Secullum)</th><th colspan="4" class="c g">Diário de Bordo</th><th colspan="3" class="c g">Rastreador</th><th rowspan="2" class="g c">O que foi identificado</th><th colspan="4" class="c g">Ajustes</th><th rowspan="2" class="g c">Total do dia</th><th rowspan="2" class="c">Horas extras</th></tr>' +
-    '<tr class="g2"><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th><th class="c g">Ficha</th><th class="c">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th></tr></thead><tbody>' + (linhas || '<tr><td colspan="19" class="nota">Nada com este filtro.</td></tr>') + '</tbody></table></div>';
+  h += '<div class="rolagem"><table><thead><tr><th rowspan="2" class="c">Dia</th><th colspan="4" class="c g">Ponto (Secullum)</th><th colspan="4" class="c g">Diário de Bordo</th><th colspan="3" class="c g">Rastreador</th><th rowspan="2" class="g c">O que foi identificado</th><th colspan="4" class="c g">Ajustes</th><th rowspan="2" class="g c">Total do dia</th><th rowspan="2" class="c">Normais</th><th rowspan="2" class="c">Faltas</th><th rowspan="2" class="c">Horas extras</th><th rowspan="2" class="c">Adic. noturno</th></tr>' +
+    '<tr class="g2"><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th><th class="c g">Ficha</th><th class="c">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">Saída</th><th class="c">Chegada</th><th class="c">Total</th><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th></tr></thead><tbody>' + (linhas || '<tr><td colspan="22" class="nota">Nada com este filtro.</td></tr>') + '</tbody></table></div>';
   return h;
 }
 
@@ -433,13 +461,13 @@ function tela2() {
   h += '<div class="linha"><button type="button" class="bt cheio" id="gerarpdf"' + (l.length ? '' : ' disabled') + '>Gerar PDF de ajustes</button><span class="nota">' + (l.length ? l.length + ' dia(s) com ajuste' : 'Nenhum ajuste digitado ainda.') + '</span></div>';
   if (!l.length) return h;
   if (CEL.matches) return h + l.map(function (x) {
-    var a = ajDe(x.fu.nome, x.d, x.dia), c = calc(x.d, a), s = x.dia.p;
+    var a = ajDe(x.fu.nome, x.d, x.dia), c = calc(x.fu, x.d, x.dia, a), s = x.dia.p;
     return blocoCel(x.fu.nome, curta(x.d), [['Secullum', [0, 1, 2, 3].map(function (i) { return esc(txtH(s[i]) || '—'); })], ['Deve ficar', a.map(function (v) { return esc(v || '—'); }), a.map(function (v, i) { return v !== padrao(x.dia)[i]; })]],
       '<div class="somas">Total: <b>' + (c.total ? fm(c.total) : '—') + '</b>' + (c.extras ? ' · Extras: <b>' + fm(c.extras) + '</b>' : '') + '</div>' + campoObs(chave(x.fu.nome, x.d)));
   }).join('');
   var linhas = '', ult = '';
   l.forEach(function (x) {
-    var a = ajDe(x.fu.nome, x.d, x.dia), c = calc(x.d, a), s = x.dia.p, cs = calc(x.d, s.filter(ehHora));
+    var a = ajDe(x.fu.nome, x.d, x.dia), c = calc(x.fu, x.d, x.dia, a), s = x.dia.p, cs = calc(x.fu, x.d, x.dia, padrao(x.dia));
     var novo = ult !== x.fu.nome; ult = x.fu.nome;
     linhas += '<tr' + (novo ? ' class="ini"' : '') + '><td>' + (novo ? '<strong>' + esc(x.fu.nome) + '</strong>' : '') + '</td><td>' + esc(curta(x.d)) + '</td>' +
       [0, 1, 2, 3].map(function (i) { return '<td class="c' + (i === 0 ? ' g' : '') + '">' + esc(ehHora(s[i]) ? s[i] : (ROT[s[i]] || '')) + '</td>'; }).join('') + '<td class="c">' + (cs.total ? fm(cs.total) : '—') + '</td>' +
@@ -549,20 +577,20 @@ function fmtEm(s) { var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(s || ''); 
 function blocoHistorico(d) {
   var m = d.meta, h = '<div class="faixa"><span>Encerrado em <b>' + esc(fmtEm(m.em)) + '</b> por <b>' + esc(m.por) + '</b></span><span><b>Total do mês:</b> ' + fm(m.total) + '</span><span><b>Horas extras:</b> ' + fm(m.extras) + '</span><button type="button" class="bt" id="abrirpdf">Abrir PDF do cartão ponto (Drive)</button></div>';
   if (CEL.matches) return h + d.funcionarios.map(function (fu) {
-    var st = 0, se = 0, c = fu.dias.map(function (x) { st += x.t; se += x.e; return blocoCel(fu.nome, curta(x.d), [['Ponto', [0, 1, 2, 3].map(function (k) { return esc(txtH(x.p[k]) || '—'); })]], '<div class="somas">Total do dia: <b>' + (x.t ? fm(x.t) : '—') + '</b>' + (x.e ? ' · Horas extras: <b>' + fm(x.e) + '</b>' : '') + '</div>'); }).join('');
-    return '<div class="blocofunc"><div class="faixafunc">' + faixaFunc(fu, st, se) + '</div>' + c + '<div class="faixa"><span><b>Total de ' + esc(fu.nome) + ':</b> ' + fm(st) + '</span><span>Horas extras: ' + fm(se) + '</span></div></div>';
+    var st = 0, se = 0, sf = 0, sn = 0, c = fu.dias.map(function (x) { st += x.t; se += x.e; sf += x.fa || 0; sn += x.no || 0; return blocoCel(fu.nome, curta(x.d), [['Ponto', [0, 1, 2, 3].map(function (k) { return esc(txtH(x.p[k]) || '—'); })]], '<div class="somas">' + somasDia({ total: x.t, extras: x.e, fa: x.fa, no: x.no }) + '</div>'); }).join('');
+    return '<div class="blocofunc"><div class="faixafunc">' + faixaFunc(fu, { total: st, fa: sf, e: se, no: sn }) + '</div>' + c + '<div class="faixa"><span><b>Total de ' + esc(fu.nome) + ':</b> ' + fm(st) + '</span><span>Faltas: ' + fm(sf) + '</span><span>Horas extras: ' + fm(se) + '</span><span>Adic. noturno: ' + fm(sn) + '</span></div></div>';
   }).join('');
   var linhas = '';
   d.funcionarios.forEach(function (fu) {
-    var st = 0, se = 0, lin = '';
+    var st = 0, se = 0, sf = 0, sn = 0, lin = '';
     fu.dias.forEach(function (x) {
-      st += x.t; se += x.e;
+      st += x.t; se += x.e; sf += x.fa || 0; sn += x.no || 0;
       lin += '<tr><td>' + esc(curta(x.d)) + '</td>' +
-        [0, 1, 2, 3].map(function (k) { return '<td class="c' + (k === 0 ? ' g' : '') + '">' + esc(ehHora(x.p[k]) ? x.p[k] : (ROT[x.p[k]] || '')) + '</td>'; }).join('') + '<td class="c g">' + (x.t ? fm(x.t) : '—') + '</td><td class="c' + (x.e ? ' al' : '') + '">' + (x.e ? fm(x.e) : '') + '</td></tr>';
+        [0, 1, 2, 3].map(function (k) { return '<td class="c' + (k === 0 ? ' g' : '') + '">' + esc(ehHora(x.p[k]) ? x.p[k] : (ROT[x.p[k]] || '')) + '</td>'; }).join('') + '<td class="c g">' + (x.t ? fm(x.t) : '—') + '</td><td class="c">' + hm(x.fa) + '</td><td class="c' + (x.e ? ' al' : '') + '">' + hm(x.e) + '</td><td class="c">' + hm(x.no) + '</td></tr>';
     });
-    linhas += '<tr class="func"><td colspan="7"><div class="fx">' + faixaFunc(fu, st, se) + '</div></td></tr>' + lin + '<tr class="tot"><td colspan="5">Total</td><td class="c g">' + fm(st) + '</td><td class="c">' + fm(se) + '</td></tr>';
+    linhas += '<tr class="func"><td colspan="9"><div class="fx">' + faixaFunc(fu, { total: st, fa: sf, e: se, no: sn }) + '</div></td></tr>' + lin + '<tr class="tot"><td colspan="5">Total</td><td class="c g">' + fm(st) + '</td><td class="c">' + fm(sf) + '</td><td class="c">' + fm(se) + '</td><td class="c">' + fm(sn) + '</td></tr>';
   });
-  return h + '<div class="rolagem"><table><thead><tr><th class="c">Dia</th><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th><th class="c g">Total do dia</th><th class="c">Horas extras</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+  return h + '<div class="rolagem"><table><thead><tr><th class="c">Dia</th><th class="c g">Entrada</th><th class="c">Almoço</th><th class="c">Volta</th><th class="c">Saída</th><th class="c g">Total do dia</th><th class="c">Faltas</th><th class="c">Horas extras</th><th class="c">Adic. noturno</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
 }
 
 /* ---------- histórico ---------- */
@@ -756,13 +784,13 @@ function conferirMudancas(l) {
 
 function diasDoMes() {
   var dias = [];
-  funcionarios().forEach(function (fu) { Object.keys(fu.dias).sort().forEach(function (d) { var x = fu.dias[d]; dias.push({ f: fu.nome, fn: fu.funcao, d: d, p: x.p, m: x.marca }); }); });
+  funcionarios().forEach(function (fu) { Object.keys(fu.dias).sort().forEach(function (d) { var x = fu.dias[d], c = calc(fu, d, x, padrao(x)); dias.push({ f: fu.nome, fn: fu.funcao, d: d, p: x.p, m: x.marca, t: c.total, e: c.e, fa: c.fa, no: c.no }); }); });
   return dias;
 }
 function encerrar() {
   if (!S.pdf || !S.sec) return;
   var total = 0, extras = 0;
-  diasDoMes().forEach(function (x) { var c = calc(x.d, x.p); total += c.total; extras += c.extras; });
+  diasDoMes().forEach(function (x) { total += x.t; extras += x.e; });
   $('cfmes').textContent = mesBr(S.mes); $('cfnum').textContent = funcionarios().length; $('cftot').textContent = fm(total); $('cfext').textContent = fm(extras);
   $('cfaviso').hidden = !naoSalvas();
   $('confirma').hidden = false;
@@ -795,7 +823,7 @@ function gerarPdf() {
   var porFunc = [], ult = null;
   l.forEach(function (x) { if (!ult || ult.fu.nome !== x.fu.nome) porFunc.push(ult = { fu: x.fu, dias: [] }); ult.dias.push(x); });
   function linha(x) {
-    var a = ajDe(x.fu.nome, x.d, x.dia), s = x.dia.p, p = padrao(x.dia), c = calc(x.d, a), cs = calc(x.d, s.filter(ehHora));
+    var a = ajDe(x.fu.nome, x.d, x.dia), s = x.dia.p, p = padrao(x.dia), c = calc(x.fu, x.d, x.dia, a), cs = calc(x.fu, x.d, x.dia, p);
     return '<tr><td>' + esc(curta(x.d)) + '</td>' + [0, 1, 2, 3].map(function (i) { return '<td>' + esc(txtH(s[i])) + '</td>'; }).join('') + '<td>' + (cs.total ? fm(cs.total) : '') + '</td>' +
       [0, 1, 2, 3].map(function (i) { return '<td class="' + (a[i] !== p[i] ? 'lj' : 'bl') + '">' + esc(a[i]) + '</td>'; }).join('') + '<td class="bl">' + (c.total ? fm(c.total) : '') + '</td><td class="bl">' + (c.extras ? fm(c.extras) : '') + '</td><td class="ob">' + esc(S.obs[chave(x.fu.nome, x.d)] || '') + '</td></tr>';
   }
