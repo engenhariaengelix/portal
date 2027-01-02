@@ -63,7 +63,7 @@ function pagina() {
     linha: function (x1, y1, x2, y2, esp, hex) { c.push(cor(hex) + ' RG ' + esp + ' w ' + f2(x1) + ' ' + f2(ALT - y1) + ' m ' + f2(x2) + ' ' + f2(ALT - y2) + ' l S'); },
     fundo: function (x, y, w, h, hex) { c.push(cor(hex) + ' rg ' + f2(x) + ' ' + f2(ALT - y - h) + ' ' + f2(w) + ' ' + f2(h) + ' re f'); },
     borda: function (x, y, w, h, esp, hex) { c.push(cor(hex) + ' RG ' + esp + ' w ' + f2(x) + ' ' + f2(ALT - y - h) + ' ' + f2(w) + ' ' + f2(h) + ' re S'); },
-    logo: function (x, y) { c.push('q 118.5 0 0 61.1 ' + f2(x) + ' ' + f2(ALT - y - 61.1) + ' cm /Lg Do Q'); },
+    logo: function () { c.push('q 138 0 0 61.1 ' + f2(LARG - 32.1 - 138) + ' ' + f2(ALT - 21.7 - 61.1) + ' cm /Lg Do Q'); },
     rodape: function (linhas, x, base) {
       var y = base - 2.5 - 11.2 * (linhas.length - 1);
       linhas.forEach(function (s, i) { o.txt(s, x, y + 11.2 * i, 9, false, 'd', '#1f497d'); });
@@ -122,7 +122,7 @@ function relatorio(d) {
   var paginas = [], p, y;
   function nova() {
     p = pagina(); paginas.push(p);
-    p.logo(LARG - M - 118.5, M); p.rodape(rod, LARG - M, ALT - M);
+    p.logo(); p.rodape(rod, LARG - M, ALT - M);
     y = TOPO;
   }
   function paragrafo(s, t, neg, hex, depois, junto) {
@@ -221,7 +221,7 @@ function ajuste(d) {
   var paginas = [], p, y;
   function nova() {
     p = pagina(); paginas.push(p);
-    p.logo(LARG - 32 - 118.5, 21.7);
+    p.logo();
     if (paginas.length === 1) {
       p.txt(d.titulo, X, 12 * MM + T, T, true, '', TINTA);
       quebrar(d.subtitulo, 'F1', T, 200 * MM).forEach(function (s, k) { p.txt(s, X, 12 * MM + T + LH * (k + 1), T, false, '', TINTA); });
